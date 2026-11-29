@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+um<!DOCTYPE html>
 <html lang="pt-br" class="dark">
 <head>
 <meta charset="UTF-8">
@@ -3236,6 +3236,1136 @@ function VistoriaRARU_NEXUS({ onBackToDashboard, showToast, perfilVozId, userNam
           n3: ler($("n3")), c3: ler($("c3")), desc: ler($("desc")), obs: ler($("obs")),
           riscos, vento, chuva, gps, hash, rotacao
         }));
+        (localStorage.getItem(KEY) || "null");
+        if (!d) return;
+        if (d.mun) { const m = MUNICIPIOS_92.find(x => x.n === d.mun); if (m) { selMun = m; if ($("munSel")) $("munSel").value = m.n; } }
+        if (d.frente) { selFrente = d.frente; if ($("frenteSel")) $("frenteSel").value = d.frente; }
+        if (Array.isArray(d.tipos)) tiposSel = d.tipos;
+        setVal($("endereco"), d.endereco); setVal($("pontoRef"), d.pontoRef); setVal($("separacao"), d.separacao);
+        setVal($("resp"), d.resp); setVal($("n1"), d.n1); setVal($("c1"), d.c1);
+        setVal($("n2"), d.n2); setVal($("c2"), d.c2); setVal($("n3"), d.n3);
+        setVal($("desc"), d.desc); setVal($("obs"), d.obs);
+        riscos = d.riscos || []; vento = d.vento || 0; chuva = d.chuva || 0;
+        gps = d.gps || { lat: 0, lon: 0, acc: "" }; hash = d.hash || ""; rotacao = d.rotacao || 0;
+        if ($("ventoRange")) $("ventoRange").value = vento;
+        if ($("chuvaRange")) $("chuvaRange").value = chuva;
+        if ($("ventoTxt")) $("ventoTxt").textContent = `${vento} km/h`;
+        if ($("chuvaTxt")) $("chuvaTxt").textContent = `${chuva} mm`;
+        if ($("gpsInfo") && gps.lat) $("gpsInfo").textContent = `GPS: ${gps.lat}, ${gps.lon} (±${gps.acc || "?"}m)`;
+        if ($("hashInfo") && hash) $("hashInfo").textContent = `Hash SHA-256: ${hash}`;
+        marcarRiscosUI(); marcarTiposUI();
+      } catch (e) {}
+    }
+
+    function marcarRiscosUI() {
+      if (!$("riscosBox")) return;
+      $("riscosBox").querySelectorAll(".chip").forEach(b => {
+        const onChip = riscos.includes(b.dataset.r);
+        b.classList.toggle("ativo", onChip);
+        b.classList.toggle("defesa", onChip && b.dataset.defesa === "1");
+      });
+    }
+
+    function marcarTiposUI() {
+      if (!$("tiposBox")) return;
+      $("tiposBox").querySelectorAll(".chip").forEach(b => {
+        const onChip = tiposSel.includes(b.dataset.tipo);
+        b.classList.toggle("ativo", onChip);
+        b.classList.toggle("defesa", onChip && b.dataset.defesa === "1");
+      });
+    }
+
+    function atualizarRiscosAuto() {
+      let mud = false;
+      if (vento >= 60 && !riscos.includes("Ventania")) { riscos.push("Ventania"); mud = true; }
+      if (chuva >= 20 && !riscos.includes("Alagamento")) { riscos.push("Alagamento"); mud = true; }
+      if (mud) { marcarRiscosUI(); salvarRascunho(); }
+    }
+
+    function aplicarZoom() {
+      try {
+        if (track && hasZoom) track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
+        else if ($("video")) $("video").style.transform = `scale(${zoom}) rotate(${rotacao}deg)`;
+      } catch (e) {}
+      if ($("zoomVal")) $("zoomVal").textContent = `${Number(zoom).toFixed(1)}x`;
+      if ($("zoomRange")) $("zoomRange").value = zoom;
+    }
+
+    function aplicarOrientacao() {
+      const m = modo === "auto" ? (window.innerWidth > window.innerHeight ? "paisagem" : "retrato") : modo;
+      if ($("video")) {
+        $("video").style.objectFit = m === "paisagem" ? "contain" : "cover";
+        $("video").style.transform = `scale(${zoom}) rotate(${rotacao}deg)`;
+      }
+      if ($("orientInfo")) $("orientInfo").textContent = `Orientação: ${modo === "auto" ? `Auto (${m})` : m} • Rotação: ${rotacao}°`;
+    }
+
+    async function ligarCamera() {
+      pararCamera();
+      try {
+        const c1 = { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
+        const c2 = { video: { facingMode: "environment" }, audio: false };
+        try { stream = await navigator.mediaDevices.getUserMedia(c1); } catch (e) { stream = await navigator.mediaDevices.getUserMedia(c2); }
+        if ($("video")) {
+          $("video").srcObject = stream;
+          await $("video").play();
+        }
+        track = stream.getVideoTracks()[0] || null;
+        hasZoom = false; zoom = 1;
+        if (track && track.getCapabilities) {
+          const cap = track.getCapabilities();
+          if (cap.zoom) {
+            hasZoom = true; maxZoom = Math.min(cap.zoom.max || 5, 8);
+            if ($("zoomRange")) { $("zoomRange").min = cap.zoom.min || 1; $("zoomRange").max = maxZoom; $("zoomRange").step = cap.zoom.step || 0.1; $("zoomRange").value = 1; }
+          }
+        }
+        if ($("video")) $("video").style.display = "block";
+        if ($("fotoImg")) $("fotoImg").style.display = "none";
+        if ($("hud")) $("hud").classList.add("on");
+        if ($("scanLine")) $("scanLine").style.display = "block";
+        if ($("btnFoto")) $("btnFoto").disabled = false;
+        if ($("btnParar")) $("btnParar").disabled = false;
+        if ($("camStatus")) $("camStatus").textContent = "Câmera: ativa";
+        aplicarOrientacao();
+        aviso("Câmera ligada.");
+      } catch (e) {
+        if ($("camStatus")) $("camStatus").textContent = "Câmera: bloqueada ou sem permissão";
+        aviso("Não foi possível abrir a câmera. Use Galeria / Arquivo.");
+      }
+    }
+
+    function pararCamera() {
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      track = null;
+      if ($("hud")) $("hud").classList.remove("on");
+      if ($("scanLine")) $("scanLine").style.display = "none";
+      if ($("btnFoto")) $("btnFoto").disabled = true;
+      if ($("btnParar")) $("btnParar").disabled = true;
+      if ($("camStatus")) $("camStatus").textContent = "Câmera: desligada";
+    }
+
+    function renderizarFotoNoCanvas(imgEl, wSrc, hSrc) {
+      const c = document.createElement("canvas");
+      const maxW = 1600;
+      const escala = wSrc > maxW ? maxW / wSrc : 1;
+      c.width = Math.round(wSrc * escala);
+      c.height = Math.round(hSrc * escala);
+      const ctx = c.getContext("2d");
+      ctx.save();
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(rotacao * Math.PI / 180);
+      ctx.scale(zoom, zoom);
+      ctx.drawImage(imgEl, -c.width / 2, -c.height / 2, c.width, c.height);
+      ctx.restore();
+
+      const pad = Math.round(14 * escala), lh = Math.round(19 * escala);
+      const linhas = [
+        `${TITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • ${agora()}`,
+        `Município: ${selMun.n} • Frente: ${selFrente}`,
+        `Classificação: ${tiposSel.length ? tiposSel.join(" | ") : "NÃO INFORMADO"}`,
+        `Endereço: ${ler($("endereco")) || "NÃO INFORMADO"}`,
+        `GPS: ${gps.lat ? `${gps.lat}, ${gps.lon} (±${gps.acc || "?"}m)` : "SEM GPS"} • Clima: ${clima ? `${clima.temp}°C • Chuva ${chuva}mm • Vento ${vento}km/h` : `Chuva ${chuva}mm • Vento ${vento}km/h`}`,
+        `Riscos: ${riscos.length ? riscos.join(", ") : "NENHUM"}`
+      ];
+      const boxH = linhas.length * lh + pad * 2;
+      ctx.fillStyle = "rgba(3,7,18,.86)";
+      ctx.fillRect(0, c.height - boxH, c.width, boxH);
+      ctx.fillStyle = "#00F2FE";
+      ctx.font = `bold ${Math.round(13 * escala)}px monospace`;
+      linhas.forEach((l, i) => ctx.fillText(l, pad, c.height - boxH + pad + (i + 0.8) * lh));
+
+      foto = c.toDataURL("image/jpeg", 0.9);
+      if ($("fotoImg")) {
+        $("fotoImg").src = foto;
+        $("fotoImg").style.display = "block";
+      }
+      if ($("video")) $("video").style.display = "none";
+      if ($("hud")) $("hud").classList.remove("on");
+      if ($("scanLine")) $("scanLine").style.display = "none";
+      c.toBlob(async b => {
+        fotoBlob = b;
+        if (b) {
+          hash = await sha256(await b.arrayBuffer());
+          if ($("hashInfo")) $("hashInfo").textContent = `Hash SHA-256: ${hash}`;
+          atualizarCarimbo();
+          salvarRascunho();
+        }
+      }, "image/jpeg", 0.9);
+    }
+
+    function baterFoto() {
+      const v = $("video");
+      if (!v || !v.videoWidth) return aviso("Ligue a câmera primeiro.");
+      renderizarFotoNoCanvas(v, v.videoWidth, v.videoHeight);
+      pararCamera();
+      aviso("Foto capturada e carimbada.");
+    }
+
+    function carregarArquivoFoto(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          pararCamera();
+          renderizarFotoNoCanvas(im, im.width, im.height);
+          aviso("Imagem carregada e carimbada.");
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(f);
+    }
+
+    function limparFoto() {
+      foto = ""; fotoBlob = null; hash = "";
+      if ($("fotoImg")) { $("fotoImg").src = ""; $("fotoImg").style.display = "none"; }
+      if ($("hashInfo")) $("hashInfo").textContent = "Hash SHA-256: pendente";
+      if ($("arquivoFoto")) $("arquivoFoto").value = "";
+      atualizarCarimbo();
+      salvarRascunho();
+    }
+
+    function lerLista() {
+      try { return JSON.parse(localStorage.getItem(KEY_LISTA) || "[]"); } catch (e) { return []; }
+    }
+
+    function salvarLista(arr) {
+      try { localStorage.setItem(KEY_LISTA, JSON.stringify(arr)); } catch (e) {}
+      renderLista();
+    }
+
+    function salvarRegistro() {
+      const item = {
+        id: Date.now(), protocolo: cod(), data: agora(), mun: selMun.n, frente: selFrente,
+        tipos: [...tiposSel], endereco: ler($("endereco")), pontoRef: ler($("pontoRef")),
+        separacao: ler($("separacao")), resp: ler($("resp")) || userName || "",
+        contatos: { n1: ler($("n1")), c1: ler($("c1")), n2: ler($("n2")), c2: ler($("c2")), n3: ler($("n3")), c3: ler($("c3")) },
+        desc: ler($("desc")), obs: ler($("obs")), riscos: [...riscos], vento, chuva,
+        clima, gps, hash, texto: montarTextoLaudo(), foto
+      };
+      const arr = lerLista();
+      arr.unshift(item);
+      salvarLista(arr);
+      salvarRascunho();
+      aviso(`Vistoria salva: ${item.protocolo}`);
+      falar(`Vistoria salva em ${item.mun}, protocolo ${item.protocolo}.`);
+    }
+
+    function renderLista() {
+      if (!$("listaVistorias")) return;
+      const arr = lerLista();
+      if (!arr.length) {
+        $("listaVistorias").innerHTML = `<div style="font-size:12px;color:#94a3b8">Nenhuma vistoria salva ainda.</div>`;
+        return;
+      }
+      $("listaVistorias").innerHTML = arr.map((it, idx) => `
+        <div style="background:#000;border:1px solid #1e293b;border-radius:14px;padding:12px;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+            <b style="color:#00E5FF;font-size:12px">${esc(it.protocolo)} • ${esc(it.mun)}</b>
+            <span style="font-size:10px;color:#94a3b8">${esc(it.data)}</span>
+          </div>
+          <div style="font-size:11px;color:#10b981;margin-top:4px">${esc(it.frente || "")}</div>
+          <div style="font-size:11px;color:#ffd166;margin-top:3px"><b>Classificação:</b> ${esc((it.tipos && it.tipos.length) ? it.tipos.join(" | ") : "Não informado")}</div>
+          <div style="font-size:12px;color:#e2e8f0;margin-top:6px;white-space:pre-line">${esc(it.desc || "Sem descrição")}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btn btn-cyan btn-small" data-acao="carregar" data-idx="${idx}">Carregar no Form</button>
+            <button type="button" class="btn btn-ghost btn-small" data-acao="pdf" data-idx="${idx}">Gerar PDF</button>
+            <button type="button" class="btn btn-red btn-small" data-acao="excluir" data-idx="${idx}">Excluir</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function gerarPdfDeItem(it) {
+      const linhas = (it.texto || montarTextoLaudo()).split("\n");
+      const escPdf = s => String(s || "").replace(/[^\x20-\x7EÀ-ÿ]/g, " ").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const ops = ["BT", "/F1 10 Tf", "40 755 Td", "14 TL"];
+      linhas.slice(0, 44).forEach((ln, i) => {
+        const pedacos = String(ln).match(/.{1,92}/g) || [""];
+        pedacos.forEach((p, pi) => {
+          if (i === 0 && pi === 0) ops.push(`(${escPdf(p)}) Tj`);
+          else ops.push(`T* (${escPdf(p)}) Tj`);
+        });
+      });
+      ops.push("ET");
+      const streamStr = ops.join("\n");
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n",
+        "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj\n",
+        `5 0 obj << /Length ${streamStr.length} >> stream\n${streamStr}\nendstream endobj\n`
+      ];
+      let pdf = "%PDF-1.4\n", offsets = [0];
+      objs.forEach(o => { offsets.push(pdf.length); pdf += o; });
+      const xrefPos = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objs.length; i++) pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+      pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+      const blob = new Blob([pdf], { type: "application/pdf" });
+      if (urlPdfAtual) URL.revokeObjectURL(urlPdfAtual);
+      urlPdfAtual = URL.createObjectURL(blob);
+      nomePdfAtual = `${it.protocolo || cod()}.pdf`;
+      if ($("pdfFrame")) {
+        $("pdfFrame").src = urlPdfAtual;
+        $("pdfFrame").style.display = "block";
+      }
+      if ($("btnBaixarPdf")) $("btnBaixarPdf").disabled = false;
+      if ($("btnCompartilharPdf")) $("btnCompartilharPdf").disabled = false;
+      aviso("PDF gerado.");
+    }
+
+    function baixarPdf() {
+      if (!urlPdfAtual) return aviso("Gere o PDF primeiro.");
+      const a = document.createElement("a");
+      a.href = urlPdfAtual;
+      a.download = nomePdfAtual || `${cod()}.pdf`;
+      a.click();
+    }
+
+    async function compartilharPdf() {
+      if (!urlPdfAtual) return aviso("Gere o PDF primeiro.");
+      try {
+        const res = await fetch(urlPdfAtual);
+        const blob = await res.blob();
+        const arq = new File([blob], nomePdfAtual || `${cod()}.pdf`, { type: "application/pdf" });
+        if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+          await navigator.share({ title: `${TITULO_OFICIAL_RARU} — Vistoria`, text: montarTextoLaudo(), files: [arq] });
+          return;
+        }
+      } catch (e) {}
+      baixarPdf();
+    }
+
+    function limparFormulario() {
+      ["endereco", "pontoRef", "separacao", "resp", "n1", "c1", "n2", "c2", "n3", "c3", "desc", "obs"].forEach(id => { if ($(id)) $(id).value = ""; });
+      riscos = []; tiposSel = []; vento = 0; chuva = 0; rotacao = 0;
+      if ($("ventoRange")) $("ventoRange").value = 0;
+      if ($("chuvaRange")) $("chuvaRange").value = 0;
+      if ($("ventoTxt")) $("ventoTxt").textContent = "0 km/h";
+      if ($("chuvaTxt")) $("chuvaTxt").textContent = "0 mm";
+      marcarRiscosUI(); marcarTiposUI(); limparFoto(); aplicarOrientacao(); atualizarCarimbo();
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      aviso("Formulário limpo.");
+    }
+
+    if ($("munSel")) {
+      $("munSel").innerHTML = MUNICIPIOS_92.map(m => `<option value="${esc(m.n)}">${esc(m.n)} (${m.ip})</option>`).join("");
+      on($("munSel"), "change", () => {
+        selMun = MUNICIPIOS_92.find(x => x.n === $("munSel").value) || MUNICIPIOS_92[0];
+        carregarClima(selMun); atualizarCarimbo(); salvarRascunho();
+      });
+    }
+
+    if ($("frenteSel")) {
+      $("frenteSel").innerHTML = FRENTES.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
+      on($("frenteSel"), "change", () => { selFrente = $("frenteSel").value; atualizarCarimbo(); salvarRascunho(); });
+    }
+
+    if ($("tiposBox")) {
+      $("tiposBox").innerHTML = TIPOS.map(g => `
+        <div style="margin-bottom:10px">
+          <div style="font-size:10px;font-weight:900;color:${g.grupo.startsWith("ALERTA") ? "#ff6b8b" : "#67e8f9"};margin-bottom:6px">${esc(g.grupo)}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px">
+            ${g.itens.map(it => `<button type="button" class="chip ${g.grupo.startsWith("ALERTA") ? "defesa" : ""}" data-tipo="${esc(it)}" data-defesa="${g.grupo.startsWith("ALERTA") ? "1" : "0"}">${esc(it)}</button>`).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      on($("tiposBox"), "click", e => {
+        const b = e.target.closest(".chip");
+        if (!b) return;
+        const tp = b.dataset.tipo;
+        const i = tiposSel.indexOf(tp);
+        if (i >= 0) tiposSel.splice(i, 1); else tiposSel.push(tp);
+        marcarTiposUI(); atualizarCarimbo(); salvarRascunho();
+      });
+    }
+
+    if ($("riscosBox")) {
+      on($("riscosBox"), "click", e => {
+        const b = e.target.closest(".chip");
+        if (!b) return;
+        const r = b.dataset.r;
+        const i = riscos.indexOf(r);
+        if (i >= 0) riscos.splice(i, 1); else riscos.push(r);
+        marcarRiscosUI(); atualizarCarimbo(); salvarRascunho();
+      });
+    }
+
+    on($("btnVoz"), "click", () => {
+      destravarVoz();
+      vozLigada = !vozLigada;
+      $("btnVoz").textContent = vozLigada ? "Voz: ON" : "Voz: OFF";
+      $("btnVoz").className = "btn " + (vozLigada ? "btn-cyan" : "btn-ghost");
+      if (vozLigada) falar("Voz ligada."); else if (window.speechSynthesis) window.speechSynthesis.cancel();
+    });
+
+    on($("btnLigar"), "click", ligarCamera);
+    on($("btnFoto"), "click", baterFoto);
+    on($("btnParar"), "click", () => { pararCamera(); aviso("Câmera desligada."); });
+    on($("btnLimparFoto"), "click", limparFoto);
+    on($("arquivoFoto"), "change", carregarArquivoFoto);
+    on($("zoomRange"), "input", () => { zoom = parseFloat($("zoomRange").value) || 1; aplicarZoom(); });
+    on($("btnZoomMenos"), "click", () => { zoom = Math.max(1, +(zoom - 0.5).toFixed(1)); aplicarZoom(); });
+    on($("btnZoomMais"), "click", () => { zoom = Math.min(maxZoom, +(zoom + 0.5).toFixed(1)); aplicarZoom(); });
+
+    [["btnAuto", "auto"], ["btnRetrato", "retrato"], ["btnPaisagem", "paisagem"]].forEach(([id, md]) => {
+      on($(id), "click", () => { modo = md; aplicarOrientacao(); salvarRascunho(); });
+    });
+
+    on($("btnGirar"), "click", () => { rotacao = (rotacao + 90) % 360; aplicarOrientacao(); salvarRascunho(); });
+    on($("btnGps"), "click", pegarGps);
+    on($("btnClima"), "click", () => carregarClima(selMun));
+
+    on($("ventoRange"), "input", () => {
+      vento = parseInt($("ventoRange").value, 10) || 0;
+      if ($("ventoTxt")) $("ventoTxt").textContent = `${vento} km/h`;
+      atualizarRiscosAuto(); atualizarCarimbo(); salvarRascunho();
+    });
+
+    on($("chuvaRange"), "input", () => {
+      chuva = parseInt($("chuvaRange").value, 10) || 0;
+      if ($("chuvaTxt")) $("chuvaTxt").textContent = `${chuva} mm`;
+      atualizarRiscosAuto(); atualizarCarimbo(); salvarRascunho();
+    });
+
+    ["endereco", "pontoRef", "separacao", "resp", "n1", "c1", "n2", "c2", "n3", "c3", "desc", "obs"].forEach(id => {
+      on($(id), "input", () => { atualizarCarimbo(); salvarRascunho(); });
+    });
+
+    on($("btnSalvar"), "click", salvarRegistro);
+    on($("btnPdf"), "click", () => gerarPdfDeItem({ protocolo: cod(), texto: montarTextoLaudo() }));
+    on($("btnBaixarPdf"), "click", baixarPdf);
+    on($("btnCompartilharPdf"), "click", compartilharPdf);
+    on($("btnLimpar"), "click", limparFormulario);
+
+    on($("btnCopiar"), "click", () => {
+      const t = montarTextoLaudo();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => aviso("Laudo copiado.")).catch(() => aviso("Copie manualmente."));
+    });
+
+    on($("btnWhats"), "click", () => {
+      const t = montarTextoLaudo();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(() => {});
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(t)}`, "_blank");
+    });
+
+    on($("btnFalarLaudo"), "click", () => falar(montarTextoLaudo()));
+
+    on($("listaVistorias"), "click", e => {
+      const b = e.target.closest("button[data-acao]");
+      if (!b) return;
+      const idx = parseInt(b.dataset.idx, 10);
+      const arr = lerLista();
+      const it = arr[idx];
+      if (!it) return;
+      if (b.dataset.acao === "carregar") {
+        const m = MUNICIPIOS_92.find(x => x.n === it.mun);
+        if (m) { selMun = m; if ($("munSel")) $("munSel").value = m.n; }
+        if (it.frente) { selFrente = it.frente; if ($("frenteSel")) $("frenteSel").value = it.frente; }
+        tiposSel = it.tipos || [];
+        setVal($("endereco"), it.endereco); setVal($("pontoRef"), it.pontoRef); setVal($("separacao"), it.separacao);
+        setVal($("resp"), it.resp);
+        if (it.contatos) {
+          setVal($("n1"), it.contatos.n1); setVal($("c1"), it.contatos.c1);
+          setVal($("n2"), it.contatos.n2); setVal($("c2"), it.contatos.c2);
+          setVal($("n3"), it.contatos.n3); setVal($("c3"), it.contatos.c3);
+        }
+        setVal($("desc"), it.desc); setVal($("obs"), it.obs);
+        riscos = it.riscos || []; vento = it.vento || 0; chuva = it.chuva || 0; hash = it.hash || "";
+        if ($("ventoRange")) $("ventoRange").value = vento;
+        if ($("chuvaRange")) $("chuvaRange").value = chuva;
+        if ($("ventoTxt")) $("ventoTxt").textContent = `${vento} km/h`;
+        if ($("chuvaTxt")) $("chuvaTxt").textContent = `${chuva} mm`;
+        if ($("hashInfo")) $("hashInfo").textContent = `Hash SHA-256: ${hash || "pendente"}`;
+        marcarRiscosUI(); marcarTiposUI(); atualizarCarimbo(); salvarRascunho();
+        aviso(`Carregado: ${it.protocolo}`);
+      } else if (b.dataset.acao === "pdf") {
+        gerarPdfDeItem(it);
+      } else if (b.dataset.acao === "excluir") {
+        arr.splice(idx, 1);
+        salvarLista(arr);
+        aviso("Vistoria excluída.");
+      }
+    });
+
+    on(window, "resize", aplicarOrientacao);
+
+    carregarRascunho();
+    if (userName && $("resp") && !$("resp").value.trim()) {
+      $("resp").value = userName;
+    }
+    aplicarOrientacao();
+    carregarClima(selMun);
+    pegarGps();
+    atualizarCarimbo();
+    renderLista();
+
+    return () => {
+      pararCamera();
+      if (urlPdfAtual) URL.revokeObjectURL(urlPdfAtual);
+      listeners.forEach(([el, ev, fn]) => el.removeEventListener(ev, fn));
+    };
+  }, [perfilVozId, userName]);
+
+  return (
+    <div ref={containerRef} className="vist-modulo-root w-full font-mono text-white">
+      <div className="wrap">
+        <div className="topbar">
+          <div className="logo">
+            {TITULO_OFICIAL_RARU}
+            <small>{SUBTITULO_OFICIAL_RARU} • {COMPLEMENTO_OFICIAL_RARU}</small>
+          </div>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button type="button" id="btnVoz" className="btn btn-cyan">Voz: ON</button>
+            <button type="button" onClick={onBackToDashboard} className="btn btn-ghost">Painel</button>
+          </div>
+        </div>
+
+        <div id="aviso" style={{ display: "none", position: "fixed", left: "50%", bottom: "18px", transform: "translateX(-50%)", background: "#00E5FF", color: "#00141a", fontWeight: 900, padding: "10px 16px", borderRadius: "999px", zIndex: 99, fontSize: "12px", maxWidth: "92vw", textAlign: "center" }}></div>
+
+        <div className="card">
+          <label>Município / Estação (92 Municípios RJ)</label>
+          <select id="munSel"></select>
+          <div id="climaInfo" style={{ fontSize: "11px", color: "#67e8f9", marginTop: "8px" }}>Clima: carregando...</div>
+        </div>
+
+        <div className="card">
+          <label>Frente / Equipe de Atuação</label>
+          <select id="frenteSel"></select>
+        </div>
+
+        <div className="card">
+          <label>Classificação da Ocorrência / Vistoria</label>
+          <div id="tiposBox"></div>
+        </div>
+
+        <div className="card">
+          <label>Câmera de Vistoria / Ocorrência</label>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "10px" }}>
+            <button type="button" id="btnLigar" className="btn btn-cyan">Ligar Câmera</button>
+            <button type="button" id="btnFoto" className="btn btn-green" disabled>Bater Foto</button>
+            <button type="button" id="btnParar" className="btn btn-ghost" disabled>Parar</button>
+            <button type="button" id="btnLimparFoto" className="btn btn-red">Limpar Foto</button>
+            <label className="btn btn-ghost">
+              Galeria / Arquivo
+              <input type="file" id="arquivoFoto" accept="image/*" style={{ display: "none" }} />
+            </label>
+          </div>
+
+          <div className="camera-box">
+            <div id="scanLine" className="scan-line"></div>
+            <div id="hud" className="hud">
+              <div className="grade"></div>
+              <div className="hud-corner" style={{ left: "10px", top: "10px", borderLeft: "3px solid #fff", borderTop: "3px solid #fff" }}></div>
+              <div className="hud-corner" style={{ right: "10px", top: "10px", borderRight: "3px solid #fff", borderTop: "3px solid #fff" }}></div>
+              <div className="hud-corner" style={{ left: "10px", bottom: "10px", borderLeft: "3px solid #fff", borderBottom: "3px solid #fff" }}></div>
+              <div className="hud-corner" style={{ right: "10px", bottom: "10px", borderRight: "3px solid #fff", borderBottom: "3px solid #fff" }}></div>
+              <div className="hud-centro">
+                <div className="anel"></div>
+                <div className="anel2"></div>
+                <div className="cruz-h"></div>
+                <div className="cruz-v"></div>
+                <div className="ponto"></div>
+              </div>
+            </div>
+            <div className="etq" style={{ left: "10px", top: "10px" }}>SCAN ATIVO • RARU NEXUS</div>
+            <div className="etq" style={{ right: "10px", top: "10px" }}>VISTORIA / OCORRÊNCIA</div>
+            <div className="etq" style={{ left: "10px", bottom: "10px" }}>CARIMBO HASH SHA-256</div>
+            <div className="etq" style={{ right: "10px", bottom: "10px" }}>MODO DEFESA</div>
+            <video id="video" playsInline muted style={{ display: "none" }}></video>
+            <img id="fotoImg" alt="Foto da vistoria" style={{ display: "none", maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+          </div>
+
+          <div style={{ marginTop: "10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "6px" }}>
+              <span>Zoom</span><b id="zoomVal" style={{ color: "#00E5FF" }}>1.0x</b>
+            </div>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <button type="button" id="btnZoomMenos" className="btn btn-ghost btn-small">-</button>
+              <input id="zoomRange" className="range" type="range" min="1" max="5" step="0.1" defaultValue="1" />
+              <button type="button" id="btnZoomMais" className="btn btn-ghost btn-small">+</button>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
+            <button type="button" id="btnAuto" className="btn btn-cyan btn-small">Auto</button>
+            <button type="button" id="btnRetrato" className="btn btn-ghost btn-small">Retrato</button>
+            <button type="button" id="btnPaisagem" className="btn btn-ghost btn-small">Paisagem</button>
+            <button type="button" id="btnGirar" className="btn btn-ghost btn-small">Girar 90°</button>
+          </div>
+
+          <div id="orientInfo" style={{ fontSize: "11px", color: "#94a3b8", marginTop: "6px" }}>Orientação: Auto</div>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", fontSize: "11px", color: "#94a3b8", marginTop: "8px" }}>
+            <span id="camStatus">Câmera: desligada</span>
+            <span id="hashInfo">Hash SHA-256: pendente</span>
+          </div>
+          <div id="carimboPreview" className="carimbo" style={{ marginTop: "10px" }}></div>
+        </div>
+
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
+            <label style={{ margin: 0 }}>Localização GPS</label>
+            <button type="button" id="btnGps" className="btn btn-cyan btn-small">Atualizar GPS</button>
+          </div>
+          <div id="gpsInfo" style={{ fontSize: "12px", color: "#67e8f9", marginBottom: "10px" }}>GPS: aguardando...</div>
+          <label>Endereço / Local da Vistoria ou Ocorrência</label>
+          <input id="endereco" placeholder="Ex: Rua Amazonas, 120 - Rocha Sobrinho" className="permitir-selecao" />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "10px", marginTop: "10px" }}>
+            <div><label>Ponto de Referência</label><input id="pontoRef" placeholder="Ex: Próximo ao valão / praça" className="permitir-selecao" /></div>
+            <div><label>Separação / Divisão / Setor</label><input id="separacao" placeholder="Ex: Quadra B, Lote 4, Casa 2" className="permitir-selecao" /></div>
+          </div>
+          <div style={{ marginTop: "10px" }}>
+            <label>Responsável / Morador / Solicitante</label>
+            <input id="resp" placeholder="Nome completo ou apelido" className="permitir-selecao" />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "10px", marginTop: "10px" }}>
+            <div><label>Contato 1 - Nome</label><input id="n1" placeholder="Nome do contato 1" className="permitir-selecao" /></div>
+            <div><label>Contato 1 - Telefone / Zap</label><input id="c1" placeholder="Ex: 21 99999-9999" className="permitir-selecao" /></div>
+            <div><label>Contato 2 - Nome</label><input id="n2" placeholder="Nome do contato 2" className="permitir-selecao" /></div>
+            <div><label>Contato 2 - Telefone / Zap</label><input id="c2" placeholder="Ex: 21 98888-8888" className="permitir-selecao" /></div>
+            <div><label>Contato 3 - Nome</label><input id="n3" placeholder="Nome do contato 3" className="permitir-selecao" /></div>
+            <div><label>Contato 3 - Telefone / Zap</label><input id="c3" placeholder="Ex: 21 97777-7777" className="permitir-selecao" /></div>
+          </div>
+        </div>
+
+        <div className="card">
+          <label>Riscos Observados</label>
+          <div id="riscosBox" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: "8px", marginBottom: "12px" }}>
+            <button type="button" className="chip" data-r="Infiltração">Infiltração</button>
+            <button type="button" className="chip" data-r="Mofo / Umidade">Mofo / Umidade</button>
+            <button type="button" className="chip" data-r="Rachadura">Rachadura</button>
+            <button type="button" className="chip" data-r="Telhado / Calha">Telhado / Calha</button>
+            <button type="button" className="chip" data-r="Elétrica">Elétrica</button>
+            <button type="button" className="chip" data-r="Esgoto / Drenagem">Esgoto / Drenagem</button>
+            <button type="button" className="chip defesa" data-r="Alagamento" data-defesa="1">Alagamento</button>
+            <button type="button" className="chip defesa" data-r="Encosta / Deslizamento" data-defesa="1">Encosta / Deslizamento</button>
+            <button type="button" className="chip defesa" data-r="Ventania" data-defesa="1">Ventania</button>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
+            <label style={{ margin: 0 }}>Vento e Chuva</label>
+            <button type="button" id="btnClima" className="btn btn-ghost btn-small">Buscar Clima Agora</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "12px" }}>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "6px" }}><span>Vento</span><b id="ventoTxt" style={{ color: "#00E5FF" }}>0 km/h</b></div>
+              <input id="ventoRange" className="range" type="range" min="0" max="120" defaultValue="0" />
+            </div>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "6px" }}><span>Chuva</span><b id="chuvaTxt" style={{ color: "#00E5FF" }}>0 mm</b></div>
+              <input id="chuvaRange" className="range" type="range" min="0" max="100" defaultValue="0" />
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <label>Descrição da Vistoria / Ocorrência</label>
+          <textarea id="desc" rows="4" placeholder="Descreva o que foi visto no local..." className="permitir-selecao"></textarea>
+          <div style={{ marginTop: "10px" }}>
+            <label>Observações / Encaminhamentos</label>
+            <textarea id="obs" rows="3" placeholder="Ex: encaminhar à assistência social ou zeladoria..." className="permitir-selecao"></textarea>
+          </div>
+        </div>
+
+        <div className="card">
+          <label>Laudo / Relatório Gerado</label>
+          <textarea id="laudo" rows="10" readOnly className="permitir-selecao"></textarea>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
+            <button type="button" id="btnSalvar" className="btn btn-green">Salvar Vistoria</button>
+            <button type="button" id="btnPdf" className="btn btn-cyan">Gerar PDF</button>
+            <button type="button" id="btnBaixarPdf" className="btn btn-ghost" disabled>Baixar PDF</button>
+            <button type="button" id="btnCompartilharPdf" className="btn btn-pink" disabled>Compartilhar PDF</button>
+            <button type="button" id="btnCopiar" className="btn btn-ghost">Copiar Laudo</button>
+            <button type="button" id="btnWhats" className="btn btn-green">WhatsApp</button>
+            <button type="button" id="btnFalarLaudo" className="btn btn-ghost">Ouvir Laudo</button>
+            <button type="button" id="btnLimpar" className="btn btn-red">Limpar</button>
+          </div>
+          <iframe id="pdfFrame" className="preview-pdf" title="Prévia do PDF" style={{ marginTop: "12px" }}></iframe>
+        </div>
+
+        <div className="card">
+          <label>Vistorias Salvas no Aparelho</label>
+          <div id="listaVistorias"></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SarahFullChatModal({ isOpen, onClose, municipioAtual, bairroAtual, abaAtual, userName, onAtualizarNome, perfilVozId }) {
+  const [messages, setMessages] = useState([]);
+  const [inputText, setInputText] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen && messages.length === 0) {
+      setMessages([{
+        sender: 'sarah',
+        text: userName
+          ? `Oi ${userName}, tô na escuta aqui em ${municipioAtual} (${bairroAtual}) no ${TITULO_OFICIAL_RARU} — ${COMPLEMENTO_OFICIAL_RARU}. O que você quer checar agora?`
+          : `Oi! Tô na escuta aqui em ${municipioAtual} (${bairroAtual}) no ${TITULO_OFICIAL_RARU} — ${COMPLEMENTO_OFICIAL_RARU}. Qual é o seu nome e o que você precisa hoje?`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }]);
+    }
+  }, [isOpen, municipioAtual, bairroAtual, userName]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isTyping]);
+
+  const handleSend = async (e) => {
+    e.preventDefault();
+    if (!inputText.trim() || isTyping) return;
+    const textToSend = inputText.trim();
+    setInputText("");
+
+    let nomeAtual = userName;
+    const matchNome = textToSend.match(/(?:meu nome [ée]|me chamo|pode me chamar de|sou o|sou a)\s+([a-zà-ú]+)/i);
+    if (matchNome && matchNome[1]) {
+      nomeAtual = matchNome[1].charAt(0).toUpperCase() + matchNome[1].slice(1).toLowerCase();
+      if (onAtualizarNome) onAtualizarNome(nomeAtual);
+    }
+
+    const userMsg = { sender: 'user', text: textToSend, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+    const updatedMessages = [...messages, userMsg];
+    setMessages(updatedMessages);
+    setIsTyping(true);
+
+    try {
+      const apiHistory = updatedMessages.map(m => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: m.text
+      }));
+      const dadosMunicipio = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioAtual] || null;
+      const respostaIa = await chamarSarah('conversa', apiHistory, municipioAtual, bairroAtual, abaAtual, dadosMunicipio, nomeAtual);
+      const respostaLimpa = bloquearCalmaAlexander(respostaIa);
+      const sarahMsg = { sender: 'sarah', text: respostaLimpa, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      setMessages(prev => [...prev, sarahMsg]);
+      setIsTyping(false);
+      setIsSpeaking(true);
+      falarImitada(respostaLimpa, perfilVozId);
+      setTimeout(() => setIsSpeaking(false), 3500);
+    } catch (err) {
+      const fallback = nomeAtual
+        ? `A rede tá instável agora, ${nomeAtual}, mas os sensores dos 92 municípios seguem ativos. Repete o que você precisa?`
+        : `A rede tá instável agora, mas os sensores dos 92 municípios seguem ativos. Qual é o seu nome e o que você precisa?`;
+      setMessages(prev => [...prev, { sender: 'sarah', text: fallback, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+      setIsTyping(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-void/90 backdrop-blur-2xl p-3 sm:p-4 overflow-y-auto" onClick={onClose}>
+      <div className="cyber-card w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] border border-cyberCyan/60 font-mono text-slate-200" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-cyberCyan/30 bg-deepSpace/95">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-cyberCyan">
+              <SarahLiveSVGAvatar isSpeaking={isSpeaking} />
+            </div>
+            <div>
+              <h3 className="font-display text-xs font-black text-white tracking-widest uppercase">ROBOT SARAH SYSTEM RARU</h3>
+              <p className="text-[9px] text-cyberCyan font-bold">{TITULO_OFICIAL_RARU} • {municipioAtual} ({bairroAtual})</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="cyber-button-danger text-xs py-1 px-3 !min-h-[32px]">FECHAR</button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-void/70">
+          {messages.map((m, idx) => (
+            <div key={idx} className={`flex flex-col max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed permitir-selecao ${m.sender === 'user' ? 'self-end bg-cyberCyan/20 border border-cyberCyan/40 text-white' : 'self-start bg-deepSpace border border-cyberCyan/30 text-slate-100'}`}>
+              <span className="text-[8px] font-bold text-cyberCyan uppercase mb-1">
+                {m.sender === 'user' ? (userName || 'VOCÊ') : 'ROBOT SARAH SYSTEM RARU'} • {m.timestamp}
+              </span>
+              <span>{m.text}</span>
+            </div>
+          ))}
+          {isTyping && (
+            <div className="self-start bg-deepSpace border border-cyberCyan/30 rounded-2xl p-3 text-xs text-cyberCyan animate-pulse">
+              Analisando telemetria e resiliência...
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        <form onSubmit={handleSend} className="p-3 border-t border-cyberCyan/30 bg-deepSpace/95 flex gap-2">
+          <input
+            type="text"
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder="Fale com o ROBOT SARAH SYSTEM RARU..."
+            className="flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2.5 text-xs text-white font-mono permitir-selecao"
+          />
+          <button type="submit" disabled={isTyping} className="cyber-button-solid text-xs px-4">ENVIAR</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function ModalDefinirNome({ isOpen, onClose, userName, onSalvarNome }) {
+  const [nomeInput, setNomeInput] = useState(userName || "");
+  useEffect(() => { setNomeInput(userName || ""); }, [userName, isOpen]);
+  if (!isOpen) return null;
+
+  const salvar = (e) => {
+    e.preventDefault();
+    const limpo = nomeInput.trim();
+    onSalvarNome(limpo);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[130] flex items-center justify-center bg-void/90 backdrop-blur-xl p-4" onClick={onClose}>
+      <div className="cyber-card w-full max-w-md p-4 rounded-2xl border border-cyberCyan/60 font-mono space-y-3" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center border-b border-cyberCyan/25 pb-2">
+          <span className="text-xs font-black text-cyberCyan uppercase">IDENTIFICAÇÃO NA REDE</span>
+          <button type="button" onClick={onClose} className="cyber-button-danger text-xs py-1 px-2.5 !min-h-[30px]">FECHAR</button>
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Informe seu nome para o sistema e a Sarah conversarem chamando você pelo seu nome.
+        </p>
+        <form onSubmit={salvar} className="space-y-2.5">
+          <input
+            type="text"
+            value={nomeInput}
+            onChange={(e) => setNomeInput(e.target.value)}
+            placeholder="Digite seu nome..."
+            className="w-full bg-void border border-cyberCyan/40 rounded-xl p-2.5 text-xs text-white font-mono permitir-selecao"
+          />
+          <button type="submit" className="cyber-button-solid w-full text-xs py-2.5">SALVAR NOME</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try { return localStorage.getItem("raru_sound_enabled") !== "false"; } catch (e) { return true; }
+  });
+  const [perfilVozId, setPerfilVozId] = useState(() => {
+    try { return localStorage.getItem("raru_perfil_voz") || 'sarah'; } catch (e) { return 'sarah'; }
+  });
+  const [toastMsg, setToastMsg] = useState(null);
+  const [isSarahOpen, setIsSarahOpen] = useState(false);
+  const [isWhoAmIOpen, setIsWhoAmIOpen] = useState(false);
+  const [isNameModalOpen, setIsNameModalOpen] = useState(false);
+  const [userName, setUserName] = useState(() => {
+    try { return localStorage.getItem("raru_user_name") || ""; } catch (e) { return ""; }
+  });
+  const [localVideos, setLocalVideos] = useState(() => {
+    try {
+      const saved = localStorage.getItem("raru_local_videos");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [];
+  });
+  const [customTickerText, setCustomTickerText] = useState(() => {
+    try {
+      return localStorage.getItem("raru_custom_ticker") ||
+        `${TITULO_OFICIAL_RARU} • ${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • MONITORAMENTO AUTOMÁTICO 24H NOS 92 MUNICÍPIOS DO RJ (GOES-19 + RAINVIEWER) • PROJETO CIDADÃO SENSOR • GRUPO A CHAVE DA ESPERANÇA • MESQUITA - RJ`;
+    } catch (e) {
+      return `${TITULO_OFICIAL_RARU} • ${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • 92 MUNICÍPIOS DO RJ`;
+    }
+  });
+
+  const [isWallMode, setIsWallMode] = useState(() => {
+    try { return localStorage.getItem("raru_wall_mode") === "1"; } catch (e) { return false; }
+  });
+
+  const [screenInfo, setScreenInfo] = useState(() => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 412;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 915;
+    return {
+      width: w,
+      height: h,
+      type: w <= 480 ? 'Celular' : w <= 1024 ? 'Tablet' : 'Monitor / TV'
+    };
+  });
+
+  useEffect(() => {
+    sincronizarTelemetria92RJ();
+    const ciclo92 = setInterval(() => sincronizarTelemetria92RJ(), 300000);
+    return () => clearInterval(ciclo92);
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setScreenInfo({
+        width: w,
+        height: h,
+        type: w <= 480 ? 'Celular' : w <= 1024 ? 'Tablet' : 'Monitor / TV'
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("raru_sound_enabled", soundEnabled ? "true" : "false"); } catch (e) {}
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const aplicarEstadoTelaParede = () => {
+      try {
+        if (isWallMode) {
+          document.body.classList.add('hud-wall-mode');
+          document.body.classList.add('hud-expanded-mode');
+          document.documentElement.classList.add('hud-wall-mode');
+        } else {
+          document.body.classList.remove('hud-wall-mode');
+          document.body.classList.remove('hud-expanded-mode');
+          document.documentElement.classList.remove('hud-wall-mode');
+        }
+        try { localStorage.setItem("raru_wall_mode", isWallMode ? "1" : "0"); } catch (e) {}
+      } catch (e) {}
+    };
+    aplicarEstadoTelaParede();
+    const t = setTimeout(aplicarEstadoTelaParede, 40);
+    return () => clearTimeout(t);
+  }, [isWallMode]);
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3200);
+  };
+
+  const atualizarNomeUsuario = (novoNome) => {
+    const limpo = (novoNome || "").trim();
+    setUserName(limpo);
+    try { localStorage.setItem("raru_user_name", limpo); } catch (e) {}
+    if (limpo) showToast(`Nome definido: ${limpo}`);
+  };
+
+  const toggleWallMode = () => {
+    const proximoEstado = !isWallMode;
+    setIsWallMode(proximoEstado);
+    if (proximoEstado) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      showToast("Modo Parede ativado: tela expandida.");
+    } else {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      showToast("Modo Parede desativado.");
+    }
+  };
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    if (!next && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    showToast(next ? "Áudio da Sarah ativado." : "Áudio silenciado.");
+  };
+
+  return (
+    <div className="seu-container-raru">
+      {toastMsg && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-deepSpace/95 border border-cyberCyan text-cyberCyan px-4 py-2 rounded-full text-xs font-mono font-bold shadow-[0_0_20px_rgba(0,242,254,0.4)] max-w-[92vw] text-center">
+          {toastMsg}
+        </div>
+      )}
+
+      <div className="cyber-card p-2.5 sm:p-3 mb-3 flex flex-wrap items-center justify-between gap-2 font-mono">
+        <div className="flex items-center gap-2 min-w-0">
+          <EscudoRaruSVG size={20} color="#00F2FE" />
+          <div className="min-w-0">
+            <span className="font-display font-black text-xs sm:text-sm text-white tracking-wider block truncate">
+              {TITULO_OFICIAL_RARU}
+            </span>
+            <span className="text-[9px] text-cyberGreen font-bold block truncate">
+              {COMPLEMENTO_OFICIAL_RARU} • {SUBTITULO_OFICIAL_RARU}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onClick={toggleSound} className={`raru-store-btn ${soundEnabled ? 'ativo' : ''}`}>
+            <span>{soundEnabled ? 'Voz ON' : 'Voz OFF'}</span>
+          </button>
+          <button type="button" onClick={() => setIsNameModalOpen(true)} className="raru-store-btn">
+            <span>{userName ? `Nome: ${userName}` : 'Seu Nome'}</span>
+          </button>
+          <button type="button" onClick={() => compartilharEscudoComTextoUnico(showToast)} className="raru-store-btn">
+            <EscudoRaruSVG size={12} color="#00F2FE" />
+            <span>Compartilhar</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="w-full overflow-hidden rounded-xl border border-cyberCyan/35 bg-void/90 py-1.5 mb-3">
+        <div className="whitespace-nowrap inline-block font-mono text-[10px] text-cyberCyan font-bold" style={{ animation: "tickerScroll 28s linear infinite" }}>
+          <span className="mx-6">{customTickerText}</span>
+          <span className="mx-6">{customTickerText}</span>
+        </div>
+      </div>
+
+      {activeTab === 'dashboard' && (
+        <CardIdentidadeVisualRARU
+          openSarahChat={() => setIsSarahOpen(true)}
+          handleWhoAmIClick={() => setIsWhoAmIOpen(true)}
+          setActiveTab={setActiveTab}
+          toggleWallMode={toggleWallMode}
+          isWallMode={isWallMode}
+          screenInfo={screenInfo}
+          userName={userName}
+          onOpenNameModal={() => setIsNameModalOpen(true)}
+        />
+      )}
+
+      {activeTab === 'radar' && (
+        <RadarMeteorologicoModule perfilVozId={perfilVozId} />
+      )}
+
+      {activeTab === 'vistoria' && (
+        <VistoriaRARU_NEXUS
+          onBackToDashboard={() => setActiveTab('dashboard')}
+          showToast={showToast}
+          perfilVozId={perfilVozId}
+          userName={userName}
+        />
+      )}
+
+      {activeTab === 'estacao' && (
+        <EstacaoSobrevivenciaModuleV12
+          showToast={showToast}
+          userName={userName}
+          onAtualizarNome={atualizarNomeUsuario}
+          onNavegarModulo={setActiveTab}
+          soundEnabled={soundEnabled}
+          vozSelecionada={perfilVozId}
+          perfilVozId={perfilVozId}
+          openSarahChat={() => setIsSarahOpen(true)}
+        />
+      )}
+
+      {activeTab === 'alquino' && (
+        <RedeAlquinoHardwareModule
+          onGoToDashboard={() => setActiveTab('dashboard')}
+          showToast={showToast}
+        />
+      )}
+
+      {activeTab === 'balanca' && (
+        <ModuloCidadaoSensorModule
+          onGoToDashboard={() => setActiveTab('dashboard')}
+          showToast={showToast}
+        />
+      )}
+
+      {activeTab === 'videos' && (
+        <div className="cyber-card space-y-3 font-mono max-w-5xl mx-auto w-full">
+          <div className="flex items-center justify-between border-b border-cyberCyan/25 pb-2">
+            <h2 className="font-display text-xs font-black text-cyberCyan uppercase">MÍDIA E VISTORIAS LOCAIS</h2>
+            <button type="button" onClick={() => setActiveTab('dashboard')} className="cyber-button text-[10px] py-1.5 px-3 !min-h-[34px]">PAINEL</button>
+          </div>
+          {localVideos.length === 0 ? (
+            <p className="text-xs text-slate-400">Nenhum vídeo gravado na sessão local. Adicione vídeos pela Área Restrita.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {localVideos.map(v => (
+                <div key={v.id} className="bg-void border border-cyberCyan/30 rounded-xl p-2.5 space-y-1.5">
+                  <div className="text-[10px] font-bold text-white truncate">{v.title}</div>
+                  <video src={v.url} controls className="w-full rounded-lg bg-black max-h-52" />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'admin' && (
+        <AdminVaultModule
+          showToast={showToast}
+          onClose={() => setActiveTab('dashboard')}
+          localVideos={localVideos}
+          setLocalVideos={setLocalVideos}
+          onSelecionarPerfilVoz={(id) => {
+            setPerfilVozId(id);
+            try { localStorage.setItem("raru_perfil_voz", id); } catch (e) {}
+          }}
+          perfilVozId={perfilVozId}
+          customTickerText={customTickerText}
+          setCustomTickerText={setCustomTickerText}
+        />
+      )}
+
+      <SarahFabButton openSarahChat={() => setIsSarahOpen(true)} isSpeaking={false} />
+
+      <SarahFullChatModal
+        isOpen={isSarahOpen}
+        onClose={() => setIsSarahOpen(false)}
+        municipioAtual="Mesquita"
+        bairroAtual="Rocha Sobrinho"
+        abaAtual={activeTab}
+        userName={userName}
+        onAtualizarNome={atualizarNomeUsuario}
+        perfilVozId={perfilVozId}
+      />
+
+      <QuemSomosModal
+        isOpen={isWhoAmIOpen}
+        onClose={() => setIsWhoAmIOpen(false)}
+        userName={userName}
+      />
+
+      <ModalDefinirNome
+        isOpen={isNameModalOpen}
+        onClose={() => setIsNameModalOpen(false)}
+        userName={userName}
+        onSalvarNome={atualizarNomeUsuario}
+      />
+
+      <nav className="fixed bottom-0 left-0 right-0 z-[90] bg-deepSpace/95 backdrop-blur-xl border-t border-cyberCyan/40 px-1.5 py-1.5 flex items-center justify-around gap-1 font-mono">
+        {[
+          { id: 'dashboard', label: 'Painel', Icon: IconDashboard },
+          { id: 'radar', label: 'Radar', Icon: IconRadar },
+          { id: 'vistoria', label: 'Vistoria', Icon: IconVistoria },
+          { id: 'estacao', label: 'Estação', Icon: IconEstacao },
+          { id: 'alquino', label: 'Alquino', Icon: IconAlquino },
+          { id: 'balanca', label: 'Balança', Icon: IconBalanca },
+          { id: 'videos', label: 'Vídeos', Icon: IconVideos },
+          { id: 'admin', label: 'Admin', Icon: IconAdmin },
+        ].map(({ id, label, Icon }) => {
+          const ativa = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`flex flex-col items-center justify-center px-2 py-1.5 rounded-xl text-[9px] font-bold transition cursor-pointer touch-manipulation ${ativa ? 'bg-cyberCyan text-void shadow-[0_0_12px_rgba(0,242,254,0.5)]' : 'text-slate-300 hover:text-cyberCyan'}`}
+            >
+              <Icon size={14} color={ativa ? '#030712' : '#00F2FE'} />
+              <span className="mt-0.5 leading-none">{label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+const rootEl = document.getElementById("root");
+ReactDOM.createRoot(rootEl).render(<App />);
+</script>
+</body>
+</html>
       } catch (e) {}
     }
 
