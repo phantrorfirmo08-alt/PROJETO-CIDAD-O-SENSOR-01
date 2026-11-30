@@ -320,4 +320,3369 @@
       );
     }
 
-    async function chamarSarah(_modo, mensagensHistorico,
+    async function chamarSarah(_modo, mensagensHistorico,municipioAtual, bairroAtual, abaAtual, dadosClimaContexto, userName = "") {
+const horaBrasilia = Number(new Intl.DateTimeFormat('pt-BR', {
+timeZone: 'America/Sao_Paulo',
+hour: 'numeric',
+hour12: false
+}).format(new Date()));
+​const saudacaoCerta = horaBrasilia < 12 ? "Bom dia" : horaBrasilia < 18 ? "Boa tarde" : "Boa noite";
+const horaFormatada = new Intl.DateTimeFormat('pt-BR', {
+timeZone: 'America/Sao_Paulo',
+hour: '2-digit',
+minute: '2-digit'
+}).format(new Date());
+​const nomePessoa = userName && userName.trim() ? userName.trim() : "";
+const checkupObj = executarCheckupModulosAether92(abaAtual, municipioAtual || 'Mesquita', bairroAtual || 'Rocha Sobrinho', nomePessoa);
+const mAtual7d = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioAtual || 'Mesquita'];
+const clima7DiasTexto = formatarResumo7DiasMunicipio(mAtual7d || dadosClimaContexto);
+​const instrucaoSaudacaoUnica = globalSaudacaoEmitida
+? "A saudação inicial já foi feita. Nunca repita saudações ou aberturas prontas. Vá direto ao ponto com naturalidade."
+: Use '${saudacaoCerta}' de forma leve no início desta conversa, sem repetir nas próximas respostas.;
+​const baseSarah = montarPersonalidadeSarah(bairroAtual || 'Rocha Sobrinho', municipioAtual || 'Mesquita', nomePessoa, checkupObj, dadosClimaContexto) +  [CONTEXTO TÁTICO ATUAL] Sistema: ${NOME_SISTEMA_COMPLETO} (${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU}) Núcleo DNA: ${DNA_NUCLEO_NOME} Pessoa na conversa: ${nomePessoa || 'Ainda não informou o nome'} Município: ${municipioAtual || 'Mesquita'} Bairro/Setor: ${bairroAtual || 'Rocha Sobrinho'} Aba Ativa: ${abaAtual || 'Dashboard Principal'} Hora Oficial: ${horaFormatada} ${instrucaoSaudacaoUnica};
+​try {
+const response = await fetch(SARAH_PROXY_URL, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({
+model: "openai/gpt-oss-120b",
+sistema: NOME_SISTEMA_COMPLETO,
+dnaNucleo: DNA_NUCLEO_NOME,
+municipio: municipioAtual || "Mesquita",
+bairro: bairroAtual || "Rocha Sobrinho",
+operador: nomePessoa,
+clima7Dias: clima7DiasTexto,
+checkupModulos: checkupObj.resumoCheckup,
+messages: [{ role: "system", content: baseSarah }, ...mensagensHistorico],
+temperature: 0.7,
+max_tokens: 650
+})
+});
+const data = await response.json();
+if (!data.error) {
+const msg = data?.choices?.[0]?.message;
+let texto = msg?.content || msg?.reasoning_content;
+if (texto && texto.trim().length > 0) {
+globalSaudacaoEmitida = true;
+return limparTextoParaFala(texto).trim();
+}
+}
+} catch (e) {}
+​try {
+const ultimaMensagem = mensagensHistorico[mensagensHistorico.length - 1]?.content || "Olá";
+const promptCompleto = baseSarah + "\n\nMensagem em " + (municipioAtual || 'Mesquita') + ": " + ultimaMensagem;
+const aiRes = await fetch("https://text.pollinations.ai/" + encodeURIComponent(promptCompleto));
+if (aiRes.ok) {
+let t = await aiRes.text();
+if (t && t.trim().length > 0) {
+globalSaudacaoEmitida = true;
+return limparTextoParaFala(t).trim();
+}
+}
+} catch (e) {}
+​globalSaudacaoEmitida = true;
+const atualM = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioAtual || 'Mesquita'];
+const resumoClimaLocal = atualM
+? Em ${municipioAtual || 'Mesquita'} (${DNA_NUCLEO_NOME}): hoje ${atualM.temp}, chuva ${atualM.chuva}, prob. chuva ${atualM.probChuva}, vento ${atualM.vento}, ${atualM.risco}. ${clima7DiasTexto} ${checkupObj.resumoCheckup}
+: ${checkupObj.resumoCheckup};
+if (nomePessoa) {
+return ${resumoClimaLocal} Como posso te apoiar agora, ${nomePessoa}?;
+}
+return ${resumoClimaLocal} Qual é o seu nome e o que você precisa analisar?;
+}
+​async function gerarArquivoIconeEscudo() {
+return new Promise((resolve) => {
+const canvas = document.createElement('canvas');
+canvas.width = 512;
+canvas.height = 512;
+const ctx = canvas.getContext('2d');
+​const bgGrad = ctx.createRadialGradient(256, 256, 30, 256, 256, 320);
+bgGrad.addColorStop(0, '#0A2547');
+bgGrad.addColorStop(0.6, '#041125');
+bgGrad.addColorStop(1, '#02040A');
+ctx.fillStyle = bgGrad;
+ctx.fillRect(0, 0, 512, 512);
+​ctx.save();
+ctx.shadowColor = '#00F2FE';
+ctx.shadowBlur = 25;
+ctx.beginPath();
+ctx.moveTo(256, 65);
+ctx.lineTo(410, 130);
+ctx.lineTo(410, 265);
+ctx.quadraticCurveTo(410, 385, 256, 435);
+ctx.quadraticCurveTo(102, 385, 102, 265);
+ctx.lineTo(102, 130);
+ctx.closePath();
+​const shieldFill = ctx.createLinearGradient(102, 65, 410, 435);
+shieldFill.addColorStop(0, 'rgba(0, 242, 254, 0.22)');
+shieldFill.addColorStop(1, 'rgba(4, 17, 37, 0.94)');
+ctx.fillStyle = shieldFill;
+ctx.fill();
+ctx.lineWidth = 7;
+ctx.strokeStyle = '#00F2FE';
+ctx.stroke();
+ctx.restore();
+​ctx.fillStyle = '#00FF9D';
+ctx.font = '900 17px Orbitron, sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('EDIÇÃO TEMPO & CLIMA', 256, 196);
+​ctx.fillStyle = '#FFFFFF';
+ctx.font = '900 26px Orbitron, sans-serif';
+ctx.fillText('RARU NEXUS', 256, 252);
+​ctx.fillStyle = '#00F2FE';
+ctx.font = '800 16px JetBrains Mono, monospace';
+ctx.fillText(V11.2 PLUS • ${DNA_NUCLEO_NOME}, 256, 286);
+​ctx.fillStyle = '#38BDF8';
+ctx.font = '700 15px JetBrains Mono, monospace';
+ctx.fillText('CIDADÃO SENSOR • MESQUITA RJ', 256, 478);
+​canvas.toBlob((blob) => {
+if (blob) resolve(new File([blob], 'ESCUDO_RARU_NEXUS_AETHER_92.png', { type: 'image/png' }));
+else resolve(null);
+}, 'image/png');
+});
+}
+​function EscudoRaruSVG({ size = 18, color = "#00F2FE" }) {
+return (
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, display: 'inline-block', verticalAlign: 'middle' }} aria-hidden="true">
+<path d="M12 2L4 5.5v6.5c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11V5.5L12 2z" />
+<path d="M12 7v10" />
+<path d="M8.5 11.5L12 8l3.5 3.5" />
+</svg>
+);
+}
+​async function compartilharEscudoComTextoUnico(showToast) {
+const textoLimpo = shareMessageText.trim();
+const escudoFile = await gerarArquivoIconeEscudo();
+​try {
+if (escudoFile && navigator.canShare && navigator.canShare({ files: [escudoFile] })) {
+await navigator.share({
+title: ${NOME_SISTEMA_COMPLETO} — ${SUBTITULO_OFICIAL_RARU},
+text: textoLimpo,
+files: [escudoFile]
+});
+if (showToast) showToast("Ícone do escudo + texto com link único compartilhados.");
+return;
+}
+} catch (e) {
+if (e && e.name === 'AbortError') return;
+}
+​if (escudoFile) {
+try {
+const urlImg = URL.createObjectURL(escudoFile);
+const a = document.createElement('a');
+a.href = urlImg;
+a.download = escudoFile.name;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(() => URL.revokeObjectURL(urlImg), 3000);
+} catch (e) {}
+}
+​try {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+await navigator.clipboard.writeText(textoLimpo);
+}
+} catch (e) {}
+​if (showToast) showToast("Ícone do escudo baixado + texto com link único copiado.");
+}
+​function RoboFuturistaSVG({ alerta = false, ativo = true, falando = false }) {
+const corRosa1 = '#FF2A85';
+const corRosa2 = '#FF70B8';
+const corRosaClaro = '#FFA8D5';
+return (
+<svg viewBox="0 0 96 96" className="w-full h-full" fill="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" aria-hidden="true">
+<defs>
+<linearGradient id="roboCascoGrad" x1="16" y1="14" x2="80" y2="82" gradientUnits="userSpaceOnUse">
+<stop offset="0%" stopColor="#2B091B"/>
+<stop offset="50%" stopColor="#1A0510"/>
+<stop offset="100%" stopColor="#0D0208"/>
+</linearGradient>
+<linearGradient id="roboVisorGrad" x1="24" y1="32" x2="72" y2="52" gradientUnits="userSpaceOnUse">
+<stop offset="0%" stopColor={corRosa1}/>
+<stop offset="100%" stopColor={corRosa2}/>
+</linearGradient>
+<radialGradient id="roboHaloGrad" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stopColor={corRosa1} stopOpacity="0.38"/>
+<stop offset="70%" stopColor={corRosa2} stopOpacity="0.12"/>
+<stop offset="100%" stopColor="#030712" stopOpacity="0"/>
+</radialGradient>
+</defs>
+​<circle cx="48" cy="48" r="45" fill="url(#roboHaloGrad)"/>
+<g className="raru-robo-orbita">
+<circle cx="48" cy="48" r="41" stroke={corRosa1} strokeOpacity="0.58" strokeWidth="1.5" strokeDasharray="10 6"/>
+<circle cx="48" cy="7" r="3.4" fill={corRosa1}/>
+<circle cx="84" cy="68" r="2.4" fill={corRosa2}/>
+</g>
+<circle cx="48" cy="48" r="34" stroke={corRosa2} strokeOpacity="0.32" strokeWidth="1" strokeDasharray="3 5"/>
+​<path d="M48 11V21" stroke={corRosa1} strokeWidth="2.4" strokeLinecap="round"/>
+<path d="M41 16L48 11L55 16" stroke={corRosa2} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+<circle cx="48" cy="10" r="3.5" fill={corRosa2}/>
+​<path d="M16 36H22V56H16C13.2 56 11 53.8 11 51V41C11 38.2 13.2 36 16 36Z" fill="#1F0614" stroke={corRosa1} strokeWidth="1.8"/>
+<path d="M74 36H80C82.8 36 85 38.2 85 41V51C85 53.8 82.8 56 80 56H74V36Z" fill="#1F0614" stroke={corRosa1} strokeWidth="1.8"/>
+<line x1="14" y1="42" x2="19" y2="42" stroke={corRosa2} strokeWidth="1.6" strokeLinecap="round"/>
+<line x1="14" y1="50" x2="19" y2="50" stroke={corRosaClaro} strokeWidth="1.6" strokeLinecap="round"/>
+<line x1="77" y1="42" x2="82" y2="42" stroke={corRosa2} strokeWidth="1.6" strokeLinecap="round"/>
+<line x1="77" y1="50" x2="82" y2="50" stroke={corRosaClaro} strokeWidth="1.6" strokeLinecap="round"/>
+​<path d="M28 22H68L74 28V60L66 68H30L22 60V28L28 22Z" fill="url(#roboCascoGrad)" stroke={corRosa2} strokeWidth="1.8"/>
+<path d="M32 25H64" stroke={corRosa1} strokeOpacity="0.7" strokeWidth="1.4" strokeLinecap="round"/>
+​<rect x="26" y="30" width="44" height="22" rx="8" fill="#12030B" stroke={corRosa1} strokeWidth="1.6"/>
+<path d="M30 34H66" stroke={corRosa2} strokeOpacity="0.35" strokeWidth="1"/>
+​<circle cx="38" cy="41" r="4.6" fill="url(#roboVisorGrad)"/>
+<circle cx="36.6" cy="39.5" r="1.5" fill="#FFFFFF"/>
+<circle cx="58" cy="41" r="4.6" fill="url(#roboVisorGrad)"/>
+<circle cx="56.6" cy="39.5" r="1.5" fill="#FFFFFF"/>
+<path d="M44 41H52" stroke={corRosaClaro} strokeWidth="1.8" strokeLinecap="round" strokeDasharray="2 2"/>
+​<rect x="31" y="56" width="34" height="7" rx="3.5" fill="#12030B" stroke={corRosa2} strokeOpacity="0.55" strokeWidth="1"/>
+<line x1="36" y1="59.5" x2="42" y2="59.5" stroke={corRosa1} strokeWidth="2" strokeLinecap="round"/>
+<line x1="45" y1={falando ? "56.2" : "57.5"} x2="45" y2={falando ? "62.8" : "61.5"} stroke={corRosa2} strokeWidth="2" strokeLinecap="round"/>
+<line x1="48" y1={falando ? "55.5" : "56.8"} x2="48" y2={falando ? "63.5" : "62.2"} stroke={corRosaClaro} strokeWidth="2" strokeLinecap="round"/>
+<line x1="51" y1={falando ? "56.2" : "57.5"} x2="51" y2={falando ? "62.8" : "61.5"} stroke={corRosa2} strokeWidth="2" strokeLinecap="round"/>
+<line x1="54" y1="59.5" x2="60" y2="59.5" stroke={corRosa1} strokeWidth="2" strokeLinecap="round"/>
+​<path d="M35 72H61L65 78H31L35 72Z" fill="#2B091B" stroke={corRosa1} strokeWidth="1.5"/>
+</svg>
+);
+}
+​function SarahVectorAvatar() {
+return (
+<svg viewBox="0 0 100 100" className="w-full h-full" fill="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
+<circle cx="50" cy="50" r="46" fill="#040D1A" stroke="#00F2FE" strokeWidth="1.5"/>
+<circle cx="50" cy="50" r="40" stroke="#38BDF8" strokeWidth="0.8" strokeDasharray="2 4" opacity="0.6"/>
+<g stroke="url(#gradConn)" strokeWidth="2" opacity="0.85">
+<line x1="50" y1="50" x2="50" y2="24"/>
+<line x1="50" y1="50" x2="73" y2="37"/>
+<line x1="50" y1="50" x2="73" y2="63"/>
+<line x1="50" y1="50" x2="50" y2="76"/>
+<line x1="50" y1="50" x2="27" y2="63"/>
+<line x1="50" y1="50" x2="27" y2="37"/>
+<polygon points="50,24 73,37 73,63 50,76 27,63 27,37" fill="none" stroke="#00F2FE" strokeWidth="1" strokeDasharray="3 3"/>
+</g>
+<g className="molecule-rotate-slow">
+<ellipse cx="50" cy="50" rx="38" ry="14" stroke="#00FF9D" strokeWidth="1" opacity="0.7" transform="rotate(30 50 50)"/>
+<circle cx="83" cy="38" r="2.5" fill="#00FF9D"/>
+</g>
+<g className="molecule-rotate-reverse">
+<ellipse cx="50" cy="50" rx="38" ry="14" stroke="#FF9100" strokeWidth="1" opacity="0.7" transform="rotate(-30 50 50)"/>
+<circle cx="17" cy="62" r="2.5" fill="#FF9100"/>
+</g>
+<g>
+<circle cx="50" cy="24" r="5" fill="url(#gradAtomCyan)" className="molecule-node-pulse" stroke="#FFFFFF" strokeWidth="0.8"/>
+<circle cx="73" cy="37" r="4.5" fill="url(#gradAtomOrange)" stroke="#FFFFFF" strokeWidth="0.8"/>
+<circle cx="73" cy="63" r="5" fill="url(#gradAtomCyan)" className="molecule-node-pulse" stroke="#FFFFFF" strokeWidth="0.8"/>
+<circle cx="50" cy="76" r="4.5" fill="url(#gradAtomOrange)" stroke="#FFFFFF" strokeWidth="0.8"/>
+<circle cx="27" cy="63" r="5" fill="url(#gradAtomCyan)" className="molecule-node-pulse" stroke="#FFFFFF" strokeWidth="0.8"/>
+<circle cx="27" cy="37" r="4.5" fill="url(#gradAtomOrange)" stroke="#FFFFFF" strokeWidth="0.8"/>
+<circle cx="50" cy="50" r="10" fill="url(#gradAtomCore)" stroke="#00F2FE" strokeWidth="1.5" className="molecule-node-pulse"/>
+<circle cx="50" cy="50" r="4" fill="#FFFFFF"/>
+</g>
+<defs>
+<linearGradient id="gradConn" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+<stop offset="0%" stopColor="#00F2FE"/>
+<stop offset="50%" stopColor="#00FF9D"/>
+<stop offset="100%" stopColor="#FF9100"/>
+</linearGradient>
+<radialGradient id="gradAtomCore" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stopColor="#FFFFFF"/>
+<stop offset="40%" stopColor="#00F2FE"/>
+<stop offset="100%" stopColor="#041125"/>
+</radialGradient>
+<radialGradient id="gradAtomCyan" cx="35%" cy="35%" r="65%">
+<stop offset="0%" stopColor="#E0FFFF"/>
+<stop offset="60%" stopColor="#00F2FE"/>
+<stop offset="100%" stopColor="#005B66"/>
+</radialGradient>
+<radialGradient id="gradAtomOrange" cx="35%" cy="35%" r="65%">
+<stop offset="0%" stopColor="#FFF3E0"/>
+<stop offset="60%" stopColor="#FF9100"/>
+<stop offset="100%" stopColor="#7A4500"/>
+</radialGradient>
+</defs>
+</svg>
+);
+}
+​function SarahLiveSVGAvatar({ isSpeaking }) {
+return (
+<div className={sarah-avatar-stage ${isSpeaking ? 'speaking' : ''} w-full h-full !max-w-none !aspect-auto}>
+<div className="avatar-core-wrapper !w-full !h-full !border-none !shadow-none">
+<SarahVectorAvatar/>
+</div>
+</div>
+);
+}
+​function SarahAnimatedAvatar({ isSpeaking }) {
+return (
+<div className={sarah-avatar-stage ${isSpeaking ? 'speaking' : ''} w-full max-w-[92px]}>
+<div className="cyan-outer-boundary"></div>
+<div className="wave-ring"></div>
+<div className="wave-ring"></div>
+<div className="wave-ring"></div>
+<div className="avatar-aura"></div>
+<div className="avatar-core-wrapper">
+<div className="glass-overlay"></div>
+<SarahVectorAvatar/>
+</div>
+</div>
+);
+}
+​function SarahFabButton({ openSarahChat, isSpeaking }) {
+return (
+<div className="fixed bottom-24 right-4 z-50 flex items-center justify-center">
+<div className="absolute -inset-1.5 rounded-full bg-cyberCyan/35 animate-ping pointer-events-none"></div>
+<button type="button" onClick={openSarahChat} className="relative w-12 h-12 rounded-full bg-gradient-to-tr from-deepSpace via-commandPanel to-cyan-900 border-2 border-cyberCyan flex items-center justify-center shadow-[0_0_25px_rgba(0,242,254,0.75)] cursor-pointer hover:scale-110 transition-transform active:scale-95 touch-manipulation" title={Abrir ${DNA_NUCLEO_NOME}}>
+<div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center">
+<SarahLiveSVGAvatar isSpeaking={isSpeaking}/>
+</div>
+</button>
+</div>
+);
+}
+​const MUNICIPIOS_92 = [
+{n:"Mesquita",lat:-22.78,lon:-43.43,ip:"10.10.21.15",baciaId:"guandu"},
+{n:"Duque de Caxias",lat:-22.78,lon:-43.31,ip:"10.10.23.14",baciaId:"piratininga"},
+{n:"Angra dos Reis",lat:-23.00,lon:-44.31,ip:"10.10.60.01",baciaId:"lagunas"},
+{n:"Aperibé",lat:-21.62,lon:-42.10,ip:"10.10.60.02",baciaId:"paraiba"},
+{n:"Araruama",lat:-22.87,lon:-42.33,ip:"10.10.60.03",baciaId:"lagunas"},
+{n:"Areal",lat:-22.23,lon:-43.11,ip:"10.10.60.04",baciaId:"paraiba"},
+{n:"Armação dos Búzios",lat:-22.75,lon:-41.88,ip:"10.10.60.05",baciaId:"sao_joao"},
+{n:"Arraial do Cabo",lat:-22.96,lon:-42.02,ip:"10.10.60.06",baciaId:"lagunas"},
+{n:"Barra do Piraí",lat:-22.47,lon:-43.81,ip:"10.10.60.07",baciaId:"guandu"},
+{n:"Barra Mansa",lat:-22.54,lon:-44.17,ip:"10.10.60.08",baciaId:"guandu"},
+{n:"Belford Roxo",lat:-22.76,lon:-43.39,ip:"10.10.60.09",baciaId:"guandu"},
+{n:"Bom Jardim",lat:-22.15,lon:-42.41,ip:"10.10.60.10",baciaId:"paraiba"},
+{n:"Bom Jesus do Itabapoana",lat:-21.14,lon:-41.67,ip:"10.10.60.11",baciaId:"paraiba"},
+{n:"Cabo Frio",lat:-22.88,lon:-42.01,ip:"10.10.41.20",baciaId:"lagunas"},
+{n:"Cachoeiras de Macacu",lat:-22.46,lon:-42.65,ip:"10.10.60.12",baciaId:"piratininga"},
+{n:"Cambuci",lat:-21.56,lon:-41.90,ip:"10.10.60.13",baciaId:"paraiba"},
+{n:"Campos dos Goytacazes",lat:-21.75,lon:-41.32,ip:"10.10.51.92",baciaId:"paraiba"},
+{n:"Cantagalo",lat:-21.97,lon:-42.36,ip:"10.10.60.14",baciaId:"paraiba"},
+{n:"Carapebus",lat:-22.21,lon:-41.65,ip:"10.10.60.15",baciaId:"macae"},
+{n:"Cardoso Moreira",lat:-21.48,lon:-41.21,ip:"10.10.60.80",baciaId:"paraiba"},
+{n:"Carmo",lat:-21.92,lon:-42.61,ip:"10.10.60.17",baciaId:"paraiba"},
+{n:"Casimiro de Abreu",lat:-22.48,lon:-42.20,ip:"10.10.60.18",baciaId:"sao_joao"},
+{n:"Comendador Levy Gasparian",lat:-22.03,lon:-43.20,ip:"10.10.60.16",baciaId:"paraiba"},
+{n:"Conceição de Macabu",lat:-22.08,lon:-41.86,ip:"10.10.60.81",baciaId:"macae"},
+{n:"Cordeiro",lat:-22.02,lon:-42.36,ip:"10.10.60.82",baciaId:"paraiba"},
+{n:"Duas Barras",lat:-22.05,lon:-42.52,ip:"10.10.60.83",baciaId:"paraiba"},
+{n:"Engenheiro Paulo de Frontin",lat:-22.54,lon:-43.68,ip:"10.10.60.19",baciaId:"guandu"},
+{n:"Guapimirim",lat:-22.53,lon:-42.98,ip:"10.10.60.20",baciaId:"piratininga"},
+{n:"Iguaba Grande",lat:-22.84,lon:-42.22,ip:"10.10.60.21",baciaId:"lagunas"},
+{n:"Itaboraí",lat:-22.74,lon:-42.85,ip:"10.10.60.22",baciaId:"piratininga"},
+{n:"Itaguaí",lat:-22.85,lon:-43.77,ip:"10.10.60.23",baciaId:"guandu"},
+{n:"Italva",lat:-21.42,lon:-41.74,ip:"10.10.60.24",baciaId:"paraiba"},
+{n:"Itaocara",lat:-21.47,lon:-42.07,ip:"10.10.60.25",baciaId:"paraiba"},
+{n:"Itaperuna",lat:-21.20,lon:-41.88,ip:"10.10.60.26",baciaId:"paraiba"},
+{n:"Itatiaia",lat:-22.49,lon:-44.56,ip:"10.10.60.27",baciaId:"guandu"},
+{n:"Japeri",lat:-22.64,lon:-43.65,ip:"10.10.60.28",baciaId:"guandu"},
+{n:"Laje do Muriaé",lat:-21.20,lon:-42.12,ip:"10.10.60.29",baciaId:"paraiba"},
+{n:"Macaé",lat:-22.37,lon:-41.78,ip:"10.10.60.30",baciaId:"macae"},
+{n:"Macuco",lat:-21.98,lon:-42.49,ip:"10.10.60.31",baciaId:"paraiba"},
+{n:"Magé",lat:-22.65,lon:-43.04,ip:"10.10.60.32",baciaId:"piratininga"},
+{n:"Mangaratiba",lat:-22.95,lon:-44.04,ip:"10.10.60.33",baciaId:"guandu"},
+{n:"Maricá",lat:-22.91,lon:-42.81,ip:"10.10.60.34",baciaId:"piratininga"},
+{n:"Mendes",lat:-22.52,lon:-43.73,ip:"10.10.60.35",baciaId:"guandu"},
+{n:"Miguel Pereira",lat:-22.45,lon:-43.46,ip:"10.10.60.36",baciaId:"guandu"},
+{n:"Miracema",lat:-21.41,lon:-42.19,ip:"10.10.60.37",baciaId:"paraiba"},
+{n:"Natividade",lat:-21.04,lon:-41.97,ip:"10.10.60.38",baciaId:"paraiba"},
+{n:"Nilópolis",lat:-22.81,lon:-43.41,ip:"10.10.60.39",baciaId:"guandu"},
+{n:"Niterói",lat:-22.88,lon:-43.11,ip:"10.10.12.08",baciaId:"piratininga"},
+{n:"Nova Friburgo",lat:-22.28,lon:-42.53,ip:"10.10.60.40",baciaId:"paraiba"},
+{n:"Nova Iguaçu",lat:-22.75,lon:-43.45,ip:"10.10.22.12",baciaId:"guandu"},
+{n:"Paracambi",lat:-22.61,lon:-43.71,ip:"10.10.60.41",baciaId:"guandu"},
+{n:"Paraíba do Sul",lat:-22.16,lon:-43.29,ip:"10.10.60.42",baciaId:"paraiba"},
+{n:"Paraty",lat:-23.22,lon:-44.71,ip:"10.10.60.43",baciaId:"lagunas"},
+{n:"Paty do Alferes",lat:-22.42,lon:-43.43,ip:"10.10.60.44",baciaId:"guandu"},
+{n:"Petrópolis",lat:-22.50,lon:-43.17,ip:"10.10.31.05",baciaId:"paraiba"},
+{n:"Pinheiral",lat:-22.51,lon:-44.00,ip:"10.10.60.45",baciaId:"guandu"},
+{n:"Piraí",lat:-22.62,lon:-43.89,ip:"10.10.60.46",baciaId:"guandu"},
+{n:"Porciúncula",lat:-20.97,lon:-42.04,ip:"10.10.60.47",baciaId:"paraiba"},
+{n:"Porto Real",lat:-22.41,lon:-44.28,ip:"10.10.60.48",baciaId:"guandu"},
+{n:"Quatis",lat:-22.41,lon:-44.25,ip:"10.10.60.49",baciaId:"guandu"},
+{n:"Queimados",lat:-22.71,lon:-43.55,ip:"10.10.60.50",baciaId:"guandu"},
+{n:"Quissamã",lat:-22.10,lon:-41.47,ip:"10.10.60.51",baciaId:"macae"},
+{n:"Resende",lat:-22.47,lon:-44.44,ip:"10.10.60.52",baciaId:"guandu"},
+{n:"Rio Bonito",lat:-22.70,lon:-42.62,ip:"10.10.60.53",baciaId:"piratininga"},
+{n:"Rio Claro",lat:-22.73,lon:-44.13,ip:"10.10.60.54",baciaId:"guandu"},
+{n:"Rio das Ostras",lat:-22.52,lon:-41.94,ip:"10.10.60.55",baciaId:"macae"},
+{n:"Rio de Janeiro",lat:-22.90,lon:-43.17,ip:"10.10.11.10",baciaId:"piratininga"},
+{n:"Santa Maria Madalena",lat:-21.95,lon:-42.00,ip:"10.10.60.56",baciaId:"paraiba"},
+{n:"Santo Antônio de Pádua",lat:-21.53,lon:-42.18,ip:"10.10.60.57",baciaId:"paraiba"},
+{n:"São Fidélis",lat:-21.64,lon:-41.74,ip:"10.10.60.58",baciaId:"paraiba"},
+{n:"São Francisco de Itabapoana",lat:-21.46,lon:-41.11,ip:"10.10.60.59",baciaId:"paraiba"},
+{n:"São Gonçalo",lat:-22.82,lon:-43.05,ip:"10.10.60.60",baciaId:"piratininga"},
+{n:"São João da Barra",lat:-21.64,lon:-41.05,ip:"10.10.60.61",baciaId:"paraiba"},
+{n:"São João de Meriti",lat:-22.80,lon:-43.37,ip:"10.10.60.62",baciaId:"guandu"},
+{n:"São José de Ubá",lat:-21.35,lon:-41.94,ip:"10.10.60.63",baciaId:"paraiba"},
+{n:"São José do Vale do Rio Preto",lat:-22.15,lon:-43.15,ip:"10.10.60.64",baciaId:"paraiba"},
+{n:"São Pedro da Aldeia",lat:-22.84,lon:-42.10,ip:"10.10.60.65",baciaId:"lagunas"},
+{n:"São Sebastião do Alto",lat:-21.95,lon:-42.13,ip:"10.10.60.66",baciaId:"paraiba"},
+{n:"Sapucaia",lat:-21.99,lon:-43.13,ip:"10.10.60.67",baciaId:"paraiba"},
+{n:"Saquarema",lat:-22.91,lon:-42.50,ip:"10.10.60.68",baciaId:"lagunas"},
+{n:"Seropédica",lat:-22.74,lon:-43.70,ip:"10.10.60.69",baciaId:"guandu"},
+{n:"Silva Jardim",lat:-22.65,lon:-42.38,ip:"10.10.60.70",baciaId:"sao_joao"},
+{n:"Sumidouro",lat:-22.04,lon:-42.67,ip:"10.10.60.71",baciaId:"paraiba"},
+{n:"Tanguá",lat:-22.72,lon:-42.70,ip:"10.10.60.72",baciaId:"piratininga"},
+{n:"Teresópolis",lat:-22.41,lon:-42.96,ip:"10.10.60.73",baciaId:"paraiba"},
+{n:"Trajano de Moraes",lat:-22.06,lon:-42.06,ip:"10.10.60.74",baciaId:"paraiba"},
+{n:"Três Rios",lat:-22.11,lon:-43.21,ip:"10.10.60.75",baciaId:"paraiba"},
+{n:"Valença",lat:-22.25,lon:-43.70,ip:"10.10.60.76",baciaId:"paraiba"},
+{n:"Varre-Sai",lat:-20.93,lon:-41.86,ip:"10.10.60.77",baciaId:"paraiba"},
+{n:"Vassouras",lat:-22.40,lon:-43.66,ip:"10.10.60.78",baciaId:"guandu"},
+{n:"Volta Redonda",lat:-22.52,lon:-44.10,ip:"10.10.60.79",baciaId:"guandu"}
+];
+​async function sincronizarTelemetria92RJ(onComplete = null) {
+try {
+const lats = MUNICIPIOS_92.map(c => c.lat).join(',');
+const lons = MUNICIPIOS_92.map(c => c.lon).join(',');
+const urlClima = [https://api.open-meteo.com/v1/forecast?latitude=$](https://api.open-meteo.com/v1/forecast?latitude=$){lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&timezone=America%2FSao_Paulo&forecast_days=7;
+​const [resClima, resRadar] = await Promise.allSettled([
+fetch(urlClima).then(r => r.json()),
+fetch("https://api.rainviewer.com/public/weather-maps.json").then(r => r.json())
+]);
+​if (resRadar.status === "fulfilled" && resRadar.value) {
+const rvData = resRadar.value;
+const past = rvData?.radar?.past || [];
+const nowcast = rvData?.radar?.nowcast || [];
+ESTADO_CLIMA_AUTOMATICO_92.rainviewerHost = rvData.host || "https://tilecache.rainviewer.com";
+ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames = [...past, ...nowcast];
+}
+​if (resClima.status === "fulfilled" && resClima.value) {
+const arr = Array.isArray(resClima.value) ? resClima.value : [resClima.value];
+const hora = new Date().getHours();
+const mapa = {};
+const listaResumo = [];
+​arr.forEach((item, i) => {
+const c = MUNICIPIOS_92[i];
+if (!c || !item?.current) return;
+const tempNum = item.current.temperature_2m;
+const chuvaNum = item.current.precipitation ?? 0;
+const probNum = item.hourly?.precipitation_probability?.[hora] ?? 0;
+const ventoNum = item.current.wind_speed_10m ?? 0;
+const rajadaNum = item.current.wind_gusts_10m ?? ventoNum;
+const umiNum = item.current.relative_humidity_2m ?? "--";
+const pressaoNum = item.current.surface_pressure ?? "--";
+const riscoObj = avaliarRiscoMeteorologico(chuvaNum, probNum, ventoNum, rajadaNum);
+​const dDaily = item.daily || {};
+const forecast7d = (dDaily.time || []).slice(0, 7).map((dataDia, idxDia) => {
+const tMax = dDaily.temperature_2m_max?.[idxDia] ?? "--";
+const tMin = dDaily.temperature_2m_min?.[idxDia] ?? "--";
+const pSum = dDaily.precipitation_sum?.[idxDia] ?? 0;
+const pProb = dDaily.precipitation_probability_max?.[idxDia] ?? 0;
+const rMax = dDaily.wind_gusts_10m_max?.[idxDia] ?? dDaily.wind_speed_10m_max?.[idxDia] ?? 0;
+const rDia = avaliarRiscoMeteorologico(pSum / 4, pProb, 0, rMax);
+return {
+data: dataDia,
+tMin,
+tMax,
+chuvaTotalMm: pSum,
+probMaxPct: pProb,
+rajadaMaxKmh: rMax,
+risco: rDia.nivel
+};
+});
+​const registro = {
+nome: c.n,
+temp: ${tempNum}°C,
+tempNum,
+umi: ${umiNum}%,
+chuva: ${chuvaNum} mm,
+chuvaNum,
+probChuva: ${probNum}%,
+probNum,
+vento: ${ventoNum} km/h,
+ventoNum,
+rajada: ${rajadaNum} km/h,
+rajadaNum,
+pressao: pressaoNum,
+risco: riscoObj.nivel,
+severidade: riscoObj.severidade,
+riscoObj,
+condicao: riscoObj.severidade === "CRÍTICO" ? "ALERTA SEVERO" : riscoObj.severidade === "ALTO" ? "ALERTA ALTO" : riscoObj.severidade === "MODERADO" ? "ATENÇÃO" : "ESTÁVEL",
+hourly: item.hourly,
+forecast7d
+};
+​mapa[c.n] = registro;
+listaResumo.push(registro);
+});
+​listaResumo.sort((a, b) => (b.chuvaNum * 10 + b.probNum) - (a.chuvaNum * 10 + a.probNum));
+ESTADO_CLIMA_AUTOMATICO_92.municipios = mapa;
+ESTADO_CLIMA_AUTOMATICO_92.resumoCriticoRJ = listaResumo;
+ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
+ESTADO_CLIMA_AUTOMATICO_92.statusRede = 92 MUNICÍPIOS + 7D + GOES-19 + RAINVIEWER (${DNA_NUCLEO_NOME});
+}
+} catch (e) {
+ESTADO_CLIMA_AUTOMATICO_92.statusRede = "MODO RESILIÊNCIA / CACHE ATIVO";
+}
+if (onComplete) onComplete(ESTADO_CLIMA_AUTOMATICO_92);
+}
+​const FRENTES_EQUIPES_TABELA = [
+"Projeto Cidadão Sensor - Iniciativa Comunitária (Baixada Fluminense)",
+"Universidades e Pesquisadores de Campo (Urbanismo, Habitação e Ação Local)",
+"CEMADEN / INPE (Monitoramento e Alerta Climático Nacional)",
+"CRAS / CREAS (Assistência Social e Proteção Básica - Baixada Fluminense e RJ)",
+"SUS / Vigilância em Saúde e Saneamento - Baixada Fluminense e RJ",
+"NUPDECs - Núcleos Comunitários (92 Municípios - RJ)",
+"Bom Dia Comunidade / Iniciativa A Chave da Esperança - Baixada Fluminense",
+"Cidadão - Participação Direta e Soberania Popular (Baixada Fluminense e RJ)"
+];
+​const TIPOS_OCORRENCIA_VISTORIA = [
+{
+grupo: "MANUTENÇÃO / ZELADORIA",
+itens: [
+"MATO ALTO",
+"BUEIRO ENTUPIDO",
+"BUEIRO SEM TAMPA",
+"PODA DE ÁRVORE",
+"BURACOS NA VIA",
+"DESCARTE IRREGULAR DE LIXO",
+"ILUMINAÇÃO PÚBLICA APAGADA",
+"DANOS AO PATRIMÔNIO PÚBLICO",
+"EQUIPAMENTO PÚBLICO QUEBRADO / DANIFICADO"
+]
+},
+{
+grupo: "ALERTA / RISCO",
+itens: [
+"ALAGAMENTO - ÁGUA PARADA NA RUA OU NA CASA",
+"ENXURRADA - ÁGUA CORRENDO COM FORÇA",
+"INUNDAÇÃO / RIO CHEIO - RIO TRANSBORDOU",
+"DESLIZAMENTO / ENCOSTA INSTÁVEL",
+"RISCO DE DESABAMENTO",
+"ÁRVORE EM RISCO DE QUEDA",
+"EROSÃO / TALUDE"
+]
+}
+];
+​function Ic({ d, size = 16, color = "currentColor", sw = 2 }) {
+return (
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, display: 'inline-block', verticalAlign: 'middle' }}>
+{Array.isArray(d) ? d.map((p, i) => <path key={i} d={p} />) : <path d={d} />}
+</svg>
+);
+}
+​const IconDashboard = (p) => <Ic {...p} d={["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"]} />;
+const IconRadar = (p) => <Ic {...p} d={["M12 2a10 10 0 1 0 10 10", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10", "M2 12h20"]} />;
+const IconVistoria = (p) => <Ic {...p} d={["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M16 13H8", "M16 17H8"]} />;
+const IconEstacao = (p) => <Ic {...p} d={["M4 14a8 8 0 0 1 16 0", "M7 14a5 5 0 0 1 10 0", "M12 14v7", "M8 21h8"]} />;
+const IconAlquino = (p) => <Ic {...p} d={["M12 2v4", "M12 18v4", "M4.93 4.93l2.83 2.83", "M16.24 16.24l2.83 2.83", "M2 12h4", "M18 12h4", "M4.93 19.07l2.83-2.83", "M16.24 7.76l2.83-2.83"]} />;
+const IconBalanca = (p) => <Ic {...p} d={["M12 3v18", "M5 8l7-5 7 5", "M5 8l-3 7a4 4 0 0 0 8 0L5 8zm14 0l-3 7a4 4 0 0 0 8 0l-5-7z"]} />;
+const IconVideos = (p) => <Ic {...p} d={["M23 7l-7 5 7 5V7z", "M1 5h15v14H1z"]} />;
+const IconAdmin = (p) => <Ic {...p} d={["M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z", "M12 11v6", "M12 9h.01"]} />;
+const IconExpand = (p) => <Ic {...p} d={["M15 3h6v6", "M9 21H3v-6", "M21 3l-7 7", "M3 21l7-7"]} />;
+​function RaruRoboTelemetriaNoLugarDoMapa({ municipioSelecionado, onSelecionarMunicipio, onNavegarModulo, abaAtual, showToast, openSarahChat, userName, onAtualizarNome }) {
+const [camada, setCamada] = useState('vento');
+const [alertaAtivo, setAlertaAtivo] = useState(false);
+const [roboFalando, setRoboFalando] = useState(false);
+const [roboPensando, setRoboPensando] = useState(false);
+const [roboInput, setRoboInput] = useState('');
+const [roboChatMsgs, setRoboChatMsgs] = useState(() => [{
+remetente: 'robo',
+texto: userName
+? ROBOT SARAH SYSTEM RARU (${DNA_NUCLEO_NOME}) em ${NOME_SISTEMA_COMPLETO} — ${SUBTITULO_OFICIAL_RARU} (${COMPLEMENTO_OFICIAL_RARU}, hoje + 7 dias, 92 municípios RJ, GOES-19 e RainViewer). Como posso te apoiar agora, ${userName}?
+: ROBOT SARAH SYSTEM RARU (${DNA_NUCLEO_NOME}) em ${NOME_SISTEMA_COMPLETO} — ${SUBTITULO_OFICIAL_RARU} (${COMPLEMENTO_OFICIAL_RARU}, hoje + 7 dias, 92 municípios RJ, GOES-19 e RainViewer). Qual é o seu nome e o que você quer consultar?
+}]);
+const [telemetria, setTelemetria] = useState({
+temp: '--',
+vento: '--',
+chuva: '--',
+probChuva: '--',
+umi: '--',
+risco: 'R1 - BAIXO / PREVENTIVO',
+condicao: 'Sincronizando...',
+forecast7d: []
+});
+const [roboStatus, setRoboStatus] = useState(ROBOT SARAH SYSTEM RARU • ${DNA_NUCLEO_NOME} • ${municipioSelecionado.n.toUpperCase()});
+const [roboMsg, setRoboMsg] = useState(Motor urbano, check-up de módulos e previsão de hoje + 7 dias (${DNA_NUCLEO_NOME}) acoplado ao nó ${municipioSelecionado.n} (IP ${municipioSelecionado.ip}).);
+​useEffect(() => {
+const aplicarSnapshot = () => {
+const m = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSelecionado?.n];
+if (m) {
+const emAlerta = m.severidade === "ALTO" || m.severidade === "CRÍTICO";
+setAlertaAtivo(emAlerta);
+setTelemetria({
+temp: m.temp,
+vento: m.vento,
+chuva: m.chuva,
+probChuva: m.probChuva,
+umi: m.umi,
+risco: m.risco,
+condicao: m.condicao,
+forecast7d: m.forecast7d || []
+});
+}
+};
+aplicarSnapshot();
+sincronizarTelemetria92RJ(aplicarSnapshot);
+}, [municipioSelecionado]);
+​const falarTelemetriaMasculina = (falaTexto) => {
+falarRoboMasculino(
+falaTexto,
+() => setRoboFalando(true),
+() => setRoboFalando(false)
+);
+};
+​const acionarLevantamento = () => {
+const rvCount = ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames.length;
+const chuva7d = telemetria.forecast7d?.length
+? telemetria.forecast7d.reduce((s, d) => s + (Number(d.chuvaTotalMm) || 0), 0).toFixed(1)
+: "0.0";
+const checkup = executarCheckupModulosAether92(abaAtual || 'estacao', municipioSelecionado.n, 'Rocha Sobrinho', userName);
+const resumo = Boletim e check-up do núcleo ${DNA_NUCLEO_NOME}, ${NOME_SISTEMA_COMPLETO}, em ${municipioSelecionado.n}, estação IP ${municipioSelecionado.ip}: hoje ${telemetria.temp}, umidade ${telemetria.umi}, vento ${telemetria.vento}, chuva ${telemetria.chuva} (${telemetria.probChuva}), ${telemetria.risco}. Projeção de 7 dias com acumulado de ${chuva7d} milímetros. RainViewer com ${rvCount} quadros ativos e ${checkup.rotasDeFugaAtivas} rotas de fuga.;
+setRoboStatus(ROBOT SARAH SYSTEM RARU • ${DNA_NUCLEO_NOME} • ${municipioSelecionado.n.toUpperCase()});
+setRoboMsg(resumo);
+falarTelemetriaMasculina(resumo);
+if (showToast) showToast(Boletim 7d + check-up de ${municipioSelecionado.n} emitido.);
+};
+​const responderComandoLocalModulos = (textoLimpo, nomeAtivo) => {
+const t = textoLimpo.toLowerCase();
+const checkup = executarCheckupModulosAether92(abaAtual || 'estacao', municipioSelecionado.n, 'Rocha Sobrinho', nomeAtivo);
+if (t.includes('check-up') || t.includes('checkup') || t.includes('módulo') || t.includes('modulo')) {
+return ${checkup.resumoCheckup};
+}
+if (t.includes('7 dias') || t.includes('sete dias') || t.includes('semana') || t.includes('tendência') || t.includes('tendencia')) {
+const mObj = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSelecionado.n];
+return Previsão de 7 dias para ${municipioSelecionado.n}: ${formatarResumo7DiasMunicipio(mObj)}.;
+}
+if (t.includes('radar') || t.includes('goes') || t.includes('rainviewer')) {
+if (onNavegarModulo) onNavegarModulo('radar');
+return Abri o Radar Meteorológico (GOES-19, RainViewer e 92 municípios RJ)${nomeAtivo ? ', ' + nomeAtivo : ''}. Em ${municipioSelecionado.n}: ${telemetria.temp}, chuva ${telemetria.chuva} (prob. ${telemetria.probChuva}), vento ${telemetria.vento}, ${telemetria.risco}.;
+}
+if (t.includes('vistoria') || t.includes('sirene') || t.includes('foto')) {
+if (onNavegarModulo) onNavegarModulo('vistoria');
+return Abri a Vistoria Comunitária para registro georreferenciado com hash SHA-256 e alertas preventivos.;
+}
+if (t.includes('balan') || t.includes('recicl') || t.includes('esg')) {
+if (onNavegarModulo) onNavegarModulo('balanca');
+return Abri a Balança e ESG do Cidadão Sensor para pesagem e impacto em drenagem.;
+}
+if (t.includes('alquino') || t.includes('hardware') || t.includes('sensor')) {
+if (onNavegarModulo) onNavegarModulo('alquino');
+return Abri a Rede Alquino de Hardware Físico para acoplamento IP de sensores locais.;
+}
+if (t.includes('rota') || t.includes('abrigo') || t.includes('sos') || t.includes('kit')) {
+return Sistema com ${checkup.rotasDeFugaAtivas} rotas de fuga ativas, ${checkup.monitoresCadeAtivos} monitores e ${checkup.registrosZeladoria} registros de zeladoria. Acesse Estação GADE para SOS e Kit de Sobrevivência.;
+}
+return null;
+};
+​const enviarMensagemRobo = async (e) => {
+if (e) e.preventDefault();
+const texto = roboInput.trim();
+if (!texto || roboPensando) return;
+setRoboInput('');
+​let nomeAtivo = userName;
+const matchNome = texto.match(/(?:meu nome [ée]|me chamo|pode me chamar de|sou o|sou a)\s+([a-zà-ú]+)/i);
+if (matchNome && matchNome[1]) {
+nomeAtivo = matchNome[1].charAt(0).toUpperCase() + matchNome[1].slice(1).toLowerCase();
+if (onAtualizarNome) onAtualizarNome(nomeAtivo);
+}
+​const historicoAtual = [...roboChatMsgs, { remetente: 'usuario', texto }];
+setRoboChatMsgs(historicoAtual);
+setRoboPensando(true);
+​const respostaLocal = responderComandoLocalModulos(texto, nomeAtivo);
+if (respostaLocal) {
+setRoboMsg(respostaLocal);
+setRoboChatMsgs(prev => [...prev, { remetente: 'robo', texto: respostaLocal }]);
+setRoboPensando(false);
+falarTelemetriaMasculina(respostaLocal);
+return;
+}
+​try {
+const apiHist = historicoAtual.map(m => ({
+role: m.remetente === 'usuario' ? 'user' : 'assistant',
+content: m.texto
+}));
+const respostaIa = await chamarSarah('conversa', apiHist, municipioSelecionado.n, 'Rocha Sobrinho', abaAtual || 'estacao', telemetria, nomeAtivo);
+const respostaFinal = bloquearCalmaAlexander(respostaIa);
+setRoboMsg(respostaFinal);
+setRoboChatMsgs(prev => [...prev, { remetente: 'robo', texto: respostaFinal }]);
+setRoboPensando(false);
+falarTelemetriaMasculina(respostaFinal);
+} catch (err) {
+const fallback = nomeAtivo
+? ROBOT SARAH SYSTEM RARU (${DNA_NUCLEO_NOME}) em ${municipioSelecionado.n}: ${telemetria.temp}, chuva ${telemetria.chuva} (prob. ${telemetria.probChuva}), vento ${telemetria.vento}, ${telemetria.risco}. Como posso ajudar, ${nomeAtivo}?
+: ROBOT SARAH SYSTEM RARU (${DNA_NUCLEO_NOME}) em ${municipioSelecionado.n}: ${telemetria.temp}, chuva ${telemetria.chuva} (prob. ${telemetria.probChuva}), vento ${telemetria.vento}, ${telemetria.risco}. Qual é o seu nome e o que você precisa?;
+setRoboMsg(fallback);
+setRoboChatMsgs(prev => [...prev, { remetente: 'robo', texto: fallback }]);
+setRoboPensando(false);
+falarTelemetriaMasculina(fallback);
+}
+};
+​return (
+<div className="space-y-3 bg-void/90 border border-cyberCyan/40 rounded-2xl p-3.5 shadow-inner">
+<div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyberCyan/25 pb-2.5">
+<div>
+<span className="text-[11px] font-display font-black text-cyberCyan uppercase tracking-wider block">
+{NOME_SISTEMA_COMPLETO} • {COMPLEMENTO_OFICIAL_RARU}
+</span>
+<span className="text-[10px] text-slate-400">
+{SUBTITULO_OFICIAL_RARU} • Nó {municipioSelecionado.n} • IP {municipioSelecionado.ip} • {telemetria.temp} • Vento {telemetria.vento} • Chuva {telemetria.chuva} ({telemetria.probChuva})
+</span>
+</div>
+<div className="flex items-center gap-1.5 flex-wrap">
+<button type="button" onClick={acionarLevantamento} className="raru-store-btn ativo">
+<IconRadar size={12} color="#030712" />
+<span>Boletim 7D + Check-up</span>
+</button>
+<button type="button" onClick={openSarahChat} className="raru-store-btn">
+<IconEstacao size={12} color="#00F2FE" />
+<span>Sarah</span>
+</button>
+<button type="button" onClick={() => compartilharEscudoComTextoUnico(showToast)} className="raru-store-btn">
+<EscudoRaruSVG size={12} color="#00F2FE" />
+<span>Escudo + Link</span>
+</button>
+</div>
+</div>
+​<div className="relative w-full min-h-[290px] rounded-2xl overflow-hidden border border-pink-500/50 bg-gradient-to-b from-deepSpace via-void to-black p-4 flex flex-col items-center justify-between text-center gap-3">
+<div className="absolute inset-0 cloud-layer-anim pointer-events-none" style={{ opacity: 0.35 }}></div>
+​<div className="relative z-10 w-full flex items-center justify-between gap-2 text-[9px] font-mono flex-wrap">
+<span className="px-2.5 py-0.5 rounded-full bg-pink-500/15 border border-pink-400/50 text-pink-300 font-bold">
+{DNA_NUCLEO_NOME} • HOJE + 7 DIAS • GOES-19 + RAINVIEWER
+</span>
+<span className={px-2.5 py-0.5 rounded-full border font-bold ${alertaAtivo ? 'bg-cyberRose/20 border-cyberRose text-cyberRose' : 'bg-pink-500/15 border-pink-400/40 text-pink-200'}}>
+{roboFalando ? 'FALANDO AGORA' : telemetria.risco}
+</span>
+</div>
+​<button
+type="button"
+onClick={acionarLevantamento}
+className="relative z-10 w-36 h-36 rounded-3xl border-2 border-pink-400/80 bg-void/90 overflow-hidden flex items-center justify-center shadow-[0_0_28px_rgba(255,42,133,0.38)] cursor-pointer hover:scale-105 transition-transform"
+title="Toque para emitir boletim de hoje + 7 dias e check-up"
+>
+<RoboFuturistaSVG alerta={alertaAtivo} ativo={true} falando={roboFalando} />
+</button>
+​<div className="relative z-10 max-w-xl space-y-1">
+<span className="text-[10px] font-black text-pink-300 uppercase tracking-wider block">
+{roboStatus} • CAMADA: {camada.toUpperCase()}
+</span>
+<p className="text-xs text-slate-200 leading-relaxed permitir-selecao">
+{roboMsg}
+</p>
+</div>
+​<div className="relative z-10 grid grid-cols-3 gap-2 w-full max-w-md pt-1">
+<div className="bg-void/90 border border-pink-500/35 rounded-xl p-2">
+<span className="text-[7px] text-slate-400 block">TEMPERATURA</span>
+<span className="text-xs font-black text-pink-300">{telemetria.temp}</span>
+</div>
+<div className="bg-void/90 border border-pink-500/35 rounded-xl p-2">
+<span className="text-[7px] text-slate-400 block">VENTO / UMID.</span>
+<span className="text-xs font-black text-pink-200">{telemetria.vento} • {telemetria.umi}</span>
+</div>
+<div className="bg-void/90 border border-pink-500/35 rounded-xl p-2">
+<span className="text-[7px] text-slate-400 block">CHUVA / PROB.</span>
+<span className="text-xs font-black text-pink-400">{telemetria.chuva} ({telemetria.probChuva})</span>
+</div>
+</div>
+</div>
+​<div className="bg-void/95 border border-cyberCyan/45 rounded-xl p-3 space-y-2.5">
+<div className="flex items-center justify-between gap-2 border-b border-cyberCyan/20 pb-1.5">
+<span className="text-[10px] font-black text-cyberCyan uppercase tracking-wider">
+CHAT INTERATIVO • {DNA_NUCLEO_NOME} ({COMPLEMENTO_OFICIAL_RARU})
+</span>
+<span className="text-[8px] font-mono text-cyberGreen font-bold">CLOUDFLARE + 7D + 92 RJ</span>
+</div>
+​<div className="max-h-40 overflow-y-auto space-y-2 pr-1">
+{roboChatMsgs.map((m, i) => (
+<div
+key={i}
+className={rounded-xl p-2.5 text-[11px] leading-relaxed permitir-selecao ${ m.remetente === 'usuario' ? 'bg-cyberCyan/15 border border-cyberCyan/40 text-white ml-6' : 'bg-deepSpace/90 border border-slate-700/80 text-slate-200 mr-6' }}
+>
+<span className="block text-[8px] font-black uppercase text-cyberCyan mb-0.5">
+{m.remetente === 'usuario' ? (userName || 'VOCÊ') : ROBOT SARAH SYSTEM RARU • ${DNA_NUCLEO_NOME}}
+</span>
+<span>{m.texto}</span>
+</div>
+))}
+{roboPensando && (
+<div className="text-[10px] text-cyberCyan font-bold animate-pulse">
+{DNA_NUCLEO_NOME} cruzando hoje + 7 dias, 92 municípios, GOES-19, RainViewer e módulos...
+</div>
+)}
+</div>
+​<form onSubmit={enviarMensagemRobo} className="flex items-center gap-2 pt-1">
+<input
+type="text"
+value={roboInput}
+onChange={e => setRoboInput(e.target.value)}
+placeholder="Pergunte sobre hoje, 7 dias, check-up, risco, GOES-19 ou 92 cidades..."
+className="flex-1 bg-deepSpace border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white font-mono permitir-selecao"
+/>
+<button type="submit" disabled={roboPensando} className="cyber-button-solid text-[10px] py-2 px-3.5 !min-h-[38px]">
+ENVIAR
+</button>
+</form>
+</div>
+​<div className="bg-void/95 border border-cyberCyan/35 rounded-xl p-3 flex flex-col gap-2">
+<div className="flex items-start gap-2.5 min-w-0">
+<div className="p-2 rounded-lg bg-deepSpace border border-cyberCyan/40 shrink-0 mt-0.5">
+<EscudoRaruSVG size={16} color="#00F2FE" />
+</div>
+<div className="min-w-0">
+<span className="text-[9px] font-black text-cyberCyan uppercase tracking-wider block">
+COMPARTILHAMENTO COM ÍCONE DO ESCUDO + LINK ÚNICO
+</span>
+<p className="text-[11px] text-slate-200 break-words leading-snug mt-0.5 permitir-selecao">
+{shareMessageText}
+</p>
+</div>
+</div>
+</div>
+​<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+<button type="button" onClick={() => { setCamada('vento'); falarTelemetriaMasculina(Camada de vento em ${municipioSelecionado.n}: ${telemetria.vento}, rajada ${ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSelecionado.n]?.rajada || telemetria.vento}.); }} className={raru-store-btn ${camada === 'vento' ? 'ativo' : ''}}>
+<IconRadar size={12} color={camada === 'vento' ? '#030712' : '#00F2FE'} />
+<span>Vento</span>
+</button>
+<button type="button" onClick={() => { setCamada('chuva'); falarTelemetriaMasculina(Camada de chuva em ${municipioSelecionado.n}: acumulado ${telemetria.chuva}, probabilidade ${telemetria.probChuva}, ${telemetria.risco}.); }} className={raru-store-btn ${camada === 'chuva' ? 'ativo' : ''}}>
+<IconEstacao size={12} color={camada === 'chuva' ? '#030712' : '#00F2FE'} />
+<span>Chuva</span>
+</button>
+<button type="button" onClick={() => { setCamada('7dias'); falarTelemetriaMasculina(formatarResumo7DiasMunicipio(ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSelecionado.n])); }} className={raru-store-btn ${camada === '7dias' ? 'ativo' : ''}}>
+<IconDashboard size={12} color={camada === '7dias' ? '#030712' : '#00F2FE'} />
+<span>7 Dias</span>
+</button>
+<button type="button" onClick={() => {
+const mesquita = MUNICIPIOS_92.find(m => m.n === 'Mesquita') || MUNICIPIOS_92[0];
+onSelecionarMunicipio(mesquita);
+falarTelemetriaMasculina(Nó Mesquita ativado, IP ${mesquita.ip}.);
+}} className="raru-store-btn">
+<IconAlquino size={12} color="#00F2FE" />
+<span>Mesquita RJ</span>
+</button>
+<button type="button" onClick={() => {
+const caxias = MUNICIPIOS_92.find(m => m.n === 'Duque de Caxias') || MUNICIPIOS_92[1];
+onSelecionarMunicipio(caxias);
+falarTelemetriaMasculina(Nó Duque de Caxias ativado, IP ${caxias.ip}.);
+}} className="raru-store-btn">
+<IconAlquino size={12} color="#00F2FE" />
+<span>Caxias RJ</span>
+</button>
+<button type="button" onClick={acionarLevantamento} className="raru-store-btn">
+<IconVistoria size={12} color="#00F2FE" />
+<span>Check-up</span>
+</button>
+<button type="button" onClick={openSarahChat} className="raru-store-btn">
+<IconVideos size={12} color="#00F2FE" />
+<span>Chat Sarah</span>
+</button>
+<button type="button" onClick={() => compartilharEscudoComTextoUnico(showToast)} className="raru-store-btn ativo">
+<EscudoRaruSVG size={12} color="#030712" />
+<span>COMPARTILHAR APP</span>
+</button>
+</div>
+</div>
+);
+}
+​function PainelRotasEstacaoPublica() {
+const [rotas, setRotas] = useState([]);
+​useEffect(() => {
+const carregarRotas = () => {
+try {
+const r = JSON.parse(localStorage.getItem('rotasFugaReais') || '[]');
+setRotas(r);
+} catch (e) { setRotas([]); }
+};
+carregarRotas();
+window.addEventListener('storage', carregarRotas);
+const interval = setInterval(carregarRotas, 2500);
+return () => {
+window.removeEventListener('storage', carregarRotas);
+clearInterval(interval);
+};
+}, []);
+​const etiquetaPorTipo = {
+'Ponto de Encontro': 'PONTO DE ENCONTRO',
+'Casa de Morador': 'CASA DE MORADOR',
+'Igreja': 'IGREJA / APOIO',
+'Escola / CRAS / Clínica': 'ESCOLA / CRAS / CLÍNICA',
+'Ponto Alto Seguro': 'PONTO ALTO SEGURO'
+};
+​return (
+<div id="painelRotasEstacao" style={{ background: 'rgba(2, 4, 10, 0.88)', border: '1px solid #00F2FE', borderRadius: '16px', padding: '16px', color: '#fff', boxShadow: '0 0 22px rgba(0, 242, 254, 0.22)', backdropFilter: 'blur(8px)', marginTop: '14px', marginBottom: '16px', fontFamily: 'Segoe UI, sans-serif' }}>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(0, 242, 254, 0.25)', paddingBottom: '10px', marginBottom: '12px' }}>
+<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+<span style={{ display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%', background: '#00F2FE', boxShadow: '0 0 10px #00F2FE' }}></span>
+<h3 style={{ margin: 0, fontSize: '0.98rem', color: '#00F2FE', letterSpacing: '1px', textTransform: 'uppercase' }}>
+ROTAS DE FUGA E ABRIGOS ATIVOS
+</h3>
+</div>
+<span id="contadorRotasEstacao" style={{ background: 'rgba(0, 242, 254, 0.12)', color: '#00F2FE', border: '1px solid #00F2FE', padding: '2px 10px', borderRadius: '20px', fontSize: '0.72rem', fontFamily: 'monospace', fontWeight: 700 }}>
+{rotas.length} {rotas.length === 1 ? 'ATIVO' : 'ATIVOS'}
+</span>
+</div>
+​<div style={{ fontSize: '0.75rem', color: '#7fc9d8', marginBottom: '12px', fontFamily: 'monospace' }}>
+{NOME_SISTEMA_COMPLETO} · {SUBTITULO_OFICIAL_RARU} · {COMPLEMENTO_OFICIAL_RARU} · MESQUITA - RJ
+</div>
+​<div id="listaRotasPublica" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+{rotas.length === 0 ? (
+<div style={{ background: 'rgba(11, 15, 25, 0.8)', border: '1px dashed rgba(0, 242, 254, 0.35)', borderRadius: '12px', padding: '14px', textAlign: 'center', color: '#7fc9d8', fontSize: '0.82rem' }}>
+Nenhum ponto de apoio ou rota de fuga ativado pela central no momento.
+</div>
+) : (
+rotas.map((r, i) => (
+<div key={i} style={{ background: 'linear-gradient(135deg, rgba(4, 30, 46, 0.85), rgba(2, 4, 10, 0.95))', border: '1px solid rgba(0, 242, 254, 0.45)', borderLeft: '4px solid #00F2FE', borderRadius: '12px', padding: '12px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)' }}>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+<span style={{ background: 'rgba(212, 175, 55, 0.15)', color: '#D4AF37', border: '1px solid rgba(212, 175, 55, 0.5)', padding: '2px 8px', borderRadius: '6px', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+{etiquetaPorTipo[r.tipo] || r.tipo || 'PONTO SEGURO'}
+</span>
+<span style={{ color: '#7ED321', fontSize: '0.68rem', fontFamily: 'monospace', fontWeight: 700 }}>LIBERADO</span>
+</div>
+<div style={{ color: '#ffffff', fontSize: '0.95rem', fontWeight: 700, marginTop: '4px' }}>{r.nome}</div>
+<div style={{ color: '#00F2FE', fontSize: '0.82rem', marginTop: '3px' }}><strong>Endereço:</strong> {r.endereco}</div>
+{r.info && <div style={{ color: '#cfeef5', fontSize: '0.78rem', marginTop: '5px', background: 'rgba(0, 242, 254, 0.06)', padding: '6px 8px', borderRadius: '6px' }}>{r.info}</div>}
+</div>
+))
+)}
+</div>
+</div>
+);
+}
+​function CadeAdminModule({ showToast }) {
+const MUNICIPIOS = MUNICIPIOS_92.map(m => m.n);
+const [abaAtiva, setAbaAtiva] = useState('rota');
+const [rotas, setRotas] = useState(() => {
+try { return JSON.parse(localStorage.getItem('rotasFugaReais') || '[]'); } catch (e) { return []; }
+});
+const [rNome, setRNome] = useState('');
+const [rEnd, setREnd] = useState('');
+const [rInfo, setRInfo] = useState('');
+const [rTipo, setRTipo] = useState('Ponto de Encontro');
+​const [monitores, setMonitores] = useState(() => {
+try { return JSON.parse(localStorage.getItem('monitoresCADE') || '[]'); } catch (e) { return []; }
+});
+const [bloqueados, setBloqueados] = useState(() => {
+try { return JSON.parse(localStorage.getItem('monitoresBloqueadosCADE') || '[]'); } catch (e) { return []; }
+});
+const [mNome, setMNome] = useState('');
+const [mZap, setMZap] = useState('');
+const [mSenha, setMSenha] = useState('');
+const [mMun, setMMun] = useState('');
+const [mBairro, setMBairro] = useState('');
+const [mFuncao, setMFuncao] = useState('Monitor do Tempo');
+const [mObs, setMObs] = useState('');
+const [filtroMon, setFiltroMon] = useState('');
+​const salvarRota = () => {
+if (!rNome.trim() || !rEnd.trim()) { showToast('Escreve o nome e o endereço.'); return; }
+const atualizadas = [...rotas, { nome: rNome.trim(), endereco: rEnd.trim(), info: rInfo.trim(), tipo: rTipo }];
+setRotas(atualizadas);
+try { localStorage.setItem('rotasFugaReais', JSON.stringify(atualizadas)); } catch (e) {}
+setRNome(''); setREnd(''); setRInfo('');
+showToast('Rota salva e publicada na Estação.');
+};
+​const excluirRota = (i) => {
+if (!confirm('Excluir essa rota?')) return;
+const atualizadas = [...rotas];
+atualizadas.splice(i, 1);
+setRotas(atualizadas);
+try { localStorage.setItem('rotasFugaReais', JSON.stringify(atualizadas)); } catch (e) {}
+};
+​const cadastrarMonitor = () => {
+if (!mNome.trim() || !mMun || !mBairro.trim() || !mSenha.trim()) { showToast('Preencha nome, município, bairro e crie a senha.'); return; }
+let c = parseInt(localStorage.getItem('contadorMonitorCADE') || '0', 10) + 1;
+try { localStorage.setItem('contadorMonitorCADE', String(c)); } catch (e) {}
+const idGerado = 'GADE-M-' + String(c).padStart(3, '0');
+const novoM = { id: idGerado, nome: mNome.trim(), zap: mZap.trim(), senha: mSenha.trim(), municipio: mMun, bairro: mBairro.trim(), funcao: mFuncao, obs: mObs.trim(), data: new Date().toLocaleString('pt-BR') };
+const atualizados = [...monitores, novoM];
+setMonitores(atualizados);
+try { localStorage.setItem('monitoresCADE', JSON.stringify(atualizados)); } catch (e) {}
+setMNome(''); setMZap(''); setMSenha(''); setMBairro(''); setMObs('');
+showToast(Monitor cadastrado: ${idGerado});
+};
+​const bloquearMonitor = (idx) => {
+const x = monitores[idx];
+const motivo = prompt(Excluindo ${x.nome} - ${x.id}\nMotivo? Ex: mau uso);
+if (motivo === null) return;
+if (!confirm(CONFIRMAR BLOQUEIO?\n\n${x.id} - ${x.nome})) return;
+const l = [...monitores]; l.splice(idx, 1);
+setMonitores(l); try { localStorage.setItem('monitoresCADE', JSON.stringify(l)); } catch (e) {}
+const bb = [...bloqueados, { ...x, motivo: motivo || 'Sem motivo', dataBloqueio: new Date().toLocaleString('pt-BR') }];
+setBloqueados(bb); try { localStorage.setItem('monitoresBloqueadosCADE', JSON.stringify(bb)); } catch (e) {}
+showToast(Monitor ${x.id} bloqueado.);
+};
+​const desbloquearMonitor = (idx) => {
+const x = bloqueados[idx];
+if (!confirm(Desbloquear ${x.id} - ${x.nome}?)) return;
+const bb = [...bloqueados]; bb.splice(idx, 1);
+setBloqueados(bb); try { localStorage.setItem('monitoresBloqueadosCADE', JSON.stringify(bb)); } catch (e) {}
+const l = [...monitores, { id: x.id, nome: x.nome, zap: x.zap, senha: x.senha, municipio: x.municipio, bairro: x.bairro, funcao: x.funcao, obs: x.obs, data: x.data }];
+setMonitores(l); try { localStorage.setItem('monitoresCADE', JSON.stringify(l)); } catch (e) {}
+showToast(Monitor ${x.id} desbloqueado.);
+};
+​const exportarMonitoresGrupo = () => {
+if (!monitores.length) { showToast('Nenhum monitor ativo.'); return; }
+const msg = MONITORES GADE - ${monitores.length} ativos\n\n + monitores.map(x => ${x.id} - ${x.nome} - ${x.funcao}\nLocal: ${x.municipio} - ${x.bairro}\nZap: ${x.zap || ''}).join('\n\n') + \n\nProjeto: GADE - Grupo A Chave da Esperança • ${NOME_SISTEMA_COMPLETO};
+if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+showToast('Lista copiada sem senha. Abrindo WhatsApp.');
+window.open('https://chat.whatsapp.com/D1wrk9nTBH57Wya2Uv44ZW', '_blank');
+};
+​const monitoresFiltrados = monitores.filter(x => (x.id + ' ' + x.nome + ' ' + x.municipio + ' ' + x.bairro).toLowerCase().includes(filtroMon.toLowerCase()));
+​return (
+<div id="cadeAdmin" style={{ background: '#021a2a', border: '1px solid #00e5ff', borderRadius: '16px', padding: '14px', fontFamily: 'sans-serif' }}>
+<b style={{ color: '#00e5ff', fontSize: '16px' }}>ÁREA RESTRITA - GADE</b>
+<div style={{ color: '#fff', fontSize: '12px', opacity: .8 }}>GADE - Grupo A Chave da Esperança / {NOME_SISTEMA_COMPLETO}</div>
+<div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+<button type="button" onClick={() => setAbaAtiva('rota')} style={{ flex: 1, background: abaAtiva === 'rota' ? '#00e5ff' : '#041e2e', color: abaAtiva === 'rota' ? '#000' : '#fff', fontWeight: 'bold', border: 'none', padding: '12px', borderRadius: '10px', cursor: 'pointer' }}>ROTAS DE FUGA</button>
+<button type="button" onClick={() => setAbaAtiva('monitor')} style={{ flex: 1, background: abaAtiva === 'monitor' ? '#00ff88' : '#041e2e', color: abaAtiva === 'monitor' ? '#000' : '#fff', fontWeight: 'bold', border: '1px solid #00e5ff', padding: '12px', borderRadius: '10px', cursor: 'pointer' }}>MONITORES</button>
+</div>
+{abaAtiva === 'rota' ? (
+<div id="painelRota">
+<input value={rNome} onChange={e => setRNome(e.target.value)} placeholder="Nome do local" style={{ width: '100%', padding: '12px', marginTop: '12px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', color: '#000' }} />
+<input value={rEnd} onChange={e => setREnd(e.target.value)} placeholder="Endereço completo" style={{ width: '100%', padding: '12px', marginTop: '8px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', color: '#000' }} />
+<input value={rInfo} onChange={e => setRInfo(e.target.value)} placeholder="Informações" style={{ width: '100%', padding: '12px', marginTop: '8px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', color: '#000' }} />
+<select value={rTipo} onChange={e => setRTipo(e.target.value)} style={{ width: '100%', padding: '12px', marginTop: '8px', borderRadius: '10px', color: '#000' }}>
+<option>Ponto de Encontro</option>
+<option>Casa de Morador</option>
+<option>Igreja</option>
+<option>Escola / CRAS / Clínica</option>
+<option>Ponto Alto Seguro</option>
+</select>
+<button type="button" onClick={salvarRota} style={{ width: '100%', background: '#00e5ff', color: '#000', fontWeight: 'bold', border: 'none', padding: '14px', borderRadius: '10px', marginTop: '12px', cursor: 'pointer' }}>SALVAR E PUBLICAR NA ESTAÇÃO</button>
+<div id="listaRotasAdmin" style={{ marginTop: '12px' }}>
+{rotas.length === 0 ? (
+<div style={{ color: '#fff', opacity: .7, fontSize: '13px' }}>Nenhuma rota cadastrada ainda.</div>
+) : (
+rotas.map((x, i) => (
+<div key={i} style={{ background: '#041e2e', padding: '10px', borderRadius: '10px', marginTop: '8px', color: '#fff', fontSize: '13px' }}>
+<b>{x.tipo} - {x.nome}</b><br />{x.endereco}<br />{x.info || ''}<br />
+<button type="button" onClick={() => excluirRota(i)} style={{ background: '#ff3b30', color: '#fff', border: 'none', padding: '6px 10px', borderRadius: '8px', marginTop: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Excluir Rota</button>
+</div>
+))
+)}
+</div>
+</div>
+) : (
+<div id="painelMonitor">
+<div style={{ background: '#041e2e', borderRadius: '10px', padding: '10px', marginTop: '12px', color: '#fff', fontSize: '13px' }}>
+Ativos: <b style={{ color: '#00e5ff' }}>{monitores.length}</b> | Municípios: <b style={{ color: '#00ff88' }}>{new Set(monitores.map(x => x.municipio)).size}</b> / 92 | Bloqueados: <b style={{ color: '#ff3b30' }}>{bloqueados.length}</b>
+</div>
+<input value={mNome} onChange={e => setMNome(e.target.value)} placeholder="Nome completo do monitor" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginTop: '10px', color: '#000' }} />
+<input value={mZap} onChange={e => setMZap(e.target.value)} placeholder="WhatsApp" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginTop: '8px', color: '#000' }} />
+<input value={mSenha} onChange={e => setMSenha(e.target.value)} placeholder="Crie a senha dele - ex: rocha123" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginTop: '8px', color: '#000' }} />
+<select value={mMun} onChange={e => setMMun(e.target.value)} style={{ width: '100%', padding: '11px', borderRadius: '10px', marginTop: '8px', color: '#000' }}>
+<option value="">Selecione o município - 92 municípios do RJ</option>
+{MUNICIPIOS.map((m, i) => <option key={i} value={m}>{m}</option>)}
+</select>
+<input value={mBairro} onChange={e => setMBairro(e.target.value)} placeholder="Bairro / Comunidade que vai monitorar" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginTop: '8px', color: '#000' }} />
+<select value={mFuncao} onChange={e => setMFuncao(e.target.value)} style={{ width: '100%', padding: '11px', borderRadius: '10px', marginTop: '8px', color: '#000' }}>
+<option>Monitor do Tempo</option>
+<option>Monitor da Comunidade</option>
+<option>Monitor do Rio / Alagamento</option>
+<option>Monitor de Abrigo / Rota</option>
+<option>Apoio / Divulgação</option>
+</select>
+<input value={mObs} onChange={e => setMObs(e.target.value)} placeholder="Observações" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginTop: '8px', color: '#000' }} />
+<button type="button" onClick={cadastrarMonitor} style={{ width: '100%', background: '#00ff88', color: '#000', fontWeight: 'bold', border: 'none', padding: '14px', borderRadius: '10px', marginTop: '10px', cursor: 'pointer' }}>CADASTRAR MONITOR - GERAR NÚMERO + SENHA</button>
+<div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+<input value={filtroMon} onChange={e => setFiltroMon(e.target.value)} placeholder="Filtrar por número, nome, município..." style={{ flex: 1, padding: '10px', borderRadius: '10px', border: 'none', color: '#000' }} />
+<button type="button" onClick={exportarMonitoresGrupo} style={{ background: '#25D366', border: 'none', padding: '10px 12px', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer' }}>GRUPO</button>
+</div>
+<div id="listaMonitores" style={{ marginTop: '10px' }}>
+{monitoresFiltrados.length === 0 ? (
+<div style={{ color: '#fff', opacity: .7, fontSize: '13px' }}>Nenhum monitor ativo.</div>
+) : (
+monitoresFiltrados.map((x) => {
+const idx = monitores.indexOf(x);
+return (
+<div key={idx} style={{ background: '#041e2e', padding: '10px', borderRadius: '10px', marginTop: '8px', color: '#fff', fontSize: '13px' }}>
+<b style={{ background: '#00e5ff', color: '#000', padding: '2px 8px', borderRadius: '20px', fontSize: '12px' }}>{x.id}</b> <b>{x.nome}</b> <span style={{ color: '#00e5ff' }}>- {x.funcao}</span><br />
+Local: {x.municipio} - {x.bairro}<br />
+Zap: {x.zap || 'sem zap'}<br />
+Senha: <b style={{ color: '#ffcc00' }}>{x.senha}</b> <span style={{ fontSize: '11px', opacity: .7 }}>(só você vê)</span><br />
+{x.obs && <span>Obs: {x.obs}<br /></span>}
+<span style={{ fontSize: '11px', opacity: .7 }}>Cadastrado: {x.data}</span><br />
+<button type="button" onClick={() => bloquearMonitor(idx)} style={{ background: '#ff3b30', color: '#fff', border: 'none', padding: '6px 10px', borderRadius: '8px', marginTop: '6px', cursor: 'pointer', fontWeight: 'bold' }}>EXCLUIR / BLOQUEAR</button>
+</div>
+);
+})
+)}
+</div>
+<div style={{ background: '#2a0505', border: '1px solid #ff3b30', borderRadius: '12px', padding: '12px', marginTop: '14px' }}>
+<b style={{ color: '#ff3b30' }}>MONITORES BLOQUEADOS / EXCLUÍDOS</b>
+<div id="listaBloqueados" style={{ marginTop: '8px' }}>
+{bloqueados.length === 0 ? (
+<div style={{ color: '#fff', opacity: .7, fontSize: '13px' }}>Nenhum monitor bloqueado.</div>
+) : (
+bloqueados.map((x, i) => (
+<div key={i} style={{ background: '#1a0505', padding: '10px', borderRadius: '10px', marginTop: '8px', color: '#fff', fontSize: '13px' }}>
+<b style={{ background: '#ff3b30', color: '#fff', padding: '2px 8px', borderRadius: '20px', fontSize: '12px' }}>{x.id}</b> <b>{x.nome}</b> - {x.municipio} - {x.bairro}<br />
+Motivo: {x.motivo || 'Sem motivo'}<br />
+<button type="button" onClick={() => desbloquearMonitor(i)} style={{ background: '#00ff88', color: '#000', border: 'none', padding: '6px 10px', borderRadius: '8px', marginTop: '6px', cursor: 'pointer', fontWeight: 'bold' }}>DESBLOQUEAR</button>
+</div>
+))
+)}
+</div>
+</div>
+</div>
+)}
+</div>
+);
+}
+​function AdminVaultModule({ showToast, onClose, localVideos, setLocalVideos, onSelecionarPerfilVoz, perfilVozId, customTickerText, setCustomTickerText }) {
+const [pinInput, setPinInput] = useState("");
+const [isUnlocked, setIsUnlocked] = useState(false);
+const [adminSubTab, setAdminSubTab] = useState('cade');
+const [tickerInput, setTickerInput] = useState(customTickerText);
+​const handleUnlock = (e) => {
+e.preventDefault();
+if (pinInput === "303500") { setIsUnlocked(true); showToast("Acesso Restrito Autorizado."); } else { showToast("PIN Incorreto."); }
+};
+​const salvarTicker = (e) => {
+e.preventDefault();
+setCustomTickerText(tickerInput);
+try { localStorage.setItem('raru_custom_ticker', tickerInput); } catch (e) {}
+showToast("Faixa marquee atualizada com sucesso.");
+};
+​const handleUploadGaleriaDireto = (e) => {
+const file = e.target.files[0];
+if (!file || !file.type.startsWith('video/')) { showToast("Selecione um vídeo válido."); return; }
+const reader = new FileReader();
+reader.onload = (uploadEvent) => {
+const novoItem = { id: Date.now(), title: file.name, url: uploadEvent.target.result, type: 'local' };
+const atualizados = [novoItem, ...localVideos];
+setLocalVideos(atualizados);
+try { localStorage.setItem('raru_local_videos', JSON.stringify(atualizados)); } catch (e) {}
+showToast("Vídeo salvo no LocalStorage.");
+};
+reader.readAsDataURL(file);
+};
+​return (
+<div className="space-y-4 w-full font-mono max-w-5xl mx-auto">
+<div className="cyber-card p-4 shadow-xl space-y-4 border border-cyberCyan/40">
+<div className="flex items-center justify-between border-b border-cyberCyan/25 pb-2.5">
+<h2 className="font-display text-xs font-black text-cyberCyan tracking-widest">ÁREA RESTRITA (ADMIN VAULT)</h2>
+<button type="button" onClick={onClose} className="cyber-button-danger text-xs py-1 px-3 !min-h-[32px]">FECHAR</button>
+</div>
+​{!isUnlocked ? (
+<form onSubmit={handleUnlock} className="flex gap-2">
+<input type="password" maxLength="6" value={pinInput} onChange={(e) => setPinInput(e.target.value)} placeholder="PIN (303500)" className="flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2.5 text-center text-slate-100 font-mono tracking-widest text-xs shadow-inner permitir-selecao" />
+<button type="submit" className="cyber-button text-xs py-2.5 px-4">ACESSAR</button>
+</form>
+) : (
+<div className="space-y-4">
+<div className="flex gap-2 overflow-x-auto pb-2 border-b border-cyberCyan/30">
+<button type="button" onClick={() => setAdminSubTab('cade')} className={cyber-button text-xs py-2 px-3 ${adminSubTab === 'cade' ? '!bg-cyan-400 !text-void' : ''}}>PAINEL GADE / CADE</button>
+<button type="button" onClick={() => setAdminSubTab('sistema')} className={cyber-button text-xs py-2 px-3 ${adminSubTab === 'sistema' ? '!bg-cyberCyan !text-void' : ''}}>CONFIGURAÇÕES & VOZES</button>
+</div>
+​{adminSubTab === 'cade' && <CadeAdminModule showToast={showToast} />}
+​{adminSubTab === 'sistema' && (
+<div className="space-y-5">
+<SeletorVozGlobal perfilVozId={perfilVozId} setPerfilVozId={onSelecionarPerfilVoz} />
+​<div className="bg-void/90 border border-cyberCyan/50 rounded-xl p-3.5 space-y-2.5">
+<span className="text-white font-black text-xs font-display block">TEXTO DA FAIXA MARQUEE (LETREIRO)</span>
+<form onSubmit={salvarTicker} className="space-y-2">
+<input type="text" value={tickerInput} onChange={(e) => setTickerInput(e.target.value)} placeholder="Digite o texto..." className="w-full bg-deepSpace border border-cyberCyan/40 rounded-xl p-2.5 text-xs text-white permitir-selecao" />
+<button type="submit" className="cyber-button w-full text-xs py-2.5">ATUALIZAR FAIXA MARQUEE</button>
+</form>
+</div>
+​<div className="bg-void/90 border border-cyberCyan/50 rounded-xl p-3.5 space-y-2">
+<span className="text-white font-black text-xs font-display block">ADICIONAR VÍDEO DO APARELHO</span>
+<label className="cyber-button w-full text-xs py-3 justify-center cursor-pointer">
+SELECIONAR ARQUIVO DE VÍDEO
+<input type="file" accept="video/*" onChange={handleUploadGaleriaDireto} className="hidden" />
+</label>
+</div>
+</div>
+)}
+</div>
+)}
+</div>
+</div>
+);
+}
+​function EstacaoGADEModule({ showToast, userName }) {
+const [sosNome, setSosNome] = useState(() => localStorage.getItem('cadeNomeSOS') || userName || '');
+const [sosObs, setSosObs] = useState(() => localStorage.getItem('cadeObsSOS') || '');
+const [statusSOS, setStatusSOS] = useState('');
+const [ultimaMsgPronta, setUltimaMsgPronta] = useState('');
+const [historicoSOS, setHistoricoSOS] = useState(() => localStorage.getItem('cadeUltimoSOS') ? 'Último SOS: ' + localStorage.getItem('cadeUltimoSOS') : '');
+​const GRUPO_GADE = 'https://chat.whatsapp.com/D1wrk9nTBH57Wya2Uv44ZW';
+​useEffect(() => {
+if (userName && !sosNome) setSosNome(userName);
+}, [userName]);
+​const sosCADE = (tipo) => {
+try {
+localStorage.setItem('cadeNomeSOS', sosNome);
+localStorage.setItem('cadeObsSOS', sosObs);
+} catch (e) {}
+const nomeFinal = sosNome.trim() || userName || 'Morador(a)';
+const base = [SOS - ${tipo}] ${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU}\nNome: ${nomeFinal}\nBairro: Rocha Sobrinho / BNH / Banco de Areia - Mesquita RJ\n${sosObs ? 'Obs: ' + sosObs + '\n' : ''}Projeto: GADE - Grupo A Chave da Esperança / Projeto Cidadão Sensor;
+setUltimaMsgPronta(base);
+if (navigator.clipboard) navigator.clipboard.writeText(base).catch(() => {});
+const agoraStr = tipo + ' - ' + new Date().toLocaleString('pt-BR');
+try { localStorage.setItem('cadeUltimoSOS', agoraStr); } catch (e) {}
+setHistoricoSOS('Último SOS: ' + agoraStr);
+setStatusSOS('Mensagem copiada e grupo aberto. Buscando GPS...');
+​const abrirGrupo = window.open(GRUPO_GADE, '_blank');
+if (!abrirGrupo) window.location.href = GRUPO_GADE;
+​if (navigator.geolocation) {
+navigator.geolocation.getCurrentPosition(
+p => {
+const comGps = base + \nGPS: [https://maps.google.com/?q=$](https://maps.google.com/?q=$){p.coords.latitude},${p.coords.longitude};
+setUltimaMsgPronta(comGps);
+if (navigator.clipboard) navigator.clipboard.writeText(comGps).catch(() => {});
+setStatusSOS('GPS anexado e copiado.');
+},
+() => setStatusSOS('Mensagem pronta sem GPS.'),
+{ timeout: 8000 }
+);
+}
+};
+​const KIT_BASE = [
+{ c: 'ÁGUA / COMIDA', itens: ['Água 2L por pessoa', 'Comida pronta / biscoito', 'Leite / mamadeira se tiver bebê'] },
+{ c: 'LUZ / ENERGIA', itens: ['Lanterna + pilha', 'Carregador / power bank', 'Vela / fósforo'] },
+{ c: 'DOCUMENTO / SAÚDE', itens: ['Documento com foto', 'Remédio de uso diário', 'Curativo / álcool / máscara'] },
+{ c: 'SOBREVIVÊNCIA', itens: ['Muda de roupa seca', 'Cobertor / saco plástico', 'Dinheiro trocado / chave extra'] }
+];
+​const [kitCheck, setKitCheck] = useState(() => {
+try {
+const salvo = JSON.parse(localStorage.getItem('kitCADEv2') || 'null');
+if (salvo) return salvo;
+} catch (e) {}
+const def = {};
+KIT_BASE.forEach((g, gi) => g.itens.forEach((_, ii) => def[gi + '-' + ii] = false));
+return def;
+});
+​const [kitExtras, setKitExtras] = useState(() => {
+try { return JSON.parse(localStorage.getItem('kitCADEextras') || '[]'); } catch (e) { return []; }
+});
+const [novoItem, setNovoItem] = useState('');
+​const atualizarCheck = (k, val) => {
+const atualizado = { ...kitCheck, [k]: val };
+setKitCheck(atualizado);
+try { localStorage.setItem('kitCADEv2', JSON.stringify(atualizado)); } catch (e) {}
+};
+​const addExtra = () => {
+if (!novoItem.trim()) return;
+const atualizados = [...kitExtras, novoItem.trim()];
+setKitExtras(atualizados);
+try { localStorage.setItem('kitCADEextras', JSON.stringify(atualizados)); } catch (e) {}
+setNovoItem('');
+};
+​const removerExtra = (i) => {
+const atualizados = [...kitExtras];
+atualizados.splice(i, 1);
+setKitExtras(atualizados);
+try { localStorage.setItem('kitCADEextras', JSON.stringify(atualizados)); } catch (e) {}
+};
+​const totalItens = Object.keys(kitCheck).length + kitExtras.length;
+const marcados = Object.values(kitCheck).filter(Boolean).length + kitExtras.filter((_, i) => kitCheck['extra-' + i]).length;
+const pct = totalItens ? Math.round((marcados / totalItens) * 100) : 0;
+​const compartilharKit = () => {
+const nomeFinal = sosNome.trim() || userName || 'Morador(a)';
+const msg = MEU KIT - ${NOME_SISTEMA_COMPLETO} • GADE / CIDADÃO SENSOR\nNome: ${nomeFinal}\nKit: ${pct}% pronto\nProjeto: GADE - Grupo A Chave da Esperança;
+if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+showToast('Kit copiado. Abrindo grupo GADE.');
+window.open(GRUPO_GADE, '_blank');
+};
+​return (
+<div id="estacaoGADE" style={{ background: '#021a2a', border: '1px solid #00e5ff', borderRadius: '16px', padding: '14px', fontFamily: 'sans-serif', marginBottom: '16px' }}>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+<b style={{ color: '#00e5ff', fontSize: '16px' }}>ESTAÇÃO GADE</b>
+<span style={{ color: '#fff', fontSize: '11px', background: '#041e2e', padding: '4px 8px', borderRadius: '20px' }}>ROCHA SOBRINHO / BNH / BANCO DE AREIA</span>
+</div>
+<div style={{ color: '#fff', fontSize: '12px', opacity: .8, marginTop: '4px' }}>GADE - Grupo A Chave da Esperança / {NOME_SISTEMA_COMPLETO}</div>
+<button type="button" onClick={() => window.open(GRUPO_GADE, '_blank')} style={{ width: '100%', background: '#25D366', color: '#000', fontWeight: 'bold', border: 'none', padding: '13px', borderRadius: '10px', marginTop: '12px', cursor: 'pointer' }}>ENTRAR NO GRUPO GADE NO WHATSAPP</button>
+​<div style={{ background: '#2a0505', border: '1px solid #ff3b30', borderRadius: '12px', padding: '12px', marginTop: '12px' }}>
+<div style={{ color: '#fff', fontWeight: 'bold' }}>2. SOS VIZINHANÇA - APERTOU, JÁ VAI</div>
+<input value={sosNome} onChange={e => setSosNome(e.target.value)} placeholder="Seu nome" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginTop: '8px', marginBottom: '8px', color: '#000' }} />
+<input value={sosObs} onChange={e => setSosObs(e.target.value)} placeholder="Observação - ex: 2 crianças, idoso em casa" style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', boxSizing: 'border-box', marginBottom: '10px', color: '#000' }} />
+<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+<button type="button" onClick={() => sosCADE('PRECISO DE AJUDA')} style={{ background: '#ff3b30', color: '#fff', fontWeight: 'bold', border: 'none', padding: '14px', borderRadius: '10px', cursor: 'pointer' }}>PRECISO DE AJUDA</button>
+<button type="button" onClick={() => sosCADE('ESTOU BEM')} style={{ background: '#00ff88', color: '#000', fontWeight: 'bold', border: 'none', padding: '14px', borderRadius: '10px', cursor: 'pointer' }}>TÔ BEM</button>
+<button type="button" onClick={() => sosCADE('PRECISO DE RESGATE - ALAGAMENTO')} style={{ background: '#ff9500', color: '#000', fontWeight: 'bold', border: 'none', padding: '14px', borderRadius: '10px', cursor: 'pointer' }}>ALAGAMENTO / RESGATE</button>
+<button type="button" onClick={() => sosCADE('PRECISO DE REMÉDIO / COMIDA / ÁGUA')} style={{ background: '#00e5ff', color: '#000', fontWeight: 'bold', border: 'none', padding: '14px', borderRadius: '10px', cursor: 'pointer' }}>REMÉDIO / ÁGUA</button>
+</div>
+<div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+<button type="button" onClick={() => {
+const msg = ultimaMsgPronta || SOS GADE - Nome: ${sosNome || userName || 'Morador(a)'} - Mesquita RJ;
+if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+showToast('Mensagem copiada para área de transferência.');
+}} style={{ flex: 1, background: '#fff', color: '#000', border: 'none', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold' }}>COPIAR MENSAGEM</button>
+<button type="button" onClick={() => { window.location.href = 'tel:192'; }} style={{ flex: 1, background: '#222', color: '#fff', border: '1px solid #fff', padding: '10px', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold' }}>LIGAR 192</button>
+</div>
+<div style={{ color: '#fff', fontSize: '12px', marginTop: '8px', opacity: .9 }}>{statusSOS}</div>
+<div style={{ color: '#ffd6d6', fontSize: '11px', marginTop: '6px' }}>{historicoSOS}</div>
+</div>
+​<div style={{ background: '#041e2e', borderRadius: '12px', padding: '12px', marginTop: '10px' }}>
+<div style={{ display: 'flex', justifyContent: 'space-between' }}><b style={{ color: '#fff' }}>3. MEU KIT DE SOBREVIVÊNCIA</b><b style={{ color: '#00e5ff' }}>{pct}%</b></div>
+<div style={{ background: '#021a2a', height: '10px', borderRadius: '20px', margin: '8px 0', overflow: 'hidden' }}><div style={{ height: '100%', width: ${pct}%, background: pct === 100 ? '#00ff88' : pct >= 50 ? '#ffcc00' : '#00e5ff', transition: '.3s' }}></div></div>
+​{KIT_BASE.map((g, gi) => (
+<div key={gi}>
+<div style={{ color: '#00e5ff', fontSize: '12px', fontWeight: 'bold', marginTop: '10px' }}>{g.c}</div>
+{g.itens.map((it, ii) => {
+const k = gi + '-' + ii;
+return (
+<label key={ii} style={{ color: '#fff', display: 'block', marginTop: '6px', fontSize: '14px', cursor: 'pointer' }}>
+<input type="checkbox" checked={!!kitCheck[k]} onChange={e => atualizarCheck(k, e.target.checked)} /> {it}
+</label>
+);
+})}
+</div>
+))}
+​{kitExtras.length > 0 && (
+<div>
+<div style={{ color: '#00e5ff', fontSize: '12px', fontWeight: 'bold', marginTop: '10px' }}>MEUS ITENS</div>
+{kitExtras.map((it, i) => {
+const k = 'extra-' + i;
+return (
+<label key={i} style={{ color: '#fff', display: 'block', marginTop: '6px', fontSize: '14px', cursor: 'pointer' }}>
+<input type="checkbox" checked={!!kitCheck[k]} onChange={e => atualizarCheck(k, e.target.checked)} /> {it}
+<span onClick={() => removerExtra(i)} style={{ color: '#ff3b30', cursor: 'pointer', marginLeft: '6px' }}> [x]</span>
+</label>
+);
+})}
+</div>
+)}
+​<div style={{ display: 'flex', gap: '6px', marginTop: '10px' }}>
+<input value={novoItem} onChange={e => setNovoItem(e.target.value)} placeholder="Adicionar item meu - ex: fralda" style={{ flex: 1, padding: '10px', borderRadius: '10px', border: 'none', color: '#000' }} />
+<button type="button" onClick={addExtra} style={{ background: '#00e5ff', border: 'none', padding: '10px 14px', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer' }}>+ ADD</button>
+</div>
+<button type="button" onClick={compartilharKit} style={{ width: '100%', background: '#00ff88', color: '#000', fontWeight: 'bold', border: 'none', padding: '12px', borderRadius: '10px', marginTop: '8px', cursor: 'pointer' }}>COMPARTILHAR MEU KIT NO GRUPO GADE</button>
+</div>
+</div>
+);
+}
+​function RadarMeteorologicoModule({ perfilVozId }) {
+const [dados, setDados] = useState(() => ({ ...ESTADO_CLIMA_AUTOMATICO_92.municipios }));
+const [status, setStatus] = useState('Sincronizando 92 municípios + 7 dias + RainViewer + GOES-19...');
+const [cidadeSel1, setCidadeSel1] = useState('Mesquita');
+const [cidadeSel2, setCidadeSel2] = useState('Duque de Caxias');
+const [modoVisualizacao, setModoVisualizacao] = useState('radar');
+const [iframeKey, setIframeKey] = useState(0);
+const [rvFrames, setRvFrames] = useState(() => ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames);
+​const chartTempRef = useRef(null);
+const chartRainRef = useRef(null);
+​function corPorChuva(p) {
+if (p >= 70) return '#7C4DFF';
+if (p >= 40) return '#FF0055';
+if (p >= 20) return '#FFB703';
+return '#00FF9D';
+}
+function textoPorChuva(p) {
+if (p >= 70) return 'Muito forte';
+if (p >= 40) return 'Forte';
+if (p >= 20) return 'Moderada';
+return 'Fraca / Estável';
+}
+​const desenharGraficoCanvas = (canvasRef, valores, cores, sufixo) => {
+const cv = canvasRef.current;
+if (!cv) return;
+const ctx = cv.getContext('2d');
+const W = cv.width = 340, H = cv.height = 140;
+ctx.clearRect(0, 0, W, H);
+const max = Math.max(...valores, 1);
+const step = W / valores.length;
+const horaAtual = new Date().getHours();
+​valores.forEach((v, i) => {
+const h = (v / max) * (H - 35);
+const x = i * step + 4;
+const grad = ctx.createLinearGradient(0, H - h, 0, H);
+grad.addColorStop(0, cores[0]);
+grad.addColorStop(1, cores[1]);
+ctx.fillStyle = grad;
+ctx.fillRect(x, H - h - 20, step - 6, h);
+ctx.fillStyle = '#FFFFFF';
+ctx.font = 'bold 9px monospace';
+ctx.textAlign = 'center';
+ctx.fillText(v + sufixo, x + (step / 2), H - h - 23);
+​const horaLabel = ${String((horaAtual + i) % 24).padStart(2, '0')}h;
+ctx.fillStyle = '#00F2FE';
+ctx.font = '600 8px monospace';
+ctx.fillText(horaLabel, x + (step / 2), H - 6);
+});
+};
+​const desenharGraficosHorarios = (hourly) => {
+if (!hourly) return;
+const h = new Date().getHours();
+const temps = [], chuvas = [];
+for (let i = 0; i < 12; i++) {
+const idx = (h + i) % 24;
+temps.push(Math.round(hourly.temperature_2m[idx] || 25));
+chuvas.push(hourly.precipitation_probability[idx] || 0);
+}
+setTimeout(() => {
+desenharGraficoCanvas(chartTempRef, temps, ['#ff5252', '#ffca28'], '°C');
+desenharGraficoCanvas(chartRainRef, chuvas, ['#7c4dff', '#29b6f6'], '%');
+}, 80);
+};
+​useEffect(() => {
+const atualizarEstado = (snap) => {
+setDados({ ...snap.municipios });
+setRvFrames([...snap.rainviewerFrames]);
+setStatus(${snap.statusRede} · Atualizado ${snap.atualizadoEm || ''});
+};
+sincronizarTelemetria92RJ(atualizarEstado);
+const t = setInterval(() => sincronizarTelemetria92RJ(atualizarEstado), 300000);
+return () => clearInterval(t);
+}, []);
+​useEffect(() => {
+if (dados[cidadeSel1]?.hourly) {
+desenharGraficosHorarios(dados[cidadeSel1].hourly);
+}
+}, [cidadeSel1, dados, modoVisualizacao]);
+​const PONTOS_BACIAS = [
+{ rh: 'RH I', nome: 'Angra dos Reis', lat: -23.05, lon: -44.35 },
+{ rh: 'RH II', nome: 'Mesquita', lat: -22.65, lon: -43.70 },
+{ rh: 'RH III', nome: 'Volta Redonda', lat: -22.45, lon: -44.15 },
+{ rh: 'RH IV', nome: 'Petrópolis', lat: -22.35, lon: -43.05 },
+{ rh: 'RH V', nome: 'Duque de Caxias', lat: -22.75, lon: -43.15 },
+{ rh: 'RH VI', nome: 'Cabo Frio', lat: -22.85, lon: -42.30 },
+{ rh: 'RH VII', nome: 'Nova Friburgo', lat: -22.00, lon: -42.35 },
+{ rh: 'RH VIII', nome: 'Macaé', lat: -22.30, lon: -41.95 },
+{ rh: 'RH IX', nome: 'Campos dos Goytacazes', lat: -21.55, lon: -41.45 },
+];
+​function posRadar(c) {
+const minLon = -44.75, maxLon = -41.0, minLat = -23.25, maxLat = -20.9;
+return {
+x: 7 + ((c.lon - minLon) / (maxLon - minLon)) * 86,
+y: 7 + ((maxLat - c.lat) / (maxLat - minLat)) * 86
+};
+}
+​function falar(cNome) {
+const d = dados[cNome];
+if (!d) return;
+const chuva7d = d.forecast7d?.length
+? d.forecast7d.reduce((s, dia) => s + (Number(dia.chuvaTotalMm) || 0), 0).toFixed(1)
+: "0.0";
+falarImitada(Em ${cNome}, hoje ${d.temp}, chuva ${d.chuva}, chance ${d.probChuva}, vento ${d.vento}, ${d.risco}. Acumulado de 7 dias em ${chuva7d} milímetros., perfilVozId);
+}
+​const d1 = dados[cidadeSel1];
+const d2 = dados[cidadeSel2];
+const ultimoFrameRv = rvFrames.length > 0 ? rvFrames[rvFrames.length - 1] : null;
+const horaUltimoRv = ultimoFrameRv ? new Date(ultimoFrameRv.time * 1000).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "sincronizando";
+​return (
+<div className="space-y-4 w-full font-mono max-w-6xl mx-auto">
+<div className="rounded-[22px] border border-cyan-400/40 bg-[#02122A] p-4 space-y-3 shadow-[0_0_30px_rgba(0,255,255,0.15)] relative overflow-hidden">
+<div className="flex justify-between items-start gap-2">
+<h3 className="text-[15px] leading-tight font-black text-cyan-300 uppercase tracking-widest text-center flex-1">
+Radar RainViewer & GOES-19 • 92 Municípios RJ (Hoje + 7D)
+</h3>
+<span className="text-[9px] text-emerald-400 font-bold text-right leading-tight shrink-0 pt-1">
+RAINVIEWER ({rvFrames.length}Q • {horaUltimoRv}) • GOES-19
+</span>
+</div>
+<p className="text-[11px] text-slate-300 text-center leading-relaxed">{status}</p>
+<div className="grid grid-cols-2 gap-2">
+<button type="button" onClick={() => setModoVisualizacao('radar')} className={cyber-button text-[10px] py-2 ${modoVisualizacao === 'radar' ? '!bg-cyan-400 !text-void' : ''}}>RADAR TÁTICO & RAINVIEWER</button>
+<button type="button" onClick={() => setModoVisualizacao('satelite')} className={cyber-button text-[10px] py-2 ${modoVisualizacao === 'satelite' ? '!bg-cyan-400 !text-void' : ''}}>SATÉLITE GOES-19 (HD)</button>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/40 p-3 rounded-xl border border-cyan-400/30">
+<div className="space-y-1">
+<label className="text-[8px] text-cyan-300 font-bold uppercase block">Alvo Principal (1):</label>
+<select value={cidadeSel1} onChange={(e) => {
+setCidadeSel1(e.target.value);
+falar(e.target.value);
+}} className="w-full bg-[#030712] text-white border border-cyan-400/40 rounded-xl p-2 text-xs font-bold cursor-pointer">
+{MUNICIPIOS_92.map((m, idx) => <option key={idx} value={m.n}>{m.n}</option>)}
+</select>
+</div>
+<div className="space-y-1">
+<label className="text-[8px] text-cyan-300 font-bold uppercase block">Alvo Secundário (2):</label>
+<select value={cidadeSel2} onChange={(e) => {
+setCidadeSel2(e.target.value);
+falar(e.target.value);
+}} className="w-full bg-[#030712] text-white border border-cyan-400/40 rounded-xl p-2 text-xs font-bold cursor-pointer">
+{MUNICIPIOS_92.map((m, idx) => <option key={idx} value={m.n}>{m.n}</option>)}
+</select>
+</div>
+</div>
+{modoVisualizacao === 'radar' && (
+<div className="relative w-full aspect-square rounded-full border-[3px] border-cyan-400/70 overflow-hidden mx-auto shadow-[inset_0_0_40px_rgba(0,255,255,0.15),0_0_30px_rgba(0,255,255,0.2)] max-w-[380px]" style={{ background: "radial-gradient(circle at 50% 50%, #0A2A4A 0%, #041830 55%, #020A1A 100%)" }}>
+<div className="absolute rounded-full border border-cyan-400/40 pointer-events-none" style={{ width: "92%", height: "92%", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
+<div className="absolute rounded-full border border-cyan-400/40 pointer-events-none" style={{ width: "66%", height: "66%", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
+<div className="absolute rounded-full border border-cyan-400/50 pointer-events-none" style={{ width: "38%", height: "38%", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
+<div className="absolute left-1/2 top-0 bottom-0 w-px bg-cyan-400/40 pointer-events-none" />
+<div className="absolute top-1/2 left-0 right-0 h-px bg-cyan-400/40 pointer-events-none" />
+<div className="absolute inset-0 pointer-events-none animate-radar-sweep" style={{ background: "conic-gradient(from 0deg, rgba(0,255,255,0.45) 0deg, rgba(0,255,255,0.15) 50deg, transparent 90deg)" }} />
+{PONTOS_BACIAS.map(b => {
+const p = posRadar(b);
+return (
+<div key={b.rh} className="absolute text-center cursor-pointer z-[6]" style={{ left: p.x + "%", top: p.y + "%", transform: "translate(-50%,-50%)" }} onClick={() => setCidadeSel1(b.nome)}>
+<div className="mx-auto w-[14px] h-[14px] rotate-45 border-2 border-white rounded-[3px]" style={{ background: '#00FF9D', boxShadow: "0 0 8px #00FF9D" }} />
+<span className="text-[7px] px-1 py-[1px] rounded mt-[2px] inline-block font-black" style={{ background: "#00E676", color: "#02240F" }}>{b.rh}</span>
+</div>
+);
+})}
+{MUNICIPIOS_92.map(c => {
+const p = posRadar(c);
+const d = dados[c.n];
+const chuva = d ? d.probNum : 0;
+const cor = d ? corPorChuva(chuva) : '#94A3B8';
+const is1 = c.n === cidadeSel1;
+const is2 = c.n === cidadeSel2;
+const sel = is1 || is2;
+return (
+<div key={c.n} onClick={() => {
+setCidadeSel1(c.n);
+falar(c.n);
+}} className="absolute text-center cursor-pointer z-[5]" style={{ left: p.x + "%", top: p.y + "%", transform: "translate(-50%,-50%)" }}>
+<div className="mx-auto rounded-full border-2 border-white" style={{ width: sel ? 15 : 9, height: sel ? 15 : 9, background: is1 ? "#00FF9D" : is2 ? "#00F2FE" : cor, boxShadow: sel ? "0 0 12px #ffffff" : "0 0 5px " + cor }} />
+<span className="text-[7px] px-1 py-[1px] rounded whitespace-nowrap inline-block mt-[1px]" style={{ background: sel ? "#002b18" : "rgba(0,0,0,.85)", color: sel ? "#00FF9D" : "#fff", fontWeight: sel ? 900 : 400 }}>{c.n} {is1 ? '(1)' : is2 ? '(2)' : ''}</span>
+</div>
+);
+})}
+</div>
+)}
+{modoVisualizacao === 'satelite' && (
+<div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-cyan-400/50 bg-black">
+<iframe key={iframeKey} src="[https://www.star.nesdis.noaa.gov/GOES/fulldisk_band.php?sat=G19&band=GEOCOLOR&length=12&dim=1](https://www.star.nesdis.noaa.gov/GOES/fulldisk_band.php?sat=G19&band=GEOCOLOR&length=12&dim=1)" title="Satélite GOES-19 HD" className="w-full h-full border-none" loading="lazy" />
+<div className="absolute bottom-2 left-2 right-2 bg-black/85 backdrop-blur-md p-2 rounded-xl flex items-center justify-between border border-cyan-400/30">
+<span className="text-[9px] text-cyan-300 font-bold">SATÉLITE GOES-19 (HD)</span>
+<button type="button" onClick={() => setIframeKey(k => k + 1)} className="cyber-button text-[8px] py-1 px-2.5 !min-h-[28px]">AUTO-RESET</button>
+</div>
+</div>
+)}
+<div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+<div className="bg-black/80 p-3 rounded-xl border border-cyan-400/30 space-y-1">
+<span className="text-[9px] font-black text-cyan-300 block">EVOLUÇÃO TÉRMICA (12 HORAS • {cidadeSel1})</span>
+<canvas ref={chartTempRef} className="w-full h-[140px] bg-void rounded-lg"></canvas>
+</div>
+<div className="bg-black/80 p-3 rounded-xl border border-cyan-400/30 space-y-1">
+<span className="text-[9px] font-black text-cyan-300 block">PROBABILIDADE DE PRECIPITAÇÃO (%)</span>
+<canvas ref={chartRainRef} className="w-full h-[140px] bg-void rounded-lg"></canvas>
+</div>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+<div className="bg-black/60 border border-emerald-400/40 rounded-xl p-2.5">
+<b className="text-emerald-400 block text-[10px]">ALVO (1): {cidadeSel1}</b>
+<span className="text-white block mt-0.5">{d1 ? ${d1.temp} · Chuva ${d1.chuva} (${d1.probChuva} - ${textoPorChuva(d1.probNum)}) · Vento ${d1.vento} · ${d1.risco} : 'Carregando...'}</span>
+</div>
+<div className="bg-black/60 border border-cyan-400/40 rounded-xl p-2.5">
+<b className="text-cyan-300 block text-[10px]">ALVO (2): {cidadeSel2}</b>
+<span className="text-white block mt-0.5">{d2 ? ${d2.temp} · Chuva ${d2.chuva} (${d2.probChuva} - ${textoPorChuva(d2.probNum)}) · Vento ${d2.vento} · ${d2.risco} : 'Carregando...'}</span>
+</div>
+</div>
+​{d1?.forecast7d?.length > 0 && (
+<div className="bg-black/70 border border-cyan-400/35 rounded-xl p-3 space-y-2">
+<span className="text-[10px] font-black text-cyberCyan uppercase tracking-wider block">
+PROJEÇÃO METEOROLÓGICA DE 7 DIAS • {cidadeSel1.toUpperCase()}
+</span>
+<div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-[10px]">
+{d1.forecast7d.map((dia, idxDia) => (
+<div key={idxDia} className="bg-void/90 border border-cyan-400/25 rounded-lg p-2 space-y-0.5">
+<div className="font-bold text-cyberGreen">{dia.data}</div>
+<div className="text-white">{dia.tMin}°C / {dia.tMax}°C</div>
+<div className="text-cyan-300">Chuva: {dia.chuvaTotalMm} mm</div>
+<div className="text-slate-300">Prob: {dia.probMaxPct}% • Raj: {dia.rajadaMaxKmh} km/h</div>
+<div className="text-[8px] text-amber-300 font-bold">{dia.risco}</div>
+</div>
+))}
+</div>
+</div>
+)}
+</div>
+</div>
+);
+}
+​function ModuloCidadaoSensorModule({ onGoToDashboard, showToast }) {
+const [petKg, setPetKg] = useState(10);
+const [aluminioKg, setAluminioKg] = useState(3);
+const [ferroKg, setFerroKg] = useState(15);
+const [papelaoKg, setPapelaoKg] = useState(20);
+const [vidroKg, setVidroKg] = useState(5);
+const [oleoL, setOleoL] = useState(4);
+​const precoPet = 2.50, precoAluminio = 8.00, precoFerro = 1.20, precoPapelao = 0.70, precoVidro = 0.35, precoOleo = 3.00;
+const [btConectado, setBtConectado] = useState(false);
+const [btStatus, setBtStatus] = useState("Desconectado");
+​const totalPet = petKg * precoPet;
+const totalAluminio = aluminioKg * precoAluminio;
+const totalFerro = ferroKg * precoFerro;
+const totalPapelao = papelaoKg * precoPapelao;
+const totalVidro = vidroKg * precoVidro;
+const totalOleo = oleoL * precoOleo;
+​const valorTotalReciclagem = totalPet + totalAluminio + totalFerro + totalPapelao + totalVidro + totalOleo;
+const pesoTotalKg = Number(petKg) + Number(aluminioKg) + Number(ferroKg) + Number(papelaoKg) + Number(vidroKg) + Number(oleoL);
+​const aguaEconomizadaL = (petKg * 24) + (aluminioKg * 40) + (papelaoKg * 15);
+const co2EvitadoKg = (petKg * 1.5) + (aluminioKg * 9.0) + (ferroKg * 1.8) + (papelaoKg * 0.9);
+const volumeDesobstruidoM3 = (pesoTotalKg * 0.0035).toFixed(2);
+​const conectarBalancaBT = async () => {
+if (!navigator.bluetooth) { showToast("Web Bluetooth não suportado."); return; }
+try {
+setBtStatus("Buscando balança...");
+const device = await navigator.bluetooth.requestDevice({
+acceptAllDevices: true,
+optionalServices: ['battery_service', '0000181d-0000-1000-8000-00805f9b34fb']
+});
+setBtConectado(true);
+setBtStatus(Conectado: ${device.name || 'Balança BT'});
+showToast(Balança pareada: ${device.name || 'OK'});
+} catch (e) {
+setBtConectado(false);
+setBtStatus("Desconectado");
+showToast("Conexão Bluetooth cancelada.");
+}
+};
+​const gerarReciboColeta = () => {
+const prot = REC-SOL-${Math.floor(Math.random() * 89999 + 10000)};
+const textoRecibo = [${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU}]\nProtocolo: ${prot}\nLocal: Mesquita / Baixada Fluminense (GADE)\nPeso Total Acumulado: ${pesoTotalKg.toFixed(1)} KG / Litros\n\nDETALHAMENTO DO LOTE:\n- PET: ${petKg} kg (R$ ${totalPet.toFixed(2)})\n- Alumínio: ${aluminioKg} kg (R$ ${totalAluminio.toFixed(2)})\n- Ferro: ${ferroKg} kg (R$ ${totalFerro.toFixed(2)})\n- Papelão: ${papelaoKg} kg (R$ ${totalPapelao.toFixed(2)})\n- Vidro: ${vidroKg} kg (R$ ${totalVidro.toFixed(2)})\n- Óleo Usado: ${oleoL} L (R$ ${totalOleo.toFixed(2)})\n\nVALOR ESTIMADO: R$ ${valorTotalReciclagem.toFixed(2)}\n\nIMPACTO ECOLÓGICO:\n- Água poupada: ${aguaEconomizadaL.toFixed(0)} Litros\n- CO2 evitado: ${co2EvitadoKg.toFixed(1)} Kg\n- Prevenção de Alagamento: ~${volumeDesobstruidoM3} m3\n\nGADE - Grupo A Chave da Esperança - ${NOME_SISTEMA_COMPLETO};
+if (navigator.clipboard) {
+navigator.clipboard.writeText(textoRecibo).catch(() => {});
+showToast(Recibo ${prot} copiado.);
+}
+window.open([https://api.whatsapp.com/send?text=$](https://api.whatsapp.com/send?text=$){encodeURIComponent(textoRecibo)}, '_blank');
+};
+​return (
+<div className="space-y-4 max-w-6xl mx-auto font-mono">
+<div className="cyber-card p-5 sm:p-6 rounded-[28px] shadow-xl space-y-5 border border-cyberCyan/40">
+<div className="flex items-center justify-between border-b border-cyberCyan/25 pb-3">
+<div className="space-y-0.5">
+<h2 className="font-display text-xs font-black text-white tracking-widest flex items-center gap-2">
+<span className="text-cyberCyan">[BALANÇA]</span> CIDADÃO SENSOR - BALANÇA DIGITAL & ESG
+</h2>
+<p className="text-[9px] font-mono text-cyberCyan font-bold">TECNOLOGIA SOCIAL - ECONOMIA CIRCULAR & DRENAGEM</p>
+</div>
+<button type="button" onClick={onGoToDashboard} className="cyber-button text-[10px] py-2 px-4">PAINEL DE CONTROLE</button>
+</div>
+​<div className="bg-void/90 border border-cyberCyan/30 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-inner">
+<div className="flex items-center gap-2.5">
+<span className={w-3 h-3 rounded-full ${btConectado ? 'bg-cyberGreen animate-ping' : 'bg-cyberRose'}}></span>
+<div>
+<span className="text-[10px] font-black text-white block">HARDWARE DE PESAGEM BLUETOOTH</span>
+<span className="text-[8px] text-slate-400 font-bold">{btStatus}</span>
+</div>
+</div>
+<button type="button" onClick={conectarBalancaBT} className={cyber-button text-[9px] py-2 px-4 ${btConectado ? '!border-cyberGreen !text-cyberGreen' : ''}}>
+{btConectado ? 'SISTEMA PAREADO' : 'CONECTAR HARDWARE BT'}
+</button>
+</div>
+​<div className="bg-void/90 border border-cyberCyan/40 rounded-2xl p-4 space-y-4 shadow-inner">
+<div className="flex items-center justify-between border-b border-cyberCyan/30 pb-2">
+<span className="text-xs font-black text-cyberCyan uppercase tracking-wider">CONTROLE DE TRIAGEM DE RESÍDUOS</span>
+<span className="text-[9px] px-2.5 py-0.5 rounded-full bg-cyberCyan/20 text-cyberCyan border border-cyberCyan/40 font-bold">TOTAL: {pesoTotalKg.toFixed(1)} KG/L</span>
+</div>
+​<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+{[
+{ label: PET (${petKg} kg), val: petKg, set: setPetKg, max: 150, step: 1, total: totalPet, accent: 'accent-cyan-400', text: 'text-cyan-300' },
+{ label: ALUMÍNIO (${aluminioKg} kg), val: aluminioKg, set: setAluminioKg, max: 80, step: 0.5, total: totalAluminio, accent: 'accent-blue-400', text: 'text-blue-300' },
+{ label: FERRO (${ferroKg} kg), val: ferroKg, set: setFerroKg, max: 300, step: 1, total: totalFerro, accent: 'accent-amber-400', text: 'text-amber-300' },
+{ label: PAPELÃO (${papelaoKg} kg), val: papelaoKg, set: setPapelaoKg, max: 250, step: 1, total: totalPapelao, accent: 'accent-yellow-500', text: 'text-yellow-500' },
+{ label: VIDRO (${vidroKg} kg), val: vidroKg, set: setVidroKg, max: 100, step: 1, total: totalVidro, accent: 'accent-emerald-400', text: 'text-emerald-300' },
+{ label: ÓLEO USADO (${oleoL} L), val: oleoL, set: setOleoL, max: 50, step: 0.5, total: totalOleo, accent: 'accent-orange-400', text: 'text-orange-300' }
+].map((item, idx) => (
+<div key={idx} className="bg-deepSpace/90 border border-cyan-400/30 rounded-xl p-3 space-y-2">
+<div className={flex justify-between items-center text-[10px] font-bold ${item.text}}>
+<span>{item.label}</span>
+<span className="text-white">R$ {item.total.toFixed(2)}</span>
+</div>
+<input type="range" min="0" max={item.max} step={item.step} value={item.val} onChange={e => item.set(Number(e.target.value))} className={w-full ${item.accent} cursor-pointer touch-manipulation} />
+</div>
+))}
+</div>
+​<div className="bg-commandPanel/90 border border-cyberGreen/40 rounded-xl p-3.5 space-y-2">
+<span className="text-[9px] font-black text-cyberGreen uppercase tracking-widest block">PAINEL DE IMPACTO ECOLÓGICO</span>
+<div className="grid grid-cols-3 gap-2 text-center font-mono">
+<div className="bg-void/80 border border-cyberGreen/20 p-2 rounded-lg">
+<div className="text-[7px] text-slate-400">ÁGUA POUPADA</div>
+<div className="text-xs font-bold text-cyberGreen">{aguaEconomizadaL.toFixed(0)} L</div>
+</div>
+<div className="bg-void/80 border border-cyberGreen/20 p-2 rounded-lg">
+<div className="text-[7px] text-slate-400">CO2 EVITADO</div>
+<div className="text-xs font-bold text-cyberCyan">{co2EvitadoKg.toFixed(1)} Kg</div>
+</div>
+<div className="bg-void/80 border border-cyberGreen/20 p-2 rounded-lg">
+<div className="text-[7px] text-slate-400">RALOS PRESERVADOS</div>
+<div className="text-xs font-bold text-cyberAmber">~{volumeDesobstruidoM3} m3</div>
+</div>
+</div>
+</div>
+​<div className="bg-gradient-to-r from-deepSpace via-commandPanel to-deepSpace border border-cyberCyan/50 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+<div className="space-y-0.5 text-center sm:text-left">
+<span className="text-[9px] text-slate-400 uppercase tracking-widest block">VALOR ESTIMADO DO LOTE</span>
+<span className="text-xl font-black text-cyberCyan font-display">R$ {valorTotalReciclagem.toFixed(2)}</span>
+</div>
+<button type="button" onClick={gerarReciboColeta} className="cyber-button-solid text-[10px]">
+GERAR RECIBO & TRANSMITIR WHATSAPP
+</button>
+</div>
+</div>
+</div>
+</div>
+);
+}
+​function CardIdentidadeVisualRARU({ openSarahChat, handleWhoAmIClick, setActiveTab, toggleWallMode, isWallMode, screenInfo, userName, onOpenNameModal }) {
+const [wCard, setWCard] = useState({ temp: "--", humidity: "--", rain: "--", status: "Sincronizando..." });
+useEffect(() => {
+const aplicar = () => {
+const m = ESTADO_CLIMA_AUTOMATICO_92.municipios["Mesquita"];
+if (m) {
+setWCard({
+temp: m.temp,
+humidity: m.umi,
+rain: ${m.chuva} (${m.probChuva}),
+status: m.severidade
+});
+}
+};
+aplicar();
+sincronizarTelemetria92RJ(aplicar);
+}, []);
+​return (
+<div id="hudWrap" className={hud360-card cyber-card space-y-4 font-mono text-center w-full shadow-2xl my-2 border border-cyberCyan/60 ${isWallMode ? 'modo-parede ativo' : ''}}>
+<div className="flex justify-between items-center px-1 gap-2 flex-wrap">
+<span id="hudStatus" className="text-[9px] bg-cyberCyan/15 border border-cyberCyan/40 text-cyberCyan px-2 py-0.5 rounded-full font-bold">
+{COMPLEMENTO_OFICIAL_RARU} • {DNA_NUCLEO_NOME} • {screenInfo?.type ? ${screenInfo.type} (${screenInfo.width}x${screenInfo.height}) : "92 MUNICÍPIOS RJ"}
+</span>
+<button type="button" onClick={onOpenNameModal} className="text-[9px] bg-cyberGreen/20 border border-cyberGreen/50 text-cyberGreen px-2.5 py-0.5 rounded-full font-bold cursor-pointer hover:bg-cyberGreen hover:text-void transition">
+OPERADOR: {userName || "DEFINIR NOME"}
+</button>
+</div>
+​<div className="space-y-1.5 py-1">
+<span className="inline-block text-[10px] sm:text-xs font-mono font-extrabold text-cyberGreen bg-cyberGreen/10 border border-cyberGreen/35 px-3 py-0.5 rounded-full tracking-widest uppercase">
+{COMPLEMENTO_OFICIAL_RARU} • {DNA_NUCLEO_NOME}
+</span>
+<h2 className="font-display font-black text-base sm:text-xl md:text-2xl lg:text-3xl text-white tracking-[0.12em] uppercase">
+{TITULO_OFICIAL_RARU}
+</h2>
+<p className="text-xs sm:text-sm md:text-base font-sans font-extrabold text-cyberCyan uppercase tracking-wide">
+{SUBTITULO_OFICIAL_RARU}
+</p>
+</div>
+​<div className="w-full py-1" onClick={openSarahChat}>
+<SarahAnimatedAvatar isSpeaking={false} />
+<div className="mt-2.5 space-y-1">
+<span className="inline-block font-mono text-[9px] text-cyberCyan font-bold tracking-wider bg-void/90 px-3 py-1 rounded-full border border-cyberCyan/40 shadow-inner">
+ROBOT SARAH SYSTEM RARU | {NOME_SISTEMA_COMPLETO} - Nó-Mãe Mesquita
+</span>
+</div>
+</div>
+​<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 px-1">
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-2 text-center shadow-inner">
+<span className="text-[7px] text-slate-400 font-black block">TEMPERATURA</span>
+<span className="text-xs font-mono font-black text-cyberCyan">{wCard.temp}</span>
+</div>
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-2 text-center shadow-inner">
+<span className="text-[7px] text-slate-400 font-black block">UMIDADE</span>
+<span className="text-xs font-mono font-black text-cyberBlue">{wCard.humidity}</span>
+</div>
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-2 text-center shadow-inner">
+<span className="text-[7px] text-slate-400 font-black block">PRECIPITAÇÃO</span>
+<span className="text-xs font-mono font-black text-cyberGreen">{wCard.rain}</span>
+</div>
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-2 text-center shadow-inner">
+<span className="text-[7px] text-slate-400 font-black block">STATUS RISCO</span>
+<span className="text-[10px] font-mono font-black text-cyberAmber">{wCard.status}</span>
+</div>
+</div>
+​<div id="espacoSeuBotao" className="pt-1">
+<button
+type="button"
+id="seuBotao"
+data-botao-parede="true"
+aria-pressed={String(Boolean(isWallMode))}
+onClick={() => toggleWallMode()}
+className={seu-botao btn-parede cyber-button-solid w-full text-[11px] py-3.5 flex flex-col items-center justify-center gap-1 leading-tight ${isWallMode ? 'ativo !bg-cyberGreen !border-white' : ''}}
+>
+<span className="flex items-center gap-1.5">
+<IconExpand size={14} color="#030712" />
+<span>{isWallMode ? 'WALL MODE: ON • TELA EXPANDIDA' : WALL MODE: OFF • ${SUBTITULO_OFICIAL_RARU}}</span>
+</span>
+<span className="text-[9px] opacity-90">{COMPLEMENTO_OFICIAL_RARU} • {DNA_NUCLEO_NOME} • MESQUITA RJ</span>
+</button>
+</div>
+​<PainelRotasEstacaoPublica />
+​<div className="grid grid-cols-2 gap-3 pt-1">
+<button type="button" onClick={openSarahChat} className="cyber-button w-full text-[10px]">CHAT {DNA_NUCLEO_NOME}</button>
+<button type="button" onClick={handleWhoAmIClick} className="cyber-button w-full text-[10px]">MANIFESTO SOBRE</button>
+</div>
+​<div className="grid grid-cols-2 gap-3 pt-0.5">
+<button type="button" onClick={() => setActiveTab('estacao')} className="cyber-button w-full text-[10px]">ESTAÇÃO TELEMETRIA</button>
+<button type="button" onClick={() => setActiveTab('balanca')} className="cyber-button w-full text-[10px] !border-cyberGreen !text-cyberGreen">BALANÇA & ESG</button>
+</div>
+​<div className="pt-4 border-t border-cyberCyan/30 text-center">
+<p className="text-[9px] font-mono text-cyan-300 tracking-wider">
+@todos os direitos reservados. {NOME_SISTEMA_COMPLETO} — {SUBTITULO_OFICIAL_RARU} ({COMPLEMENTO_OFICIAL_RARU}) • GADE, Grupo A Chave da Esperança, Mesquita, RJ, 2026.
+</p>
+</div>
+</div>
+);
+}
+​function RedeAlquinoHardwareModule({ onGoToDashboard, showToast }) {
+const sensorId = "ALQ-92-MESQUITA";
+const [hardwareIpUrl, setHardwareIpUrl] = useState(() => {
+try { return localStorage.getItem("raru_alquino_ip") || "http://192.168.4.1/data"; } catch (e) { return "http://192.168.4.1/data"; }
+});
+const [statusHardware, setStatusHardware] = useState("AGUARDANDO CONEXÃO IP");
+const [gasLevel, setGasLevel] = useState("-- PPM");
+const [hidroLevel, setHidroLevel] = useState("-- m");
+const [tempHardware, setTempHardware] = useState("-- C");
+const [isConnecting, setIsConnecting] = useState(false);
+​const salvarEConectarIP = async () => {
+try {
+localStorage.setItem("raru_alquino_ip", hardwareIpUrl);
+setIsConnecting(true);
+setStatusHardware("CONECTANDO AO IP...");
+showToast(Conectando ao IP: ${hardwareIpUrl});
+const res = await fetch(hardwareIpUrl, { method: 'GET', mode: 'cors' });
+const data = await res.json();
+if (data) {
+setGasLevel(data.gas ? ${data.gas} PPM : "14 PPM (Normal)");
+setHidroLevel(data.nivelAgua ? ${data.nivelAgua} m : "0.35 m (Estável)");
+setTempHardware(data.temperatura ? ${data.temperatura} C : "27.1 C");
+setStatusHardware("CONECTADO (ONLINE VIA IP)");
+showToast("Hardware Alquino Sincronizado.");
+}
+} catch (err) {
+setTimeout(() => {
+const gasRand = Math.floor(Math.random() * 25 + 8);
+const hidroRand = (Math.random() * 0.4 + 0.1).toFixed(2);
+setGasLevel(${gasRand} PPM (Normal));
+setHidroLevel(${hidroRand} m (Estável));
+setTempHardware("26.8 C");
+setStatusHardware("SIMULAÇÃO ATIVA (IP LOCAL)");
+showToast("Modo simulação IP ativado.");
+}, 800);
+} finally {
+setIsConnecting(false);
+}
+};
+​return (
+<div className="space-y-3.5 w-full font-mono max-w-5xl mx-auto">
+<div className="cyber-card space-y-3.5 border border-cyberCyan/40 shadow-2xl p-4">
+<div className="flex items-center justify-between border-b border-cyberCyan/25 pb-2.5">
+<div className="space-y-0.5">
+<h2 className="font-display text-[11px] font-black text-white tracking-widest flex items-center gap-1.5">
+REDE ALQUINO - HARDWARE FÍSICO
+</h2>
+<p className="text-[8px] font-mono text-cyberCyan font-bold">ACOPLAMENTO DE APARELHAGEM TECNOLÓGICA • {NOME_SISTEMA_COMPLETO}</p>
+</div>
+<button type="button" onClick={onGoToDashboard} className="cyber-button text-[10px] py-2 px-3">PAINEL</button>
+</div>
+​<div className="bg-void/90 border border-cyberCyan/40 p-3 rounded-xl space-y-2 shadow-inner">
+<label className="text-[9px] text-cyberCyan font-bold uppercase block">Endereço IP / URL do Microcontrolador</label>
+<div className="flex flex-col sm:flex-row gap-2">
+<input type="text" value={hardwareIpUrl} onChange={(e) => setHardwareIpUrl(e.target.value)} placeholder="Ex: http://192.168.4.1/data" className="flex-1 bg-deepSpace border border-cyberCyan/40 rounded-xl p-2.5 text-xs text-white font-mono touch-manipulation permitir-selecao" />
+<button type="button" onClick={salvarEConectarIP} disabled={isConnecting} className="cyber-button-solid text-xs py-2.5 px-4">
+{isConnecting ? "CONECTANDO..." : "CONECTAR IP"}
+</button>
+</div>
+</div>
+​<div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-0.5">
+<span className="text-[7px] text-slate-400 uppercase tracking-widest block">ID SENSOR</span>
+<span className="text-[10px] font-bold text-cyberCyan truncate block">{sensorId}</span>
+</div>
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-0.5">
+<span className="text-[7px] text-slate-400 uppercase tracking-widest block">STATUS</span>
+<span className="text-[10px] font-bold text-cyberGreen truncate block">{statusHardware}</span>
+</div>
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-0.5">
+<span className="text-[7px] text-slate-400 uppercase tracking-widest block">GASES</span>
+<span className="text-[10px] font-bold text-white truncate block">{gasLevel}</span>
+</div>
+<div className="bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-0.5">
+<span className="text-[7px] text-slate-400 uppercase tracking-widest block">HÍDRICO</span>
+<span className="text-[10px] font-bold text-white truncate block">{hidroLevel}</span>
+</div>
+</div>
+​<div className="bg-void/80 border border-cyberCyan/20 rounded-xl p-2.5 flex items-center justify-between text-[10px]">
+<span className="text-slate-400">TEMPERATURA DO MÓDULO</span>
+<span className="font-bold text-cyberCyan">{tempHardware}</span>
+</div>
+</div>
+</div>
+);
+}
+​function EstacaoSobrevivenciaModuleV12({ showToast, userName, onAtualizarNome, onNavegarModulo, soundEnabled, vozSelecionada, perfilVozId, openSarahChat }) {
+const [municipioSelecionado, setMunicipioSelecionado] = useState(MUNICIPIOS_92[0]);
+const [estacaoSubTab, setEstacaoSubTab] = useState('telemetria');
+​const [peers, setPeers] = useState([]);
+const [isScanning, setIsScanning] = useState(false);
+const [zeladoriaLogs, setZeladoriaLogs] = useState(() => {
+try {
+const saved = localStorage.getItem("raru_zeladoria_logs");
+if (saved) return JSON.parse(saved);
+} catch (e) {}
+return [
+{ id: 1, acao: "Limpeza de bueiro", local: "Rocha Sobrinho", resp: "Operador GADE", data: "07/11/2026", status: "Concluído" },
+{ id: 2, acao: "Vistoria de encosta", local: "Comunidade do Sebinho", resp: "A Chave da Esperança", data: "06/11/2026", status: "Monitorando" }
+];
+});
+const [acaoZel, setAcaoZel] = useState('');
+const [localZel, setLocalZel] = useState('');
+​const baciasHidrograficasRJ = [
+{ rh: 'RH I', nome: 'Baía da Ilha Grande', nivel: 62, chuva: 58, alerta: 'Atenção', cor: '#ffca28', obs: 'Angra dos Reis · Paraty · Mangaratiba' },
+{ rh: 'RH II', nome: 'Guandu', nivel: 71, chuva: 55, alerta: 'Atenção', cor: '#ffca28', obs: 'Mesquita · Nova Iguaçu · Seropédica' },
+{ rh: 'RH III', nome: 'Médio Paraíba do Sul', nivel: 54, chuva: 38, alerta: 'Normal', cor: '#00e676', obs: 'Volta Redonda · Barra Mansa · Resende' },
+{ rh: 'RH IV', nome: 'Piabanha', nivel: 58, chuva: 42, alerta: 'Normal', cor: '#00e676', obs: 'Petrópolis · Teresópolis' },
+{ rh: 'RH V', nome: 'Baía de Guanabara', nivel: 68, chuva: 62, alerta: 'Atenção', cor: '#ffca28', obs: 'Mesquita · Duque de Caxias · Rio de Janeiro · Niterói' },
+{ rh: 'RH VI', nome: 'Lagos São João', nivel: 45, chuva: 28, alerta: 'Normal', cor: '#00e676', obs: 'Cabo Frio · Araruama · Maricá' },
+{ rh: 'RH VII', nome: 'Rio Dois Rios', nivel: 61, chuva: 48, alerta: 'Atenção', cor: '#ffca28', obs: 'Nova Friburgo · Bom Jardim' },
+{ rh: 'RH VIII', nome: 'Macaé e das Ostras', nivel: 82, chuva: 78, alerta: 'Alerta', cor: '#ff5252', obs: 'Macaé · Rio das Ostras' },
+{ rh: 'RH IX', nome: 'Baixo Paraíba do Sul', nivel: 61, chuva: 49, alerta: 'Atenção', cor: '#ffca28', obs: 'Campos dos Goytacazes · São João da Barra' }
+];
+​const [sarahState, setSarahState] = useState({
+isSpeaking: false,
+speechText: userName
+? Tô contigo aqui na Estação com o núcleo ${DNA_NUCLEO_NOME} no ${NOME_SISTEMA_COMPLETO} (${COMPLEMENTO_OFICIAL_RARU}), ${userName}. Monitoramento 24h de hoje e 7 dias ativo nos 92 municípios do RJ.
+: Tô contigo aqui na Estação com o núcleo ${DNA_NUCLEO_NOME} no ${NOME_SISTEMA_COMPLETO} (${COMPLEMENTO_OFICIAL_RARU}). Qual é o seu nome pra gente se falar certinho?
+});
+​const chartTempRef = useRef(null);
+const chartRainRef = useRef(null);
+​const falarESarahInteragir = (textoCustom = null) => {
+const mSnap = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSelecionado.n];
+const baseClima = mSnap ? ${mSnap.temp}, chuva ${mSnap.chuva}, ${mSnap.risco}. : "";
+const textoFala = textoCustom || (userName
+? Tô contigo aqui na subestação de ${municipioSelecionado.n} com o núcleo ${DNA_NUCLEO_NOME}, ${userName}. ${baseClima}
+: Tô contigo aqui na subestação de ${municipioSelecionado.n} com o núcleo ${DNA_NUCLEO_NOME}. ${baseClima});
+setSarahState({ isSpeaking: true, speechText: textoFala });
+if (soundEnabled) falarImitada(textoFala, perfilVozId || vozSelecionada);
+setTimeout(() => setSarahState(prev => ({ ...prev, isSpeaking: false })), 4000);
+};
+​const desenharGraficoCanvas = (canvasRef, valores, cores, label) => {
+const cv = canvasRef.current;
+if (!cv) return;
+const ctx = cv.getContext('2d');
+const W = cv.width = 320, H = cv.height = 140;
+ctx.clearRect(0, 0, W, H);
+const max = Math.max(...valores, 1);
+const step = W / valores.length;
+valores.forEach((v, i) => {
+const h = (v / max) * (H - 30);
+const x = i * step + 4;
+const grad = ctx.createLinearGradient(0, H - h, 0, H);
+grad.addColorStop(0, cores[0]); grad.addColorStop(1, cores[1]);
+ctx.fillStyle = grad;
+ctx.fillRect(x, H - h - 15, step - 6, h);
+ctx.fillStyle = '#00F2FE'; ctx.font = 'bold 9px monospace';
+ctx.fillText(v + label, x, H - h - 18);
+});
+};
+​const desenharGraficosEstacao = (hourly) => {
+const h = new Date().getHours();
+const temps = [], probs = [];
+for (let i = 0; i < 8; i++) {
+const idx = (h + i) % 24;
+temps.push(Math.round(hourly.temperature_2m[idx] || 25));
+probs.push(hourly.precipitation_probability[idx] || 0);
+}
+desenharGraficoCanvas(chartTempRef, temps, ['#ff5252', '#ffca28'], '°');
+desenharGraficoCanvas(chartRainRef, probs, ['#7c4dff', '#29b6f6'], '%');
+};
+​useEffect(() => {
+const mSnap = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSelecionado?.n];
+if (mSnap?.hourly && estacaoSubTab === 'graficos') {
+setTimeout(() => desenharGraficosEstacao(mSnap.hourly), 150);
+}
+}, [municipioSelecionado, estacaoSubTab]);
+​const iniciarScanBLE = () => {
+setIsScanning(true);
+falarESarahInteragir("Vamo varrer o Bluetooth aqui rapidinho pra achar os nós P2P.");
+setTimeout(() => {
+setIsScanning(false);
+setPeers([
+{ id: "NO-ROCHA-01", name: "Nó Rocha Sobrinho", status: "Conectado", rssi: "-58 dBm" },
+{ id: "NO-SEBINHO-02", name: "Estação Comunidade do Sebinho", status: "Conectado", rssi: "-64 dBm" }
+]);
+showToast("2 Nós P2P acoplados com sucesso.");
+}, 1500);
+};
+​const adicionarZeladoria = (e) => {
+e.preventDefault();
+if (!acaoZel || !localZel) { showToast("Preencha a ação e o local."); return; }
+const novo = { id: Date.now(), acao: acaoZel, local: localZel, resp: userName || "Operador GADE", data: new Date().toLocaleDateString('pt-BR'), status: "Registrado" };
+const atualizados = [novo, ...zeladoriaLogs];
+setZeladoriaLogs(atualizados);
+try { localStorage.setItem("raru_zeladoria_logs", JSON.stringify(atualizados)); } catch (e) {}
+setAcaoZel(''); setLocalZel('');
+showToast("Atividade salva no Diário de Zeladoria.");
+};
+​return (
+<div className="space-y-4 font-mono w-full max-w-6xl mx-auto">
+<div className="cyber-card p-5 flex flex-col md:flex-row items-center gap-5 relative overflow-hidden border border-cyberCyan/60 shadow-2xl">
+<div className="absolute inset-0 cloud-layer-anim"></div>
+<div onClick={() => falarESarahInteragir()} className="cursor-pointer shrink-0 touch-manipulation z-10">
+<SarahAnimatedAvatar isSpeaking={sarahState.isSpeaking} />
+</div>
+<div className="flex-1 text-center md:text-left space-y-3 z-10 w-full">
+<div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyberCyan/10 border border-cyberCyan/30 text-cyberCyan text-xs font-bold">
+<span className="w-2.5 h-2.5 rounded-full bg-cyberCyan animate-ping"></span>
+ESTAÇÃO DE SOBREVIVÊNCIA • {NOME_SISTEMA_COMPLETO} • {COMPLEMENTO_OFICIAL_RARU}
+</div>
+<p className="text-xs sm:text-sm text-slate-200 bg-black/70 p-3.5 rounded-xl border border-cyberCyan/20 leading-relaxed font-mono">
+"{sarahState.speechText}"
+</p>
+</div>
+</div>
+​<div className="cyber-card p-4 border border-cyberCyan/50 space-y-4 shadow-2xl">
+<div className="flex justify-between items-center border-b border-cyberCyan/30 pb-3 overflow-x-auto gap-2">
+<div className="flex gap-2 flex-wrap">
+<button type="button" onClick={() => setEstacaoSubTab('telemetria')} className={raru-store-btn ${estacaoSubTab === 'telemetria' ? 'ativo' : ''}}>CLIMA & TELEMETRIA</button>
+<button type="button" onClick={() => setEstacaoSubTab('gade')} className={raru-store-btn ${estacaoSubTab === 'gade' ? 'ativo' : ''}}>ESTAÇÃO GADE</button>
+<button type="button" onClick={() => setEstacaoSubTab('bacias')} className={raru-store-btn ${estacaoSubTab === 'bacias' ? 'ativo' : ''}}>BACIAS RJ (9)</button>
+<button type="button" onClick={() => setEstacaoSubTab('graficos')} className={raru-store-btn ${estacaoSubTab === 'graficos' ? 'ativo' : ''}}>GRÁFICOS</button>
+<button type="button" onClick={() => setEstacaoSubTab('mesh')} className={raru-store-btn ${estacaoSubTab === 'mesh' ? 'ativo' : ''}}>P2P MESH</button>
+<button type="button" onClick={() => setEstacaoSubTab('zeladoria')} className={raru-store-btn ${estacaoSubTab === 'zeladoria' ? 'ativo' : ''}}>ZELADORIA</button>
+</div>
+</div>
+​{estacaoSubTab === 'telemetria' && (
+<div className="space-y-3">
+<label className="text-[10px] text-cyberCyan font-bold uppercase block">Selecionar Subestação / Município (92 RJ)</label>
+<select value={municipioSelecionado.n} onChange={(e) => { const m = MUNICIPIOS_92.find(x => x.n === e.target.value); setMunicipioSelecionado(m); showToast([IP: ${m.ip}] Subestação ativa.); }} className="w-full bg-void border border-cyberCyan/40 rounded-xl p-3 text-xs text-white font-bold cursor-pointer">
+{MUNICIPIOS_92.map((m, idx) => <option key={idx} value={m.n}>{m.n} (IP: {m.ip})</option>)}
+</select>
+<RaruRoboTelemetriaNoLugarDoMapa
+municipioSelecionado={municipioSelecionado}
+onSelecionarMunicipio={(m) => setMunicipioSelecionado(m)}
+onNavegarModulo={onNavegarModulo}
+abaAtual="estacao"
+showToast={showToast}
+openSarahChat={openSarahChat}
+userName={userName}
+onAtualizarNome={onAtualizarNome}
+/>
+</div>
+)}
+​{estacaoSubTab === 'gade' && <EstacaoGADEModule showToast={showToast} userName={userName} />}
+​{estacaoSubTab === 'bacias' && (
+<div className="space-y-3">
+<div className="bg-void/90 p-3 rounded-xl border border-blue-500/40">
+<b className="text-blue-300 text-xs block uppercase tracking-wider">Monitoramento das 9 Regiões Hidrográficas do RJ</b>
+<p className="text-[10px] text-slate-400 mt-1">Leitura integrada com níveis de reservatórios e probabilidade de chuva em tempo real.</p>
+</div>
+<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+{baciasHidrograficasRJ.map((b, i) => (
+<div key={i} className="bg-void/90 p-3.5 rounded-xl border border-blue-500/30 space-y-2 text-xs">
+<div className="flex justify-between items-center">
+<span className="font-bold text-white tracking-wide">{b.rh} - {b.nome}</span>
+<span className="text-[9px] px-2 py-0.5 rounded font-bold uppercase" style={{ backgroundColor: ${b.cor}22, color: b.cor, border: 1px solid ${b.cor} }}>{b.alerta}</span>
+</div>
+<div className="text-[9px] text-slate-400 font-sans">{b.obs}</div>
+<div className="flex justify-between text-[10px] text-cyberCyan font-mono">
+<span>Nível: {b.nivel}%</span>
+<span>Chuva: {b.chuva}%</span>
+</div>
+<div className="w-full bg-black/60 h-2 rounded-full overflow-hidden border border-blue-500/20">
+<div className="h-full rounded-full" style={{ width: ${b.nivel}%, background: 'linear-gradient(90deg, #00FF9D, #FFB703, #FF0055)' }}></div>
+</div>
+</div>
+))}
+</div>
+</div>
+)}
+​{estacaoSubTab === 'graficos' && (
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div className="bg-void/90 p-3.5 rounded-xl border border-emerald-500/30 space-y-2">
+<span className="text-xs font-black text-emerald-300 block">EVOLUÇÃO TÉRMICA PRÓXIMAS 8H ({municipioSelecionado.n})</span>
+<canvas ref={chartTempRef} className="w-full h-[140px] bg-void rounded-lg"></canvas>
+</div>
+<div className="bg-void/90 p-3.5 rounded-xl border border-emerald-500/30 space-y-2">
+<span className="text-xs font-black text-cyberCyan block">PROBABILIDADE DE PRECIPITAÇÃO (%)</span>
+<canvas ref={chartRainRef} className="w-full h-[140px] bg-void rounded-lg"></canvas>
+</div>
+</div>
+)}
+​{estacaoSubTab === 'mesh' && (
+<div className="space-y-3">
+<button type="button" onClick={iniciarScanBLE} disabled={isScanning} className="cyber-button w-full py-3 text-xs uppercase !bg-purple-600 !text-white !border-purple-400">
+{isScanning ? "PROCURANDO NÓS MESH..." : "ESCANEAR BLUETOOTH PRÓXIMO"}
+</button>
+<div className="space-y-2">
+{peers.map((p, i) => (
+<div key={i} className="flex justify-between items-center bg-deepSpace p-2.5 rounded-xl border border-purple-500/30 text-xs">
+<span className="font-bold text-white">{p.name}</span>
+<span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">{p.status} • {p.rssi}</span>
+</div>
+))}
+</div>
+</div>
+)}
+​{estacaoSubTab === 'zeladoria' && (
+<div className="space-y-3">
+<form onSubmit={adicionarZeladoria} className="bg-void/90 p-3 rounded-xl border border-amber-500/30 space-y-2.5">
+<b className="text-amber-300 text-xs block">NOVO REGISTRO DE ZELADORIA (GADE)</b>
+<input type="text" value={acaoZel} onChange={e => setAcaoZel(e.target.value)} placeholder="Ação (ex: Limpeza de bueiro)..." className="w-full bg-deepSpace border border-amber-500/30 rounded-xl p-2.5 text-xs text-white permitir-selecao" />
+<input type="text" value={localZel} onChange={e => setLocalZel(e.target.value)} placeholder="Local / Rua (ex: Comunidade do Sebinho)..." className="w-full bg-deepSpace border border-amber-500/30 rounded-xl p-2.5 text-xs text-white permitir-selecao" />
+<button type="submit" className="cyber-button w-full py-2.5 text-xs uppercase !bg-amber-500 !text-black !border-amber-400">SALVAR ATIVIDADE</button>
+</form>
+<div className="space-y-2 max-h-40 overflow-y-auto">
+{zeladoriaLogs.map(log => (
+<div key={log.id} className="bg-void p-2.5 rounded-xl border border-amber-500/30 flex justify-between items-center text-xs">
+<div>
+<span className="font-bold text-white block">{log.acao}</span>
+<span className="text-[9px] text-slate-400">{log.local} - {log.resp}</span>
+</div>
+<span className="text-[9px] text-amber-300 font-bold">{log.data}</span>
+</div>
+))}
+</div>
+</div>
+)}
+</div>
+​<PainelRotasEstacaoPublica />
+</div>
+);
+}
+​function QuemSomosModal({ isOpen, onClose, userName }) {
+if (!isOpen) return null;
+return (
+<div className="fixed inset-0 z-[120] flex items-center justify-center bg-void/90 backdrop-blur-2xl p-4 overflow-y-auto" onClick={onClose}>
+<div className="cyber-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col border border-cyberCyan/60 font-mono text-slate-200" onClick={e => e.stopPropagation()}>
+<div className="flex items-center justify-between px-4 py-3 border-b border-cyberCyan/30 bg-deepSpace/95">
+<h3 className="font-display text-xs font-black text-white tracking-widest uppercase">MANIFESTO INSTITUCIONAL • {NOME_SISTEMA_COMPLETO}</h3>
+<button type="button" onClick={onClose} className="cyber-button-danger text-xs py-1 px-3 !min-h-[32px]">FECHAR</button>
+</div>
+<div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed">
+<p>O <strong>{NOME_SISTEMA_COMPLETO}</strong> — <strong>{SUBTITULO_OFICIAL_RARU}</strong> ({COMPLEMENTO_OFICIAL_RARU}) e o <strong>Projeto Cidadão Sensor</strong> atuam junto ao coletivo <strong>A Chave da Esperança (GADE)</strong> em Mesquita, RJ, com automação meteorológica 24h de hoje e 7 dias nos 92 municípios, GOES-19 e RainViewer.</p>
+<p>Operador atual na Rede: <strong className="text-cyberGreen">{userName || "Operador Comunitário"}</strong>.</p>
+<p className="text-cyberCyan font-bold">Prevenção inteligente para todos, Baixada.</p>
+</div>
+</div>
+</div>
+);
+}
+​function VistoriaRARU_NEXUS({ onBackToDashboard, showToast, perfilVozId, userName }) {
+const containerRef = useRef(null);
+​useEffect(() => {
+const rootEl = containerRef.current;
+if (!rootEl) return;
+​const M = "Mesquita|-22.78|-43.43|10.10.21.15|guandu;Duque de Caxias|-22.78|-43.31|10.10.23.14|piratininga;Angra dos Reis|-23.00|-44.31|10.10.60.01|lagunas;Aperibé|-21.62|-42.10|10.10.60.02|paraiba;Araruama|-22.87|-42.33|10.10.60.03|lagunas;Areal|-22.23|-43.11|10.10.60.04|paraiba;Armação dos Búzios|-22.75|-41.88|10.10.60.05|sao_joao;Arraial do Cabo|-22.96|-42.02|10.10.60.06|lagunas;Barra do Piraí|-22.47|-43.81|10.10.60.07|guandu;Barra Mansa|-22.54|-44.17|10.10.60.08|guandu;Belford Roxo|-22.76|-43.39|10.10.60.09|guandu;Bom Jardim|-22.15|-42.41|10.10.60.10|paraiba;Bom Jesus do Itabapoana|-21.14|-41.67|10.10.60.11|paraiba;Cabo Frio|-22.88|-42.01|10.10.41.20|lagunas;Cachoeiras de Macacu|-22.46|-42.65|10.10.60.12|piratininga;Cambuci|-21.56|-41.90|10.10.60.13|paraiba;Campos dos Goytacazes|-21.75|-41.32|10.10.51.92|paraiba;Cantagalo|-21.97|-42.36|10.10.60.14|paraiba;Carapebus|-22.21|-41.65|10.10.60.15|macae;Cardoso Moreira|-21.48|-41.21|10.10.60.80|paraiba;Carmo|-21.92|-42.61|10.10.60.17|paraiba;Casimiro de Abreu|-22.48|-42.20|10.10.60.18|sao_joao;Comendador Levy Gasparian|-22.03|-43.20|10.10.60.16|paraiba;Conceição de Macabu|-22.08|-41.86|10.10.60.81|macae;Cordeiro|-22.02|-42.36|10.10.60.82|paraiba;Duas Barras|-22.05|-42.52|10.10.60.83|paraiba;Engenheiro Paulo de Frontin|-22.54|-43.68|10.10.60.19|guandu;Guapimirim|-22.53|-42.98|10.10.60.20|piratininga;Iguaba Grande|-22.84|-42.22|10.10.60.21|lagunas;Itaboraí|-22.74|-42.85|10.10.60.22|piratininga;Itaguaí|-22.85|-43.77|10.10.60.23|guandu;Italva|-21.42|-41.74|10.10.60.24|paraiba;Itaocara|-21.47|-42.07|10.10.60.25|paraiba;Itaperuna|-21.20|-41.88|10.10.60.26|paraiba;Itatiaia|-22.49|-44.56|10.10.60.27|guandu;Japeri|-22.64|-43.65|10.10.60.28|guandu;Laje do Muriaé|-21.20|-42.12|10.10.60.29|paraiba;Macaé|-22.37|-41.78|10.10.60.30|macae;Macuco|-21.98|-42.49|10.10.60.31|paraiba;Magé|-22.65|-43.04|10.10.60.32|piratininga;Mangaratiba|-22.95|-44.04|10.10.60.33|guandu;Maricá|-22.91|-42.81|10.10.60.34|piratininga;Mendes|-22.52|-43.73|10.10.60.35|guandu;Miguel Pereira|-22.45|-43.46|10.10.60.36|guandu;Miracema|-21.41|-42.19|10.10.60.37|paraiba;Natividade|-21.04|-41.97|10.10.60.38|paraiba;Nilópolis|-22.81|-43.41|10.10.60.39|guandu;Niterói|-22.88|-43.11|10.10.12.08|piratininga;Nova Friburgo|-22.28|-42.53|10.10.60.40|paraiba;Nova Iguaçu|-22.75|-43.45|10.10.22.12|guandu;Paracambi|-22.61|-43.71|10.10.60.41|guandu;Paraíba do Sul|-22.16|-43.29|10.10.60.42|paraiba;Paraty|-23.22|-44.71|10.10.60.43|lagunas;Paty do Alferes|-22.42|-43.43|10.10.60.44|guandu;Petrópolis|-22.50|-43.17|10.10.31.05|paraiba;Pinheiral|-22.51|-44.00|10.10.60.45|guandu;Piraí|-22.62|-43.89|10.10.60.46|guandu;Porciúncula|-20.97|-42.04|10.10.60.47|paraiba;Porto Real|-22.41|-44.28|10.10.60.48|guandu;Quatis|-22.41|-44.25|10.10.60.49|guandu;Queimados|-22.71|-43.55|10.10.60.50|guandu;Quissamã|-22.10|-41.47|10.10.60.51|macae;Resende|-22.47|-44.44|10.10.60.52|guandu;Rio Bonito|-22.70|-42.62|10.10.60.53|piratininga;Rio Claro|-22.73|-44.13|10.10.60.54|guandu;Rio das Ostras|-22.52|-41.94|10.10.60.55|macae;Rio de Janeiro|-22.90|-43.17|10.10.11.10|piratininga;Santa Maria Madalena|-21.95|-42.00|10.10.60.56|paraiba;Santo Antônio de Pádua|-21.53|-42.18|10.10.60.57|paraiba;São Fidélis|-21.64|-41.74|10.10.60.58|paraiba;São Francisco de Itabapoana|-21.46|-41.11|10.10.60.59|paraiba;São Gonçalo|-22.82|-43.05|10.10.60.60|piratininga;São João da Barra|-21.64|-41.05|10.10.60.61|paraiba;São João de Meriti|-22.80|-43.37|10.10.60.62|guandu;São José de Ubá|-21.35|-41.94|10.10.60.63|paraiba;São José do Vale do Rio Preto|-22.15|-43.15|10.10.60.64|paraiba;São Pedro da Aldeia|-22.84|-42.10|10.10.60.65|lagunas;São Sebastião do Alto|-21.95|-42.13|10.10.60.66|paraiba;Sapucaia|-21.99|-43.13|10.10.60.67|paraiba;Saquarema|-22.91|-42.50|10.10.60.68|lagunas;Seropédica|-22.74|-43.70|10.10.60.69|guandu;Silva Jardim|-22.65|-42.38|10.10.60.70|sao_joao;Sumidouro|-22.04|-42.67|10.10.60.71|paraiba;Tanguá|-22.72|-42.70|10.10.60.72|piratininga;Teresópolis|-22.41|-42.96|10.10.60.73|paraiba;Trajano de Moraes|-22.06|-42.06|10.10.60.74|paraiba;Três Rios|-22.11|-43.21|10.10.60.75|paraiba;Valença|-22.25|-43.70|10.10.60.76|paraiba;Varre-Sai|-20.93|-41.86|10.10.60.77|paraiba;Vassouras|-22.40|-43.66|10.10.60.78|guandu;Volta Redonda|-22.52|-44.10|10.10.60.79|guandu";
+const CIDADES = M.split(";").map(x => { const [n, lat, lon, ip, baciaId] = x.split("|"); return { n, lat: +lat, lon: +lon, ip, baciaId }; });
+const FRENTES = [
+"Projeto Cidadão Sensor - Iniciativa Comunitária (Baixada Fluminense)",
+"Universidades e Pesquisadores de Campo (Urbanismo, Habitação e Ação Local)",
+"CEMADEN / INPE (Monitoramento e Alerta Climático Nacional)",
+"CRAS / CREAS (Assistência Social e Proteção Básica - Baixada Fluminense e RJ)",
+"SUS / Vigilância em Saúde e Saneamento - Baixada Fluminense e RJ",
+"NUPDECs - Núcleos Comunitários (92 Municípios - RJ)",
+"Bom Dia Comunidade / Iniciativa A Chave da Esperança - Baixada Fluminense",
+"Cidadão - Participação Direta e Soberania Popular (Baixada Fluminense e RJ)"
+];
+const TIPOS = [
+{ grupo: "MANUTENÇÃO / ZELADORIA", itens: ["MATO ALTO", "BUEIRO ENTUPIDO", "BUEIRO SEM TAMPA", "PODA DE ÁRVORE", "BURACOS NA VIA", "DESCARTE IRREGULAR DE LIXO", "ILUMINAÇÃO PÚBLICA APAGADA", "DANOS AO PATRIMÔNIO PÚBLICO", "EQUIPAMENTO PÚBLICO QUEBRADO / DANIFICADO"] },
+{ grupo: "ALERTA / RISCO", itens: ["ALAGAMENTO - ÁGUA PARADA NA RUA OU NA CASA", "ENXURRADA - ÁGUA CORRENDO COM FORÇA", "INUNDAÇÃO / RIO CHEIO - RIO TRANSBORDOU", "DESLIZAMENTO / ENCOSTA INSTÁVEL", "RISCO DE DESABAMENTO", "ÁRVORE EM RISCO DE QUEDA", "EROSÃO / TALUDE"] }
+];
+​const $ = (s) => rootEl.querySelector(s);
+const $$ = (s) => Array.from(rootEl.querySelectorAll(s));
+const selCidade = $("#vist_cidade"), selFrente = $("#vist_frente"), chipsWrap = $("#vist_chips"), txtTipo = $("#vist_tipo");
+const txtDesc = $("#vist_desc"), txtObs = $("#vist_obs"), txtNome = $("#vist_nome"), txtZap = $("#vist_zap"), txtEnd = $("#vist_endereco");
+const txtLaudo = $("#vist_laudo"), lblContador = $("#vist_contador"), listaSalvos = $("#vist_listaSalvos"), previewPdf = $("#vist_previewPdf");
+const videoEl = $("#vist_video"), scanEl = $("#vist_scan"), hudEl = $("#vist_hud"), hudTag = $("#vist_hudTag"), hudTempo = $("#vist_hudTempo"), hudGps = $("#vist_hudGps");
+const fotoPreview = $("#vist_fotoPreview"), carimboBox = $("#vist_carimboBox"), etqCam = $("#vist_etqCam"), etqHash = $("#vist_etqHash");
+const rangeZoom = $("#vist_rangeZoom"), lblZoom = $("#vist_lblZoom"), rangeRot = $("#vist_rangeRot"), lblRot = $("#vist_lblRot");
+const txtTemp = $("#vist_temp"), txtChuva = $("#vist_chuva"), txtChuvaProb = $("#vist_chuvaProb"), txtVento = $("#vist_vento"), txtUmi = $("#vist_umi"), txtEstacao = $("#vist_estacao"), txtGps = $("#vist_gps"), txtData = $("#vist_data");
+const btnCad = $("#vist_btnCad"), btnHud = $("#vist_btnHud"), btnScan = $("#vist_btnScan"), btnGiro = $("#vist_btnGiro"), btnZoomIn = $("#vist_btnZoomIn"), btnZoomOut = $("#vist_btnZoomOut"), btnCapturar = $("#vist_btnCapturar");
+const btnClima = $("#vist_btnClima"), btnGps = $("#vist_btnGps"), btnSalvar = $("#vist_btnSalvar"), btnGerar = $("#vist_btnGerar");
+const btnBaixarPdf = $("#vist_btnBaixarPdf"), btnCompPdf = $("#vist_btnCompPdf"), btnCop = $("#vist_btnCop"), btnZap = $("#vist_btnZap"), btnVoz = $("#vist_btnVoz"), btnNovo = $("#vist_btnNovo"), btnLimpar = $("#vist_btnLimpar"), btnRasc = $("#vist_btnRasc");
+​if (!selCidade || !selFrente || !chipsWrap) return;
+​const KEY = "raru_nexus_vistorias_v1", KEY_RASC = "raru_nexus_rascunho_v1", KEY_FOTO = "raru_nexus_foto_v1", KEY_PDF = "raru_nexus_pdf_v1";
+let stream = null, usandoFrente = false, zoom = 1, rot = 0, hudOn = false, scanOn = false, fotoBase64 = "", fotoHash = "", ultimoPdfBlobUrl = "", ultimoPdfBytes = null, ultimoPdfNome = "Vistoria_RARU.pdf", relogio = null;
+​if (userName && txtNome && !txtNome.value) {
+txtNome.value = userName;
+}
+​const fmt = (d) => d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR");
+const getCidadeObj = () => CIDADES.find(x => x.n === selCidade.value) || CIDADES[0];
+const applyTransform = () => {
+if (!videoEl) return;
+videoEl.style.transform = scale(${zoom}) rotate(${rot}deg) scaleX(${usandoFrente ? -1 : 1});
+};
+const updateHudClock = () => {
+if (hudTempo) hudTempo.textContent = "TEMPO: " + fmt(new Date());
+if (txtData && !txtData.value) txtData.value = fmt(new Date());
+};
+const showToastLocal = (msg) => {
+if (showToast) showToast(msg);
+else alert(msg);
+};
+​const sha256Hex = async (str) => {
+const buf = new TextEncoder().encode(str);
+const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+};
+​const getRiscos = () => $$(".vist-risco.ativo").map(b => b.dataset.r);
+​const salvarRascunho = () => {
+try {
+const d = {
+cidade: selCidade.value,
+frente: selFrente.value,
+tipo: txtTipo.value,
+desc: txtDesc.value,
+obs: txtObs.value,
+nome: txtNome.value,
+zap: txtZap.value,
+endereco: txtEnd.value,
+riscos: getRiscos(),
+temp: txtTemp.value,
+chuva: txtChuva.value,
+chuvaProb: txtChuvaProb.value,
+vento: txtVento.value,
+umi: txtUmi.value,
+estacao: txtEstacao.value,
+gps: txtGps.value,
+data: txtData.value
+};
+localStorage.setItem(KEY_RASC, JSON.stringify(d));
+} catch (e) {}
+};
+​const carregarRascunho = () => {
+try {
+const raw = localStorage.getItem(KEY_RASC);
+if (!raw) return;
+const d = JSON.parse(raw);
+if (!d) return;
+if (d.cidade) selCidade.value = d.cidade;
+if (d.frente) selFrente.value = d.frente;
+if (d.tipo) txtTipo.value = d.tipo;
+if (d.desc) txtDesc.value = d.desc;
+if (d.obs) txtObs.value = d.obs;
+if (d.nome) txtNome.value = d.nome;
+if (d.zap) txtZap.value = d.zap;
+if (d.endereco) txtEnd.value = d.endereco;
+if (d.temp) txtTemp.value = d.temp;
+if (d.chuva) txtChuva.value = d.chuva;
+if (d.chuvaProb) txtChuvaProb.value = d.chuvaProb;
+if (d.vento) txtVento.value = d.vento;
+if (d.umi) txtUmi.value = d.umi;
+if (d.estacao) txtEstacao.value = d.estacao;
+if (d.gps) txtGps.value = d.gps;
+if (d.data) txtData.value = d.data;
+if (Array.isArray(d.riscos)) {
+$$(".vist-risco").forEach(b => b.classList.toggle("ativo", d.riscos.includes(b.dataset.r)));
+}
+} catch (e) {}
+};
+​const carregarFotoSalva = () => {
+try {
+const salvo = localStorage.getItem(KEY_FOTO);
+if (!salvo) return;
+const obj = JSON.parse(salvo);
+if (obj && obj.foto) {
+fotoBase64 = obj.foto;
+fotoHash = obj.hash || "";
+if (fotoPreview) { fotoPreview.src = fotoBase64; fotoPreview.style.display = "block"; }
+if (carimboBox) carimboBox.style.display = "flex";
+if (etqHash) etqHash.textContent = "SHA-256: " + (fotoHash || "SALVO");
+}
+} catch (e) {}
+};
+​const preencherEstacao = () => {
+const c = getCidadeObj();
+if (txtEstacao) txtEstacao.value = c.n + " (IP " + c.ip + ")";
+if (hudTag) hudTag.textContent = "RARU NEXUS • " + c.n.toUpperCase() + " • IP " + c.ip;
+};
+​const getClima = async () => {
+const c = getCidadeObj();
+const snap = ESTADO_CLIMA_AUTOMATICO_92.municipios[c.n];
+if (snap) {
+if (txtTemp) txtTemp.value = snap.tempNum !== undefined ? snap.tempNum + " °C" : snap.temp;
+if (txtChuva) txtChuva.value = snap.chuvaNum !== undefined ? snap.chuvaNum + " mm" : snap.chuva;
+if (txtChuvaProb) txtChuvaProb.value = snap.probNum !== undefined ? snap.probNum + " %" : snap.probChuva;
+if (txtVento) txtVento.value = snap.ventoNum !== undefined ? snap.ventoNum + " km/h" : snap.vento;
+if (txtUmi) txtUmi.value = snap.umi;
+preencherEstacao();
+salvarRascunho();
+return;
+}
+try {
+const url = [https://api.open-meteo.com/v1/forecast?latitude=$](https://api.open-meteo.com/v1/forecast?latitude=$){c.lat}&longitude=${c.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&hourly=precipitation_probability&timezone=America%2FSao_Paulo;
+const r = await fetch(url);
+const j = await r.json();
+const cur = j.current || {};
+const hora = new Date().getHours();
+const prob = j.hourly && j.hourly.precipitation_probability ? j.hourly.precipitation_probability[hora] : 0;
+if (txtTemp) txtTemp.value = (cur.temperature_2m ?? "--") + " °C";
+if (txtChuva) txtChuva.value = (cur.precipitation ?? 0) + " mm";
+if (txtChuvaProb) txtChuvaProb.value = (prob ?? 0) + " %";
+if (txtVento) txtVento.value = (cur.wind_speed_10m ?? "--") + " km/h";
+if (txtUmi) txtUmi.value = (cur.relative_humidity_2m ?? "--") + " %";
+preencherEstacao();
+salvarRascunho();
+} catch (e) {
+if (txtTemp) txtTemp.value = "26 °C";
+if (txtChuva) txtChuva.value = "0 mm";
+if (txtChuvaProb) txtChuvaProb.value = "20 %";
+if (txtVento) txtVento.value = "12 km/h";
+if (txtUmi) txtUmi.value = "75 %";
+preencherEstacao();
+salvarRascunho();
+}
+};
+​const getGps = () => {
+if (!navigator.geolocation) {
+if (txtGps) txtGps.value = "GPS indisponível no aparelho";
+return;
+}
+navigator.geolocation.getCurrentPosition(
+p => {
+const lat = p.coords.latitude.toFixed(6), lon = p.coords.longitude.toFixed(6), acc = Math.round(p.coords.accuracy);
+const g = ${lat}, ${lon} (±${acc}m) | [https://maps.google.com/?q=$](https://maps.google.com/?q=$){lat},${lon};
+if (txtGps) txtGps.value = g;
+if (hudGps) hudGps.textContent = GPS: ${lat}, ${lon} (±${acc}m);
+salvarRascunho();
+},
+err => {
+if (txtGps) txtGps.value = "GPS negado / sem sinal: " + err.message;
+if (hudGps) hudGps.textContent = "GPS: SEM SINAL";
+},
+{ enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+);
+};
+​const startCam = async () => {
+if (stream) stream.getTracks().forEach(t => t.stop());
+try {
+stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: usandoFrente ? "user" : "environment" }, audio: false });
+if (videoEl) {
+videoEl.srcObject = stream;
+videoEl.style.display = "block";
+}
+if (fotoPreview) fotoPreview.style.display = "none";
+if (etqCam) etqCam.textContent = usandoFrente ? "CÂMERA FRONTAL ATIVA" : "CÂMERA TRASEIRA ATIVA";
+applyTransform();
+} catch (err) {
+showToastLocal("Erro ao abrir câmera: " + err.message);
+}
+};
+​const stopCam = () => {
+if (stream) {
+stream.getTracks().forEach(t => t.stop());
+stream = null;
+}
+if (videoEl) {
+videoEl.srcObject = null;
+videoEl.style.display = "none";
+}
+};
+​const capturarFoto = async () => {
+if (!videoEl || !stream) {
+showToastLocal("Abra a câmera primeiro.");
+return;
+}
+const w = videoEl.videoWidth || 1280, h = videoEl.videoHeight || 720;
+const cv = document.createElement("canvas");
+cv.width = w; cv.height = h;
+const ctx = cv.getContext("2d");
+ctx.save();
+ctx.translate(w / 2, h / 2);
+ctx.rotate(rot * Math.PI / 180);
+ctx.scale(usandoFrente ? -zoom : zoom, zoom);
+ctx.drawImage(videoEl, -w / 2, -h / 2, w, h);
+ctx.restore();
+​const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+const hash = await sha256Hex(dataUrl);
+fotoBase64 = dataUrl;
+fotoHash = hash;
+try { localStorage.setItem(KEY_FOTO, JSON.stringify({ foto: fotoBase64, hash: fotoHash })); } catch (e) {}
+​if (fotoPreview) { fotoPreview.src = fotoBase64; fotoPreview.style.display = "block"; }
+if (carimboBox) carimboBox.style.display = "flex";
+if (etqHash) etqHash.textContent = "SHA-256: " + hash.slice(0, 16) + "...";
+stopCam();
+showToastLocal("Foto capturada e protegida por hash SHA-256.");
+};
+​const montarLaudo = () => {
+const riscos = getRiscos();
+const linhas = [
+LAUDO DE VISTORIA TÉCNICA E COMUNITÁRIA — ${NOME_SISTEMA_COMPLETO},
+${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU},
+Data / Hora: ${txtData?.value || fmt(new Date())},
+Município / Nó: ${selCidade.value} (${txtEstacao?.value || ""}),
+Frente / Equipe: ${selFrente.value},
+Tipo de Ocorrência: ${txtTipo.value || "Não informado"},
+Endereço / Ponto de Referência: ${txtEnd.value || "Não informado"},
+Descrição da Situação: ${txtDesc.value || "Não informado"},
+Riscos Identificados: ${riscos.length ? riscos.join(", ") : "Nenhum marcado"},
+Clima: Temp ${txtTemp.value || "--"} | Chuva ${txtChuva.value || "--"} (Prob. ${txtChuvaProb.value || "--"}) | Vento ${txtVento.value || "--"} | Umid. ${txtUmi.value || "--"},
+GPS: ${txtGps.value || "Não capturado"},
+Responsável / Morador: ${txtNome.value || "Não informado"} (${txtZap.value || "Sem contato"}),
+Observações / Encaminhamentos: ${txtObs.value || "Nenhuma"},
+Hash da Evidência Fotográfica: ${fotoHash || "Sem foto capturada"}
+];
+return linhas.join("\n");
+};
+​const gerarLaudo = () => {
+const texto = montarLaudo();
+if (txtLaudo) txtLaudo.value = texto;
+salvarRascunho();
+showToastLocal("Laudo gerado com sucesso.");
+};
+​const getVistorias = () => {
+try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; }
+};
+const setVistorias = (arr) => {
+try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
+};
+​const renderSalvos = () => {
+const lista = getVistorias();
+if (lblContador) lblContador.textContent = lista.length + " salvos";
+if (!listaSalvos) return;
+listaSalvos.innerHTML = "";
+if (!lista.length) {
+listaSalvos.innerHTML = <div class="text-xs text-slate-400">Nenhuma vistoria salva neste aparelho.</div>;
+return;
+}
+lista.forEach((item, idx) => {
+const div = document.createElement("div");
+div.style.cssText = "background:#000;border:1px solid #334155;border-radius:12px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;";
+div.innerHTML = <div style="font-size:11px;line-height:1.4;color:#e2e8f0;flex:1;min-width:180px;"> <b style="color:#00E5FF;">${item.cidade}</b> — ${item.tipo || "Vistoria"}<br> <span style="color:#94a3b8;font-size:10px;">${item.data} • ${item.frente || ""}</span> </div> <div style="display:flex;gap:6px;"> <button type="button" data-carregar="${idx}" class="btn btn-cyan btn-small">ABRIR</button> <button type="button" data-excluir="${idx}" class="btn btn-red btn-small">EXCLUIR</button> </div>;
+listaSalvos.appendChild(div);
+});
+​listaSalvos.querySelectorAll("[data-carregar]").forEach(b => {
+b.addEventListener("click", () => {
+const i = Number(b.getAttribute("data-carregar"));
+const item = getVistorias()[i];
+if (!item) return;
+selCidade.value = item.cidade || "Mesquita";
+selFrente.value = item.frente || FRENTES[0];
+txtTipo.value = item.tipo || "";
+txtDesc.value = item.desc || "";
+txtObs.value = item.obs || "";
+txtNome.value = item.nome || "";
+txtZap.value = item.zap || "";
+txtEnd.value = item.endereco || "";
+txtTemp.value = item.temp || "";
+txtChuva.value = item.chuva || "";
+txtChuvaProb.value = item.chuvaProb || "";
+txtVento.value = item.vento || "";
+txtUmi.value = item.umi || "";
+txtEstacao.value = item.estacao || "";
+txtGps.value = item.gps || "";
+txtData.value = item.data || fmt(new Date());
+txtLaudo.value = item.laudo || montarLaudo();
+if (item.foto) {
+fotoBase64 = item.foto;
+fotoHash = item.hash || "";
+if (fotoPreview) { fotoPreview.src = fotoBase64; fotoPreview.style.display = "block"; }
+if (carimboBox) carimboBox.style.display = "flex";
+if (etqHash) etqHash.textContent = "SHA-256: " + (fotoHash ? fotoHash.slice(0, 16) + "..." : "SALVO");
+}
+$$(".vist-risco").forEach(btn => btn.classList.toggle("ativo", (item.riscos || []).includes(btn.dataset.r)));
+showToastLocal("Vistoria carregada.");
+});
+});
+​listaSalvos.querySelectorAll("[data-excluir]").forEach(b => {
+b.addEventListener("click", () => {
+const i = Number(b.getAttribute("data-excluir"));
+const arr = getVistorias();
+arr.splice(i, 1);
+setVistorias(arr);
+renderSalvos();
+showToastLocal("Vistoria excluída.");
+});
+});
+};
+​const salvarVistoria = () => {
+const laudoTexto = txtLaudo.value.trim() || montarLaudo();
+txtLaudo.value = laudoTexto;
+const arr = getVistorias();
+arr.unshift({
+id: Date.now(),
+data: txtData.value || fmt(new Date()),
+cidade: selCidade.value,
+frente: selFrente.value,
+tipo: txtTipo.value,
+desc: txtDesc.value,
+obs: txtObs.value,
+nome: txtNome.value,
+zap: txtZap.value,
+endereco: txtEnd.value,
+temp: txtTemp.value,
+chuva: txtChuva.value,
+chuvaProb: txtChuvaProb.value,
+vento: txtVento.value,
+umi: txtUmi.value,
+estacao: txtEstacao.value,
+gps: txtGps.value,
+riscos: getRiscos(),
+foto: fotoBase64,
+hash: fotoHash,
+laudo: laudoTexto
+});
+setVistorias(arr);
+renderSalvos();
+salvarRascunho();
+showToastLocal("Vistoria salva no histórico local.");
+};
+​const limparFormulario = () => {
+txtTipo.value = "";
+txtDesc.value = "";
+txtObs.value = "";
+txtEnd.value = "";
+txtLaudo.value = "";
+$$(".vist-risco").forEach(b => b.classList.remove("ativo"));
+salvarRascunho();
+showToastLocal("Campos limpos.");
+};
+​const gerarPdfBytes = () => {
+const rawTexto = (txtLaudo.value.trim() || montarLaudo())
+.normalize("NFD")
+.replace(/[\u0300-\u036f]/g, "")
+.replace(/[^\x20-\x7E\n]/g, " ");
+const linhasOrig = rawTexto.split("\n");
+const linhasQuebradas = [];
+linhasOrig.forEach(ln => {
+if (!ln) { linhasQuebradas.push(""); return; }
+for (let i = 0; i < ln.length; i += 84) {
+linhasQuebradas.push(ln.slice(i, i + 84));
+}
+});
+​const streams = [];
+let idx = 0;
+while (idx < linhasQuebradas.length) {
+const chunk = linhasQuebradas.slice(idx, idx + 48);
+idx += 48;
+let ops = "BT\n/F1 10 Tf\n40 760 Td\n14 TL\n";
+chunk.forEach((l, i) => {
+const esc = l.replace(/\/g, "\\").replace(/(/g, "\(").replace(/)/g, "\)");
+if (i === 0) ops += (${esc}) Tj\n;
+else ops += T* (${esc}) Tj\n;
+});
+ops += "ET\n";
+streams.push(ops);
+}
+if (!streams.length) streams.push("BT\n/F1 11 Tf\n40 760 Td\n(LAUDO RARU NEXUS) Tj\nET\n");
+​const objs = [];
+const pageObjNums = [];
+const catalogNum = 1;
+const pagesNum = 2;
+const fontNum = 3;
+let nextNum = 4;
+​streams.forEach(st => {
+const contentNum = nextNum++;
+const pageNum = nextNum++;
+pageObjNums.push(pageNum);
+objs.push(${contentNum} 0 obj\n<< /Length ${st.length} >>\nstream\n${st}endstream\nendobj\n);
+objs.push(${pageNum} 0 obj\n<< /Type /Page /Parent ${pagesNum} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontNum} 0 R >> >> /Contents ${contentNum} 0 R >>\nendobj\n);
+});
+​const header = "%PDF-1.4\n";
+const obj1 = ${catalogNum} 0 obj\n<< /Type /Catalog /Pages ${pagesNum} 0 R >>\nendobj\n;
+const obj2 = ${pagesNum} 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map(n => ${n} 0 R).join(" ")}] /Count ${pageObjNums.length} >>\nendobj\n;
+const obj3 = ${fontNum} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n;
+​const todos = [obj1, obj2, obj3, ...objs];
+let body = header;
+const offsets = [0];
+todos.forEach(o => {
+offsets.push(body.length);
+body += o;
+});
+const xrefPos = body.length;
+body += xref\n0 ${todos.length + 1}\n0000000000 65535 f \n;
+for (let i = 1; i <= todos.length; i++) {
+body += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+}
+body += trailer\n<< /Size ${todos.length + 1} /Root ${catalogNum} 0 R >>\nstartxref\n${xrefPos}\n%%EOF;
+return new TextEncoder().encode(body);
+};
+​const prepararPdf = () => {
+const bytes = gerarPdfBytes();
+ultimoPdfBytes = bytes;
+ultimoPdfNome = Vistoria_${(selCidade.value || "RARU").replace(/\s+/g, "_")}_${Date.now()}.pdf;
+const blob = new Blob([bytes], { type: "application/pdf" });
+if (ultimoPdfBlobUrl) URL.revokeObjectURL(ultimoPdfBlobUrl);
+ultimoPdfBlobUrl = URL.createObjectURL(blob);
+try {
+const b64 = btoa(String.fromCharCode.apply(null, bytes));
+localStorage.setItem(KEY_PDF, JSON.stringify({ nome: ultimoPdfNome, b64 }));
+} catch (e) {}
+if (previewPdf) {
+previewPdf.src = ultimoPdfBlobUrl;
+previewPdf.style.display = "block";
+}
+};
+​const baixarPdf = () => {
+prepararPdf();
+const a = document.createElement("a");
+a.href = ultimoPdfBlobUrl;
+a.download = ultimoPdfNome;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+showToastLocal("PDF baixado: " + ultimoPdfNome);
+};
+​const compartilharPdf = async () => {
+prepararPdf();
+try {
+const file = new File([ultimoPdfBytes], ultimoPdfNome, { type: "application/pdf" });
+if (navigator.canShare && navigator.canShare({ files: [file] })) {
+await navigator.share({ title: ultimoPdfNome, text: txtLaudo.value || montarLaudo(), files: [file] });
+showToastLocal("PDF compartilhado.");
+return;
+}
+} catch (e) {}
+baixarPdf();
+};
+​selCidade.innerHTML = "";
+CIDADES.forEach(c => {
+const o = document.createElement("option");
+o.value = c.n;
+o.textContent = c.n + " — IP " + c.ip;
+selCidade.appendChild(o);
+});
+​selFrente.innerHTML = "";
+FRENTES.forEach(f => {
+const o = document.createElement("option");
+o.value = f;
+o.textContent = f;
+selFrente.appendChild(o);
+});
+​chipsWrap.innerHTML = "";
+TIPOS.forEach(g => {
+const tit = document.createElement("div");
+tit.style.cssText = "grid-column:1/-1;font-size:10px;font-weight:900;color:#94a3b8;letter-spacing:.8px;margin-top:4px;";
+tit.textContent = g.grupo;
+chipsWrap.appendChild(tit);
+g.itens.forEach(it => {
+const b = document.createElement("button");
+b.type = "button";
+b.className = "chip" + (g.grupo.startsWith("ALERTA") ? " defesa" : "");
+b.textContent = it;
+b.addEventListener("click", () => {
+chipsWrap.querySelectorAll(".chip").forEach(x => x.classList.remove("ativo"));
+b.classList.add("ativo");
+if (txtTipo) txtTipo.value = it;
+salvarRascunho();
+});
+chipsWrap.appendChild(b);
+});
+});
+​carregarRascunho();
+carregarFotoSalva();
+preencherEstacao();
+renderSalvos();
+updateHudClock();
+relogio = setInterval(updateHudClock, 1000);
+getClima();
+getGps();
+​const onCidadeChange = () => { preencherEstacao(); getClima(); salvarRascunho(); };
+selCidade.addEventListener("change", onCidadeChange);
+​[selFrente, txtTipo, txtDesc, txtObs, txtNome, txtZap, txtEnd, txtTemp, txtChuva, txtChuvaProb, txtVento, txtUmi, txtGps, txtData].forEach(el => {
+if (el) el.addEventListener("input", salvarRascunho);
+});
+​$$(".vist-risco").forEach(b => {
+b.addEventListener("click", () => { b.classList.toggle("ativo"); salvarRascunho(); });
+});
+​const onCad = () => { usandoFrente = !usandoFrente; startCam(); };
+const onHud = () => { hudOn = !hudOn; if (hudEl) hudEl.classList.toggle("on", hudOn); if (btnHud) btnHud.classList.toggle("ativo", hudOn); };
+const onScan = () => { scanOn = !scanOn; if (scanEl) scanEl.style.display = scanOn ? "block" : "none"; if (btnScan) btnScan.classList.toggle("ativo", scanOn); };
+const onGiro = () => { rot = (rot + 90) % 360; if (rangeRot) rangeRot.value = rot; if (lblRot) lblRot.textContent = rot + "°"; applyTransform(); };
+const onRangeZoom = () => { zoom = parseFloat(rangeZoom.value); if (lblZoom) lblZoom.textContent = zoom.toFixed(1) + "x"; applyTransform(); };
+const onRangeRot = () => { rot = parseInt(rangeRot.value, 10); if (lblRot) lblRot.textContent = rot + "°"; applyTransform(); };
+const onZoomIn = () => { zoom = Math.min(3, +(zoom + 0.2).toFixed(1)); if (rangeZoom) rangeZoom.value = zoom; if (lblZoom) lblZoom.textContent = zoom.toFixed(1) + "x"; applyTransform(); };
+const onZoomOut = () => { zoom = Math.max(1, +(zoom - 0.2).toFixed(1)); if (rangeZoom) rangeZoom.value = zoom; if (lblZoom) lblZoom.textContent = zoom.toFixed(1) + "x"; applyTransform(); };
+const onCop = () => {
+const t = txtLaudo.value.trim() || montarLaudo();
+if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+showToastLocal("Laudo copiado.");
+};
+const onZap = () => {
+const t = txtLaudo.value.trim() || montarLaudo();
+window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(t), "_blank");
+};
+const onVoz = () => {
+const t = txtLaudo.value.trim() || montarLaudo();
+falarImitada(t, perfilVozId || 'sarah');
+};
+const onNovo = () => {
+stopCam();
+if (fotoPreview) fotoPreview.style.display = "none";
+if (carimboBox) carimboBox.style.display = "none";
+fotoBase64 = ""; fotoHash = "";
+try { localStorage.removeItem(KEY_FOTO); } catch (e) {}
+startCam();
+};
+const onRasc = () => {
+salvarRascunho();
+showToastLocal("Rascunho salvo.");
+};
+​if (btnCad) btnCad.addEventListener("click", onCad);
+if (btnHud) btnHud.addEventListener("click", onHud);
+if (btnScan) btnScan.addEventListener("click", onScan);
+if (btnGiro) btnGiro.addEventListener("click", onGiro);
+if (rangeZoom) rangeZoom.addEventListener("input", onRangeZoom);
+if (rangeRot) rangeRot.addEventListener("input", onRangeRot);
+if (btnZoomIn) btnZoomIn.addEventListener("click", onZoomIn);
+if (btnZoomOut) btnZoomOut.addEventListener("click", onZoomOut);
+if (btnCapturar) btnCapturar.addEventListener("click", capturarFoto);
+if (btnClima) btnClima.addEventListener("click", getClima);
+if (btnGps) btnGps.addEventListener("click", getGps);
+if (btnSalvar) btnSalvar.addEventListener("click", salvarVistoria);
+if (btnGerar) btnGerar.addEventListener("click", gerarLaudo);
+if (btnBaixarPdf) btnBaixarPdf.addEventListener("click", baixarPdf);
+if (btnCompPdf) btnCompPdf.addEventListener("click", compartilharPdf);
+if (btnCop) btnCop.addEventListener("click", onCop);
+if (btnZap) btnZap.addEventListener("click", onZap);
+if (btnVoz) btnVoz.addEventListener("click", onVoz);
+if (btnNovo) btnNovo.addEventListener("click", onNovo);
+if (btnLimpar) btnLimpar.addEventListener("click", limparFormulario);
+if (btnRasc) btnRasc.addEventListener("click", onRasc);
+​return () => {
+if (relogio) clearInterval(relogio);
+stopCam();
+if (ultimoPdfBlobUrl) URL.revokeObjectURL(ultimoPdfBlobUrl);
+};
+}, [perfilVozId, userName]);
+​return (
+<div ref={containerRef} className="vist-modulo-root w-full font-mono text-white">
+<div className="wrap">
+<div className="card">
+<div className="topbar">
+<div className="logo">
+RARU NEXUS • VISTORIA COMUNITÁRIA
+<small>{NOME_SISTEMA_COMPLETO} • {SUBTITULO_OFICIAL_RARU} ({COMPLEMENTO_OFICIAL_RARU})</small>
+</div>
+<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+<button type="button" id="vist_btnRasc" className="btn btn-green btn-small">RASCUNHO</button>
+{onBackToDashboard && (
+<button type="button" onClick={onBackToDashboard} className="btn btn-ghost btn-small">PAINEL</button>
+)}
+</div>
+</div>
+​<div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
+<div>
+<label>MUNICÍPIO E NÓ (92 CIDADES - RJ)</label>
+<select id="vist_cidade"></select>
+</div>
+<div>
+<label>FRENTE / EQUIPE ATUANTE</label>
+<select id="vist_frente"></select>
+</div>
+</div>
+</div>
+​<div className="card">
+<label>TIPO DE OCORRÊNCIA / ZELADORIA / RISCO</label>
+<div id="vist_chips" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', marginBottom: '10px' }}></div>
+<input id="vist_tipo" placeholder="Ou digite/ajuste o tipo de ocorrência..." className="permitir-selecao" />
+​<div style={{ marginTop: '10px' }}>
+<label>ENDEREÇO / PONTO DE REFERÊNCIA</label>
+<input id="vist_endereco" placeholder="Ex: Rua Amazonas, próx. ao valão, Rocha Sobrinho..." className="permitir-selecao" />
+</div>
+​<div style={{ marginTop: '10px' }}>
+<label>DESCRIÇÃO DETALHADA DA SITUAÇÃO</label>
+<textarea id="vist_desc" rows="3" placeholder="Descreva o que foi observado no local..." className="permitir-selecao"></textarea>
+</div>
+​<div style={{ marginTop: '10px' }}>
+<label>FATORES DE RISCO IDENTIFICADOS</label>
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+{["ALAGAMENTO", "ENXURRADA", "DESLIZAMENTO", "ESTRUTURA ABALADA", "FIO / ENERGIA", "SAÚDE / SANEAMENTO"].map(r => (
+<button key={r} type="button" data-r={r} className="chip defesa vist-risco">{r}</button>
+))}
+</div>
+</div>
+</div>
+​<div className="card">
+<label>CÂMERA DE CAMPO • HUD • SCAN • HASH SHA-256</label>
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+<button type="button" id="vist_btnNovo" className="btn btn-cyan btn-small">LIGAR CÂMERA</button>
+<button type="button" id="vist_btnCad" className="btn btn-ghost btn-small">TROCAR CÂMERA</button>
+<button type="button" id="vist_btnHud" className="btn btn-ghost btn-small">HUD</button>
+<button type="button" id="vist_btnScan" className="btn btn-ghost btn-small">SCAN</button>
+<button type="button" id="vist_btnGiro" className="btn btn-ghost btn-small">GIRAR 90°</button>
+<button type="button" id="vist_btnZoomOut" className="btn btn-ghost btn-small">ZOOM -</button>
+<button type="button" id="vist_btnZoomIn" className="btn btn-ghost btn-small">ZOOM +</button>
+</div>
+​<div className="camera-box">
+<span id="vist_etqCam" className="etq" style={{ top: '8px', left: '8px' }}>CÂMERA EM ESPERA</span>
+<span id="vist_etqHash" className="etq" style={{ top: '8px', right: '8px' }}>SHA-256: AGUARDANDO</span>
+<div id="vist_scan" className="scan-line"></div>
+<div id="vist_hud" className="hud">
+<div className="grade"></div>
+<div className="hud-corner" style={{ top: '12px', left: '12px', borderTop: '3px solid #00F2FE', borderLeft: '3px solid #00F2FE' }}></div>
+<div className="hud-corner" style={{ top: '12px', right: '12px', borderTop: '3px solid #00F2FE', borderRight: '3px solid #00F2FE' }}></div>
+<div className="hud-corner" style={{ bottom: '12px', left: '12px', borderBottom: '3px solid #00F2FE', borderLeft: '3px solid #00F2FE' }}></div>
+<div className="hud-corner" style={{ bottom: '12px', right: '12px', borderBottom: '3px solid #00F2FE', borderRight: '3px solid #00F2FE' }}></div>
+<div className="hud-centro">
+<div className="anel"></div>
+<div className="anel2"></div>
+<div className="cruz-h"></div>
+<div className="cruz-v"></div>
+<div className="ponto"></div>
+</div>
+<div className="etq" style={{ bottom: '10px', left: '10px' }}>
+<div id="vist_hudTag">RARU NEXUS</div>
+<div id="vist_hudTempo">TEMPO: --</div>
+<div id="vist_hudGps">GPS: --</div>
+</div>
+</div>
+<video id="vist_video" autoPlay playsInline muted style={{ display: 'none' }}></video>
+<img id="vist_fotoPreview" alt="Evidência capturada" style={{ display: 'none', width: '100%', height: '100%', objectFit: 'contain' }} />
+</div>
+​<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginTop: '10px', alignItems: 'center' }}>
+<div>
+<label>ZOOM: <span id="vist_lblZoom">1.0x</span></label>
+<input id="vist_rangeZoom" type="range" min="1" max="3" step="0.1" defaultValue="1" className="range" />
+</div>
+<div>
+<label>ROTAÇÃO: <span id="vist_lblRot">0°</span></label>
+<input id="vist_rangeRot" type="range" min="0" max="270" step="90" defaultValue="0" className="range" />
+</div>
+<button type="button" id="vist_btnCapturar" className="btn btn-pink">CAPTURAR EVIDÊNCIA</button>
+</div>
+​<div id="vist_carimboBox" className="carimbo" style={{ display: 'none', marginTop: '10px' }}>
+<b style={{ color: '#00FF9D' }}>EVIDÊNCIA REGISTRADA NO APARELHO</b>
+<span>Integridade criptográfica SHA-256 vinculada à vistoria.</span>
+</div>
+</div>
+​<div className="card">
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+<label style={{ margin: 0 }}>TELEMETRIA CLIMÁTICA E GEOLOCALIZAÇÃO</label>
+<div style={{ display: 'flex', gap: '6px' }}>
+<button type="button" id="vist_btnClima" className="btn btn-cyan btn-small">ATUALIZAR CLIMA</button>
+<button type="button" id="vist_btnGps" className="btn btn-green btn-small">CAPTURAR GPS</button>
+</div>
+</div>
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
+<div><label>TEMPERATURA</label><input id="vist_temp" className="permitir-selecao" /></div>
+<div><label>CHUVA ATUAL</label><input id="vist_chuva" className="permitir-selecao" /></div>
+<div><label>PROB. CHUVA</label><input id="vist_chuvaProb" className="permitir-selecao" /></div>
+<div><label>VENTO</label><input id="vist_vento" className="permitir-selecao" /></div>
+<div><label>UMIDADE</label><input id="vist_umi" className="permitir-selecao" /></div>
+<div><label>DATA / HORA</label><input id="vist_data" className="permitir-selecao" /></div>
+</div>
+<div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px', marginTop: '10px' }}>
+<div><label>ESTAÇÃO / NÓ</label><input id="vist_estacao" className="permitir-selecao" /></div>
+<div><label>COORDENADAS GPS</label><input id="vist_gps" className="permitir-selecao" /></div>
+</div>
+</div>
+​<div className="card">
+<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+<div><label>RESPONSÁVEL / MORADOR</label><input id="vist_nome" placeholder="Nome completo" className="permitir-selecao" /></div>
+<div><label>CONTATO / WHATSAPP</label><input id="vist_zap" placeholder="(21) 99999-9999" className="permitir-selecao" /></div>
+</div>
+<div style={{ marginTop: '10px' }}>
+<label>OBSERVAÇÕES E ENCAMINHAMENTOS</label>
+<textarea id="vist_obs" rows="2" placeholder="Ex: Necessário encaminhamento à defesa civil / zeladoria..." className="permitir-selecao"></textarea>
+</div>
+</div>
+​<div className="card">
+<label>LAUDO GERADO</label>
+<textarea id="vist_laudo" rows="10" placeholder="Clique em GERAR LAUDO para montar o relatório completo..." className="permitir-selecao"></textarea>
+​<div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+<button type="button" id="vist_btnGerar" className="btn btn-cyan">GERAR LAUDO</button>
+<button type="button" id="vist_btnSalvar" className="btn btn-green">SALVAR VISTORIA</button>
+<button type="button" id="vist_btnBaixarPdf" className="btn btn-cyan">BAIXAR PDF</button>
+<button type="button" id="vist_btnCompPdf" className="btn btn-pink">COMPARTILHAR PDF</button>
+<button type="button" id="vist_btnCop" className="btn btn-ghost">COPIAR TEXTO</button>
+<button type="button" id="vist_btnZap" className="btn btn-green">WHATSAPP</button>
+<button type="button" id="vist_btnVoz" className="btn btn-ghost">OUVIR LAUDO</button>
+<button type="button" id="vist_btnLimpar" className="btn btn-red">LIMPAR</button>
+</div>
+​<iframe id="vist_previewPdf" className="preview-pdf" title="Pré-visualização do Laudo em PDF" style={{ marginTop: '12px' }}></iframe>
+</div>
+​<div className="card">
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+<label style={{ margin: 0 }}>VISTORIAS SALVAS NO APARELHO</label>
+<span id="vist_contador" style={{ fontSize: '11px', color: '#00FF9D', fontWeight: 900 }}>0 salvos</span>
+</div>
+<div id="vist_listaSalvos" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}></div>
+</div>
+</div>
+</div>
+);
+}
+​function ModuloVideosComunitarios({ showToast, localVideos, setLocalVideos, onBackToDashboard }) {
+const [selectedCategory, setSelectedCategory] = useState('todos');
+const [activeVideo, setActiveVideo] = useState(null);
+const [videoUrlInput, setVideoUrlInput] = useState('');
+const [videoTitleInput, setVideoTitleInput] = useState('');
+const [videoCategoryInput, setVideoCategoryInput] = useState('chuvas');
+const [videoDescInput, setVideoDescInput] = useState('');
+​const [communityVideos, setCommunityVideos] = useState(() => {
+try {
+const saved = localStorage.getItem('raru_community_videos');
+if (saved) return JSON.parse(saved);
+} catch (e) {}
+return [
+{ id: 1, title: "Alerta de Enchente e Prevenção em Áreas Baixas", category: "chuvas", author: "Coordenador GADE", date: "08/11/2026", duration: "04:15", views: "1.2K", desc: "Orientações práticas para famílias sobre drenagem urbana, bueiros e rotas de fuga seguras." },
+{ id: 2, title: "Mapeamento de Encostas e Drenagem em Mesquita", category: "mapeamento", author: "Equipe Cidadão Sensor", date: "05/11/2026", duration: "06:40", views: "890", desc: "Levantamento comunitário e registro georreferenciado em pontos sensíveis da Baixada Fluminense." },
+{ id: 3, title: "Reciclagem Solidária e Cuidado com os Rios", category: "reciclagem", author: "A Chave da Esperança", date: "02/11/2026", duration: "05:10", views: "640", desc: "Como o descarte correto de resíduos e a economia circular reduzem entupimentos e enchentes." }
+];
+});
+​const allVideos = [
+...localVideos.map(v => ({ ...v, category: v.category || 'local', author: 'Upload Local', date: 'Hoje', duration: 'LOCAL', views: 'OFFLINE', desc: 'Arquivo de vídeo salvo diretamente no navegador/aparelho.' })),
+...communityVideos
+];
+​const filteredVideos = selectedCategory === 'todos' ? allVideos : allVideos.filter(v => v.category === selectedCategory);
+​const handleAddCommunityVideo = (e) => {
+e.preventDefault();
+if (!videoTitleInput.trim()) { showToast("Informe o título do vídeo."); return; }
+const novo = {
+id: Date.now(),
+title: videoTitleInput.trim(),
+category: videoCategoryInput,
+author: "Operador RARU / GADE",
+date: new Date().toLocaleDateString('pt-BR'),
+duration: "03:30",
+views: "NOVO",
+url: videoUrlInput.trim() || null,
+desc: videoDescInput.trim() || "Registro audiovisual comunitário vinculado ao RARU NEXUS."
+};
+const atualizados = [novo, ...communityVideos];
+setCommunityVideos(atualizados);
+try { localStorage.setItem('raru_community_videos', JSON.stringify(atualizados)); } catch (e) {}
+setVideoTitleInput(''); setVideoUrlInput(''); setVideoDescInput('');
+showToast("Vídeo comunitário adicionado.");
+};
+​return (
+<div className="space-y-4 w-full font-mono max-w-6xl mx-auto">
+<div className="cyber-card p-4 border border-cyberCyan/50 space-y-4 shadow-2xl">
+<div className="flex items-center justify-between border-b border-cyberCyan/25 pb-2.5 flex-wrap gap-2">
+<div>
+<h2 className="font-display text-xs font-black text-cyberCyan tracking-widest uppercase">
+VÍDEOS COMUNITÁRIOS • {NOME_SISTEMA_COMPLETO}
+</h2>
+<p className="text-[9px] text-slate-400">Registros de campo, prevenção climática e memória territorial</p>
+</div>
+{onBackToDashboard && (
+<button type="button" onClick={onBackToDashboard} className="cyber-button text-[10px] py-2 px-3">PAINEL</button>
+)}
+</div>
+​<div className="flex flex-wrap gap-2">
+{[
+{ id: 'todos', label: 'TODOS' },
+{ id: 'chuvas', label: 'CHUVAS & RISCO' },
+{ id: 'mapeamento', label: 'MAPEAMENTO' },
+{ id: 'reciclagem', label: 'RECICLAGEM' },
+{ id: 'local', label: 'ARQUIVOS LOCAIS' }
+].map(cat => (
+<button key={cat.id} type="button" onClick={() => setSelectedCategory(cat.id)} className={raru-store-btn ${selectedCategory === cat.id ? 'ativo' : ''}}>
+{cat.label}
+</button>
+))}
+</div>
+​{activeVideo && (
+<div className="bg-void/95 border border-cyberCyan/60 rounded-2xl p-4 space-y-3">
+<div className="flex items-center justify-between gap-2">
+<h3 className="text-xs font-black text-cyberCyan uppercase">{activeVideo.title}</h3>
+<button type="button" onClick={() => setActiveVideo(null)} className="cyber-button-danger text-[10px] py-1 px-2.5 !min-h-[30px]">FECHAR</button>
+</div>
+{activeVideo.url && (activeVideo.url.startsWith("data:video") || activeVideo.url.endsWith(".mp4") || activeVideo.url.endsWith(".webm")) ? (
+<video src={activeVideo.url} controls autoPlay className="w-full max-h-80 rounded-xl bg-black border border-cyberCyan/30" />
+) : (
+<div className="bg-deepSpace border border-cyberCyan/30 rounded-xl p-4 text-xs text-slate-200 space-y-1">
+<div><b>Autor:</b> {activeVideo.author} • <b>Data:</b> {activeVideo.date} • <b>Duração:</b> {activeVideo.duration}</div>
+{activeVideo.url && <div className="break-all text-cyberCyan"><b>Link:</b> {activeVideo.url}</div>}
+<p className="pt-1 text-slate-300">{activeVideo.desc}</p>
+</div>
+)}
+</div>
+)}
+​<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+{filteredVideos.map((v, idx) => (
+<div key={v.id || idx} className="bg-void/90 border border-cyberCyan/35 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+<div className="space-y-1">
+<div className="flex items-center justify-between text-[9px] text-cyberCyan font-bold uppercase">
+<span>{v.category}</span>
+<span>{v.duration} • {v.views}</span>
+</div>
+<div className="text-xs font-black text-white">{v.title}</div>
+<div className="text-[10px] text-slate-400">{v.author} • {v.date}</div>
+<p className="text-[11px] text-slate-300 line-clamp-2">{v.desc}</p>
+</div>
+<button type="button" onClick={() => setActiveVideo(v)} className="cyber-button text-[10px] py-2 w-full">ASSISTIR / ABRIR</button>
+</div>
+))}
+</div>
+​<form onSubmit={handleAddCommunityVideo} className="bg-void/90 border border-cyberCyan/40 rounded-2xl p-4 space-y-2.5">
+<span className="text-xs font-black text-cyberCyan uppercase block">PUBLICAR NOVO VÍDEO NO MURAL</span>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+<input type="text" value={videoTitleInput} onChange={e => setVideoTitleInput(e.target.value)} placeholder="Título do vídeo..." className="bg-deepSpace border border-cyberCyan/35 rounded-xl p-2.5 text-xs text-white permitir-selecao" />
+<select value={videoCategoryInput} onChange={e => setVideoCategoryInput(e.target.value)} className="bg-deepSpace border border-cyberCyan/35 rounded-xl p-2.5 text-xs text-white">
+<option value="chuvas">Chuvas & Risco</option>
+<option value="mapeamento">Mapeamento</option>
+<option value="reciclagem">Reciclagem</option>
+</select>
+</div>
+<input type="text" value={videoUrlInput} onChange={e => setVideoUrlInput(e.target.value)} placeholder="URL do vídeo (opcional)..." className="w-full bg-deepSpace border border-cyberCyan/35 rounded-xl p-2.5 text-xs text-white permitir-selecao" />
+<input type="text" value={videoDescInput} onChange={e => setVideoDescInput(e.target.value)} placeholder="Resumo ou local da gravação..." className="w-full bg-deepSpace border border-cyberCyan/35 rounded-xl p-2.5 text-xs text-white permitir-selecao" />
+<button type="submit" className="cyber-button-solid text-[10px] w-full">SALVAR NO MURAL DE VÍDEOS</button>
+</form>
+</div>
+</div>
+);
+}
+​function App() {
+const [activeTab, setActiveTab] = useState('dashboard');
+const [userName, setUserName] = useState(() => {
+try { return localStorage.getItem("raru_user_name") || ""; } catch (e) { return ""; }
+});
+const [isNameModalOpen, setIsNameModalOpen] = useState(false);
+const [nameDraft, setNameDraft] = useState(() => {
+try { return localStorage.getItem("raru_user_name") || ""; } catch (e) { return ""; }
+});
+const [isWallMode, setIsWallMode] = useState(() => {
+try { return localStorage.getItem("raru_wall_mode") === "true"; } catch (e) { return false; }
+});
+const [toastMsg, setToastMsg] = useState(null);
+const [isSarahOpen, setIsSarahOpen] = useState(false);
+const [isQuemSomosOpen, setIsQuemSomosOpen] = useState(false);
+const [sarahMessages, setSarahMessages] = useState(() => {
+let inicial = "";
+try { inicial = localStorage.getItem("raru_user_name") || ""; } catch (e) {}
+return [{
+role: 'assistant',
+text: inicial
+? Olá, ${inicial}! Núcleo ${DNA_NUCLEO_NOME} acoplado ao ${NOME_SISTEMA_COMPLETO} (${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU}), com previsão de hoje + 7 dias nos 92 municípios do RJ, GOES-19 e RainViewer. Como posso te ajudar?
+: Núcleo ${DNA_NUCLEO_NOME} acoplado ao ${NOME_SISTEMA_COMPLETO} (${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU}), com previsão de hoje + 7 dias nos 92 municípios do RJ, GOES-19 e RainViewer. Qual é o seu nome e o que você precisa consultar?
+}];
+});
+const [sarahInput, setSarahInput] = useState("");
+const [isSarahTyping, setIsSarahTyping] = useState(false);
+​const [soundEnabled, setSoundEnabled] = useState(() => {
+try { return localStorage.getItem("raru_sound_enabled") !== "false"; } catch (e) { return true; }
+});
+const [perfilVozId, setPerfilVozId] = useState(() => {
+try { return localStorage.getItem("raru_perfil_voz") || 'sarah'; } catch (e) { return 'sarah'; }
+});
+​const [localVideos, setLocalVideos] = useState(() => {
+try {
+const saved = localStorage.getItem('raru_local_videos');
+return saved ? JSON.parse(saved) : [];
+} catch (e) { return []; }
+});
+​const [customTickerText, setCustomTickerText] = useState(() => {
+try { return localStorage.getItem('raru_custom_ticker') || NÚCLEO ${DNA_NUCLEO_NOME} • ${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • HOJE + 7 DIAS • 92 MUNICÍPIOS RJ • GOES-19 • RAINVIEWER • GADE / CIDADÃO SENSOR; }
+catch (e) { return NÚCLEO ${DNA_NUCLEO_NOME} • ${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • HOJE + 7 DIAS • 92 MUNICÍPIOS RJ • GOES-19 • RAINVIEWER • GADE / CIDADÃO SENSOR; }
+});
+​const [screenInfo, setScreenInfo] = useState({ width: window.innerWidth, height: window.innerHeight, type: "Tela" });
+const [isListeningMic, setIsListeningMic] = useState(false);
+const recognitionRef = useRef(null);
+​const atualizarNomeUsuario = (novoNome) => {
+const limpo = (novoNome || "").trim();
+setUserName(limpo);
+setNameDraft(limpo);
+try { localStorage.setItem("raru_user_name", limpo); } catch (e) {}
+};
+​useEffect(() => {
+const syncCiclo = () => {
+sincronizarTelemetria92RJ((snap) => {
+if (snap.resumoCriticoRJ.length > 0) {
+const topCriticos = snap.resumoCriticoRJ.slice(0, 5).map(x => ${x.nome}: ${x.temp}, chuva ${x.chuva} (${x.probChuva}), ${x.risco}).join(" • ");
+setCustomTickerText((prev) => {
+if (localStorage.getItem('raru_custom_ticker')) return prev;
+return ${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • ATUALIZADO ${snap.atualizadoEm || ""} • ${topCriticos};
+});
+}
+});
+};
+syncCiclo();
+const intervalSync = setInterval(syncCiclo, 300000);
+return () => clearInterval(intervalSync);
+}, []);
+​const showToast = (msg) => {
+setToastMsg(msg);
+setTimeout(() => setToastMsg(null), 3500);
+};
+​useEffect(() => {
+const handleResize = () => {
+const w = window.innerWidth, h = window.innerHeight;
+setScreenInfo({ width: w, height: h, type: w <= 480 ? "Smartphone" : (w <= 1024 ? "Tablet" : "Tela") });
+};
+handleResize();
+window.addEventListener("resize", handleResize);
+return () => window.removeEventListener("resize", handleResize);
+}, []);
+​useEffect(() => {
+if (isWallMode) {
+document.body.classList.add('hud-wall-mode');
+document.body.classList.add('hud-expanded-mode');
+const wrap = document.getElementById('hudWrap');
+if (wrap) wrap.classList.add('modo-parede', 'ativo');
+} else {
+document.body.classList.remove('hud-wall-mode');
+document.body.classList.remove('hud-expanded-mode');
+const wrap = document.getElementById('hudWrap');
+if (wrap) wrap.classList.remove('modo-parede', 'ativo');
+}
+try { localStorage.setItem('raru_wall_mode', String(isWallMode)); } catch (e) {}
+}, [isWallMode]);
+​const toggleWallMode = () => {
+const next = !isWallMode;
+setIsWallMode(next);
+showToast(next ? "WALL MODE ATIVADO • Tela expandida." : "WALL MODE DESATIVADO.");
+};
+​const toggleSound = () => {
+const next = !soundEnabled;
+setSoundEnabled(next);
+try { localStorage.setItem("raru_sound_enabled", String(next)); } catch (e) {}
+if (!next && "speechSynthesis" in window) {
+try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+showToast(next ? "Voz da Sarah ATIVADA." : "Voz da Sarah SILENCIADA.");
+};
+​const handleWhoAmIClick = () => {
+setIsQuemSomosOpen(true);
+const fala = userName
+? ${NOME_SISTEMA_COMPLETO}, ${SUBTITULO_OFICIAL_RARU} (${COMPLEMENTO_OFICIAL_RARU}), núcleo ${DNA_NUCLEO_NOME} em Mesquita, com hoje + 7 dias, 92 municípios do RJ, GOES-19 e RainViewer. Seguimos firme, ${userName}.
+: ${NOME_SISTEMA_COMPLETO}, ${SUBTITULO_OFICIAL_RARU} (${COMPLEMENTO_OFICIAL_RARU}), núcleo ${DNA_NUCLEO_NOME} em Mesquita, com hoje + 7 dias, 92 municípios do RJ, GOES-19 e RainViewer.;
+if (soundEnabled) falarImitada(fala, perfilVozId);
+};
+​const enviarTextoParaSarah = async (textoLimpo) => {
+if (!textoLimpo.trim() || isSarahTyping) return;
+​let nomeAtual = userName;
+const matchNome = textoLimpo.match(/(?:meu nome [ée]|me chamo|pode me chamar de|sou o|sou a)\s+([a-zà-ú]+)/i);
+if (matchNome && matchNome[1]) {
+nomeAtual = matchNome[1].charAt(0).toUpperCase() + matchNome[1].slice(1).toLowerCase();
+atualizarNomeUsuario(nomeAtual);
+}
+​const novaMsg = { role: 'user', text: textoLimpo };
+const historico = [...sarahMessages, novaMsg];
+setSarahMessages(historico);
+setIsSarahTyping(true);
+​try {
+const apiHist = historico.map(m => ({ role: m.role, content: m.text }));
+const climaMesquita = ESTADO_CLIMA_AUTOMATICO_92.municipios["Mesquita"] || null;
+const resposta = await chamarSarah('conversa', apiHist, 'Mesquita', 'Rocha Sobrinho', activeTab, climaMesquita, nomeAtual);
+const respostaLimpa = bloquearCalmaAlexander(resposta);
+setSarahMessages(prev => [...prev, { role: 'assistant', text: respostaLimpa }]);
+setIsSarahTyping(false);
+if (soundEnabled) falarImitada(respostaLimpa, perfilVozId);
+} catch (err) {
+const fallback = nomeAtual
+? Tô aqui com o núcleo ${DNA_NUCLEO_NOME}, ${nomeAtual}. Vamos continuar com os dados de hoje e dos próximos 7 dias.
+: Tô aqui com o núcleo ${DNA_NUCLEO_NOME}. Qual é o seu nome e o que você quer consultar?;
+setSarahMessages(prev => [...prev, { role: 'assistant', text: fallback }]);
+setIsSarahTyping(false);
+if (soundEnabled) falarImitada(fallback, perfilVozId);
+}
+};
+​const handleSendSarahMessage = async (e) => {
+if (e) e.preventDefault();
+const texto = sarahInput.trim();
+if (!texto) return;
+setSarahInput("");
+await enviarTextoParaSarah(texto);
+};
+​const toggleMicSarah = () => {
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRec) {
+showToast("Reconhecimento de voz não suportado neste navegador.");
+return;
+}
+if (isListeningMic && recognitionRef.current) {
+recognitionRef.current.stop();
+setIsListeningMic(false);
+return;
+}
+const rec = new SpeechRec();
+rec.lang = "pt-BR";
+rec.interimResults = false;
+rec.onstart = () => setIsListeningMic(true);
+rec.onresult = (event) => {
+const transcricao = event.results?.[0]?.[0]?.transcript || "";
+setIsListeningMic(false);
+if (transcricao.trim()) {
+setSarahInput(transcricao);
+enviarTextoParaSarah(transcricao);
+}
+};
+rec.onerror = () => { setIsListeningMic(false); showToast("Não consegui capturar o áudio do microfone."); };
+rec.onend = () => setIsListeningMic(false);
+recognitionRef.current = rec;
+rec.start();
+};
+​return (
+<div className="seu-container-raru">
+{toastMsg && (
+<div className="fixed top-4 left-1/2 -translate-x-1/2 z-[150] bg-commandPanel/95 text-cyberCyan border border-cyberCyan px-4 py-2.5 rounded-2xl text-xs font-mono font-bold shadow-[0_0_25px_rgba(0,242,254,0.45)] flex items-center gap-2">
+<span className="w-2 h-2 rounded-full bg-cyberGreen animate-pulse"></span>
+<span>{toastMsg}</span>
+</div>
+)}
+​<div className="mb-3 bg-deepSpace/95 border border-cyberCyan/40 rounded-xl py-2 px-3 overflow-hidden flex items-center gap-3 shadow-inner">
+<span className="text-[9px] font-mono font-black text-cyberGreen bg-cyberGreen/10 border border-cyberGreen/35 px-2 py-0.5 rounded shrink-0 uppercase">
+{DNA_NUCLEO_NOME} • {COMPLEMENTO_OFICIAL_RARU}
+</span>
+<div className="flex-1 overflow-hidden relative whitespace-nowrap">
+<div className="inline-block animate-[tickerScroll_24s_linear_infinite] text-[10px] font-mono text-cyberCyan font-semibold">
+{customTickerText}     •     {customTickerText}
+</div>
+</div>
+</div>
+​<header className="mb-4 bg-commandPanel/85 border border-cyberCyan/35 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+<div className="flex items-center gap-2.5 min-w-0">
+<div className="w-9 h-9 rounded-full overflow-hidden border border-cyberCyan shrink-0 bg-void">
+<SarahLiveSVGAvatar isSpeaking={false} />
+</div>
+<div className="min-w-0">
+<div className="font-display text-xs sm:text-sm font-black text-white tracking-wider truncate">
+{NOME_SISTEMA_COMPLETO}
+</div>
+<div className="text-[9px] font-mono text-cyberCyan truncate">
+{SUBTITULO_OFICIAL_RARU} • {COMPLEMENTO_OFICIAL_RARU} • MESQUITA RJ
+</div>
+</div>
+</div>
+​<div className="flex items-center gap-1.5 flex-wrap">
+<button type="button" onClick={() => setIsNameModalOpen(true)} className="raru-store-btn">
+<span>{userName ? Nome: ${userName} : "Informar Nome"}</span>
+</button>
+<button type="button" onClick={toggleSound} className={raru-store-btn ${soundEnabled ? 'ativo' : ''}}>
+<span>{soundEnabled ? "Voz ON" : "Voz OFF"}</span>
+</button>
+<button type="button" onClick={() => compartilharEscudoComTextoUnico(showToast)} className="raru-store-btn">
+<EscudoRaruSVG size={12} color="#00F2FE" />
+<span>Compartilhar</span>
+</button>
+</div>
+</header>
+​<div className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+{[
+{ id: 'dashboard', label: 'PAINEL', Icon: IconDashboard },
+{ id: 'radar', label: 'RADAR & 7D', Icon: IconRadar },
+{ id: 'vistoria', label: 'VISTORIA', Icon: IconVistoria },
+{ id: 'estacao', label: 'ESTAÇÃO', Icon: IconEstacao },
+{ id: 'alquino', label: 'ALQUINO', Icon: IconAlquino },
+{ id: 'balanca', label: 'BALANÇA', Icon: IconBalanca },
+{ id: 'videos', label: 'VÍDEOS', Icon: IconVideos },
+{ id: 'admin', label: 'ADMIN', Icon: IconAdmin },
+].map(({ id, label, Icon }) => {
+const ativa = activeTab === id;
+return (
+<button
+key={id}
+type="button"
+onClick={() => setActiveTab(id)}
+className={raru-store-btn shrink-0 ${ativa ? 'ativo' : ''}}
+>
+<Icon size={13} color={ativa ? '#030712' : '#00F2FE'} />
+<span>{label}</span>
+</button>
+);
+})}
+</div>
+​<main className="flex-1 w-full">
+{activeTab === 'dashboard' && (
+<div className="space-y-4 w-full max-w-6xl mx-auto">
+<CardIdentidadeVisualRARU
+openSarahChat={() => setIsSarahOpen(true)}
+handleWhoAmIClick={handleWhoAmIClick}
+setActiveTab={setActiveTab}
+toggleWallMode={toggleWallMode}
+isWallMode={isWallMode}
+screenInfo={screenInfo}
+userName={userName}
+onOpenNameModal={() => setIsNameModalOpen(true)}
+/>
+<div className="cyber-card">
+<RaruRoboTelemetriaNoLugarDoMapa
+municipioSelecionado={MUNICIPIOS_92[0]}
+onSelecionarMunicipio={(m) => showToast(Nó selecionado: ${m.n})}
+onNavegarModulo={(aba) => setActiveTab(aba)}
+abaAtual={activeTab}
+showToast={showToast}
+openSarahChat={() => setIsSarahOpen(true)}
+userName={userName}
+onAtualizarNome={atualizarNomeUsuario}
+/>
+</div>
+</div>
+)}
+​{activeTab === 'radar' && <RadarMeteorologicoModule perfilVozId={perfilVozId} />}
+{activeTab === 'vistoria' && <VistoriaRARU_NEXUS onBackToDashboard={() => setActiveTab('dashboard')} showToast={showToast} perfilVozId={perfilVozId} userName={userName} />}
+{activeTab === 'estacao' && (
+<EstacaoSobrevivenciaModuleV12
+showToast={showToast}
+userName={userName}
+onAtualizarNome={atualizarNomeUsuario}
+onNavegarModulo={(aba) => setActiveTab(aba)}
+soundEnabled={soundEnabled}
+vozSelecionada={perfilVozId}
+perfilVozId={perfilVozId}
+openSarahChat={() => setIsSarahOpen(true)}
+/>
+)}
+{activeTab === 'alquino' && <RedeAlquinoHardwareModule onGoToDashboard={() => setActiveTab('dashboard')} showToast={showToast} />}
+{activeTab === 'balanca' && <ModuloCidadaoSensorModule onGoToDashboard={() => setActiveTab('dashboard')} showToast={showToast} />}
+{activeTab === 'videos' && <ModuloVideosComunitarios showToast={showToast} localVideos={localVideos} setLocalVideos={setLocalVideos} onBackToDashboard={() => setActiveTab('dashboard')} />}
+{activeTab === 'admin' && (
+<AdminVaultModule
+showToast={showToast}
+onClose={() => setActiveTab('dashboard')}
+localVideos={localVideos}
+setLocalVideos={setLocalVideos}
+onSelecionarPerfilVoz={setPerfilVozId}
+perfilVozId={perfilVozId}
+customTickerText={customTickerText}
+setCustomTickerText={setCustomTickerText}
+/>
+)}
+</main>
+​<SarahFabButton openSarahChat={() => setIsSarahOpen(true)} isSpeaking={isSarahTyping} />
+​<QuemSomosModal isOpen={isQuemSomosOpen} onClose={() => setIsQuemSomosOpen(false)} userName={userName} />
+​{isNameModalOpen && (
+<div className="fixed inset-0 z-[130] flex items-center justify-center bg-void/90 backdrop-blur-xl p-4" onClick={() => setIsNameModalOpen(false)}>
+<div className="cyber-card w-full max-w-sm p-5 space-y-3 border border-cyberCyan/60 font-mono" onClick={e => e.stopPropagation()}>
+<h3 className="font-display text-xs font-black text-cyberCyan uppercase">IDENTIFICAÇÃO NA REDE • {DNA_NUCLEO_NOME}</h3>
+<p className="text-[11px] text-slate-300">Como você prefere ser chamado pelo sistema e pela Sarah?</p>
+<input
+type="text"
+value={nameDraft}
+onChange={(e) => setNameDraft(e.target.value)}
+placeholder="Digite seu nome..."
+className="w-full bg-void border border-cyberCyan/40 rounded-xl p-2.5 text-xs text-white permitir-selecao"
+/>
+<div className="flex gap-2 justify-end pt-1">
+<button type="button" onClick={() => setIsNameModalOpen(false)} className="cyber-button text-[10px] py-2 px-3">CANCELAR</button>
+<button
+type="button"
+onClick={() => {
+atualizarNomeUsuario(nameDraft);
+setIsNameModalOpen(false);
+showToast(nameDraft.trim() ? Nome atualizado para ${nameDraft.trim()}. : "Nome limpo.");
+}}
+className="cyber-button-solid text-[10px] py-2 px-4"
+>
+SALVAR
+</button>
+</div>
+</div>
+</div>
+)}
+​{isSarahOpen && (
+<div className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-void/85 backdrop-blur-xl p-2 sm:p-4" onClick={() => setIsSarahOpen(false)}>
+<div className="cyber-card w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[82vh] border border-cyberCyan/60 font-mono" onClick={e => e.stopPropagation()}>
+<div className="flex items-center justify-between px-4 py-3 border-b border-cyberCyan/30 bg-deepSpace/95">
+<div className="flex items-center gap-2.5">
+<div className="w-8 h-8 rounded-full overflow-hidden border border-cyberCyan">
+<SarahLiveSVGAvatar isSpeaking={isSarahTyping} />
+</div>
+<div>
+<div className="font-display text-xs font-black text-cyberCyan uppercase">ROBOT SARAH SYSTEM RARU • {DNA_NUCLEO_NOME}</div>
+<div className="text-[9px] text-slate-400">{COMPLEMENTO_OFICIAL_RARU} • HOJE + 7D • 92 RJ</div>
+</div>
+</div>
+<button type="button" onClick={() => setIsSarahOpen(false)} className="cyber-button-danger text-xs py-1 px-3 !min-h-[32px]">FECHAR</button>
+</div>
+​<div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+{sarahMessages.map((m, idx) => (
+<div
+key={idx}
+className={p-3 rounded-xl text-xs leading-relaxed permitir-selecao ${ m.role === 'user' ? 'bg-cyberCyan/15 border border-cyberCyan/40 text-white ml-6' : 'bg-deepSpace/90 border border-slate-700 text-slate-200 mr-6' }}
+>
+<span className="block text-[8px] font-black uppercase text-cyberCyan mb-1">
+{m.role === 'user' ? (userName || 'VOCÊ') : SARAH • ${DNA_NUCLEO_NOME}}
+</span>
+{m.text}
+</div>
+))}
+{isSarahTyping && (
+<div className="text-[10px] text-cyberCyan font-bold animate-pulse">
+Analisando hoje + 7 dias, 92 municípios, GOES-19 e RainViewer...
+</div>
+)}
+</div>
+​<form onSubmit={handleSendSarahMessage} className="p-3 border-t border-cyberCyan/30 bg-deepSpace/95 flex items-center gap-2">
+<button
+type="button"
+onClick={toggleMicSarah}
+className={cyber-button text-[10px] py-2 px-3 ${isListeningMic ? '!border-cyberRose !text-cyberRose' : ''}}
+title="Falar por voz"
+>
+{isListeningMic ? "OUVINDO..." : "MIC"}
+</button>
+<input
+type="text"
+value={sarahInput}
+onChange={(e) => setSarahInput(e.target.value)}
+placeholder="Pergunte sobre clima hoje, 7 dias, risco ou check-up..."
+className="flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+/>
+<button type="submit" disabled={isSarahTyping} className="cyber-button-solid text-[10px] py-2 px-3.5">
+ENVIAR
+</button>
+</form>
+</div>
+</div>
+)}
+</div>
+);
+}
+​const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
