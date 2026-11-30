@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#02040A" />
+  <title>RARU NEXUS V11.2 PLUS — Cidadão Sensor &amp; GADE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            void: '#02040A',
+            deepSpace: '#030712',
+            commandPanel: '#061021',
+            cyberCyan: '#00F2FE',
+            cyberBlue: '#38BDF8',
+            cyberGreen: '#00FF9D',
+            cyberAmber: '#FFB703',
+            cyberRose: '#FF2A85'
+          },
+          fontFamily: {
+            display: ['Orbitron', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #02040A;
+      color: #E2E8F0;
+      font-family: 'JetBrains Mono', monospace;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .permitir-selecao, input, textarea, select {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+    .seu-container-raru {
+      min-height: 100vh;
+      padding: 12px;
+      background: radial-gradient(circle at top, rgba(0, 242, 254, 0.08), transparent 45%), #02040A;
+    }
+    .cyber-card {
+      background: rgba(6, 16, 33, 0.92);
+      border: 1px solid rgba(0, 242, 254, 0.35);
+      border-radius: 20px;
+      padding: 14px;
+    }
+    .cyber-button {
+      background: rgba(3, 7, 18, 0.95);
+      color: #00F2FE;
+      border: 1px solid rgba(0, 242, 254, 0.55);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+    .cyber-button-solid {
+      background: #00F2FE;
+      color: #030712;
+      border: 1px solid #00F2FE;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+    }
+    .cyber-button-danger {
+      background: rgba(255, 42, 133, 0.16);
+      color: #FF2A85;
+      border: 1px solid rgba(255, 42, 133, 0.55);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .raru-store-btn {
+      background: rgba(3, 7, 18, 0.92);
+      color: #00F2FE;
+      border: 1px solid rgba(0, 242, 254, 0.45);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .raru-store-btn.ativo {
+      background: #00F2FE;
+      color: #030712;
+      border-color: #00F2FE;
+    }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes radarSweep {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .animate-radar-sweep {
+      animation: radarSweep 6s linear infinite;
+      transform-origin: 50% 50%;
+    }
+    .hud-wall-mode .seu-container-raru {
+      max-width: 100% !important;
+      padding: 8px !important;
+    }
+    .vist-modulo-root .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .vist-modulo-root .card { background: rgba(6, 16, 33, 0.92); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 16px; padding: 14px; }
+    .vist-modulo-root .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .vist-modulo-root .logo { font-weight: 900; font-size: 13px; color: #00F2FE; }
+    .vist-modulo-root .logo small { display: block; font-size: 10px; color: #94a3b8; font-weight: 600; }
+    .vist-modulo-root label { display: block; font-size: 10px; font-weight: 800; color: #00F2FE; margin-bottom: 4px; text-transform: uppercase; }
+    .vist-modulo-root input, .vist-modulo-root select, .vist-modulo-root textarea { width: 100%; background: #02040A; color: #fff; border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 10px; padding: 9px 10px; font-size: 12px; }
+    .vist-modulo-root .btn { border: none; border-radius: 10px; padding: 9px 12px; font-size: 11px; font-weight: 800; cursor: pointer; text-transform: uppercase; }
+    .vist-modulo-root .btn-small { padding: 6px 10px; font-size: 10px; }
+    .vist-modulo-root .btn-cyan { background: #00F2FE; color: #02040A; }
+    .vist-modulo-root .btn-green { background: #00FF9D; color: #02040A; }
+    .vist-modulo-root .btn-pink { background: #FF2A85; color: #fff; }
+    .vist-modulo-root .btn-red { background: #ef4444; color: #fff; }
+    .vist-modulo-root .btn-ghost { background: rgba(0, 242, 254, 0.12); color: #00F2FE; border: 1px solid rgba(0, 242, 254, 0.4); }
+    .vist-modulo-root .chip { background: #02040A; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 7px 9px; font-size: 10px; font-weight: 700; text-align: left; cursor: pointer; }
+    .vist-modulo-root .chip.ativo { background: #00F2FE; color: #02040A; border-color: #00F2FE; }
+    .vist-modulo-root .chip.defesa.ativo { background: #FF2A85; color: #fff; border-color: #FF2A85; }
+    .vist-modulo-root .camera-box { position: relative; width: 100%; min-height: 240px; max-height: 360px; background: #000; border: 1px solid rgba(0, 242, 254, 0.4); border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .vist-modulo-root video { width: 100%; height: 100%; max-height: 360px; object-fit: cover; transition: transform 0.2s ease; }
+    .vist-modulo-root .etq { position: absolute; z-index: 5; background: rgba(2, 4, 10, 0.78); color: #00F2FE; border: 1px solid rgba(0, 242, 254, 0.35); padding: 3px 7px; border-radius: 6px; font-size: 9px; font-weight: 800; }
+    .vist-modulo-root .hud { display: none; position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+    .vist-modulo-root .hud.on { display: block; }
+    .vist-modulo-root .grade { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(0, 242, 254, 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 242, 254, 0.12) 1px, transparent 1px); background-size: 32px 32px; }
+    .vist-modulo-root .hud-corner { position: absolute; width: 18px; height: 18px; }
+    .vist-modulo-root .hud-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; }
+    .vist-modulo-root .anel, .vist-modulo-root .anel2 { position: absolute; inset: 8px; border: 1px dashed rgba(0, 242, 254, 0.6); border-radius: 50%; }
+    .vist-modulo-root .cruz-h { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 242, 254, 0.5); }
+    .vist-modulo-root .cruz-v { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0, 242, 254, 0.5); }
+    .vist-modulo-root .ponto { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #00FF9D; }
+    .vist-modulo-root .scan-line { display: none; position: absolute; left: 0; right: 0; height: 2px; background: #00FF9D; box-shadow: 0 0 12px #00FF9D; z-index: 6; }
+    .vist-modulo-root .carimbo { display: flex; flex-direction: column; gap: 2px; background: #02040A; border: 1px solid rgba(0, 255, 157, 0.4); border-radius: 10px; padding: 8px 10px; font-size: 11px; }
+    .vist-modulo-root .preview-pdf { display: none; width: 100%; height: 320px; border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 10px; background: #02040A; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const NOME_SISTEMA_COMPLETO = "RARU NEXUS V11.2 PLUS";
+    const TITULO_OFICIAL_RARU = "RARU NEXUS";
+    const SUBTITULO_OFICIAL_RARU = "CIDADÃO SENSOR & GADE";
+    const COMPLEMENTO_OFICIAL_RARU = "NÚCLEO METEOROLÓGICO 92 RJ";
+    const DNA_NUCLEO_NOME = "SARAH IA NEXUS";
+    const SARAH_PROXY_URL = "https://sarah-proxy.rarunexus.workers.dev";
+    const shareMessageText = `RARU NEXUS V11.2 PLUS — Cidadão Sensor & GADE (Mesquita / 92 Municípios RJ): https://rarunexus.pages.dev`;
+
+    let globalSaudacaoEmitida = false;
+
+    const ESTADO_CLIMA_AUTOMATICO_92 = {
+      municipios: {},
+      resumoCriticoRJ: [],
+      atualizadoEm: "",
+      statusRede: "AGUARDANDO SINCRONIZAÇÃO",
+      rainviewerHost: "https://tilecache.rainviewer.com",
+      rainviewerFrames: []
+    };
+
+    document.addEventListener("contextmenu", (e) => {
+      if (!e.target.closest(".permitir-selecao, input, textarea, select")) e.preventDefault();
+    });
+    ["copy", "cut", "dragstart"].forEach((ev) => {
+      document.addEventListener(ev, (e) => {
+        if (!e.target.closest(".permitir-selecao, input, textarea, select")) e.preventDefault();
+      });
+    });
+
+    function limparTextoParaFala(txt = "") {
+      return String(txt)
+        .replace(/[*#_`~]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function bloquearCalmaAlexander(txt = "") {
+      return String(txt || "").trim();
+    }
+
+    function falarImitada(texto, _perfilVoz = "sarah") {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(limparTextoParaFala(texto));
+        utter.lang = "pt-BR";
+        utter.rate = 1.02;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function falarRoboMasculino(texto, onStart, onEnd) {
+      try {
+        if (!("speechSynthesis" in window)) {
+          if (onEnd) onEnd();
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(limparTextoParaFala(texto));
+        utter.lang = "pt-BR";
+        utter.rate = 1.0;
+        const vozes = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const vozPt = vozes.find(v => /pt[-_]BR/i.test(v.lang)) || vozes.find(v => /pt/i.test(v.lang));
+        if (vozPt) utter.voice = vozPt;
+        utter.onstart = () => { if (onStart) onStart(); };
+        utter.onend = () => { if (onEnd) onEnd(); };
+        utter.onerror = () => { if (onEnd) onEnd(); };
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        if (onEnd) onEnd();
+      }
+    }
+
+    function avaliarRiscoMeteorologico(chuvaNum = 0, probNum = 0, ventoNum = 0, rajadaNum = 0) {
+      const raj = Math.max(Number(ventoNum) || 0, Number(rajadaNum) || 0);
+      const chuva = Number(chuvaNum) || 0;
+      const prob = Number(probNum) || 0;
+      if (chuva >= 10 || raj >= 55 || prob >= 85) {
+        return { nivel: "R4 - ALERTA SEVERO", severidade: "CRÍTICO" };
+      }
+      if (chuva >= 2.5 || raj >= 40 || prob >= 65) {
+        return { nivel: "R3 - ALERTA ALTO", severidade: "ALTO" };
+      }
+      if (chuva > 0 || prob >= 35 || raj >= 28) {
+        return { nivel: "R2 - ATENÇÃO OPERACIONAL", severidade: "MODERADO" };
+      }
+      return { nivel: "R1 - BAIXO / PREVENTIVO", severidade: "BAIXO" };
+    }
+
+    function formatarResumo7DiasMunicipio(mObj) {
+      if (!mObj || !Array.isArray(mObj.forecast7d) || !mObj.forecast7d.length) {
+        return "Projeção de 7 dias em sincronização.";
+      }
+      const totalChuva = mObj.forecast7d.reduce((acc, d) => acc + (Number(d.chuvaTotalMm) || 0), 0).toFixed(1);
+      const diasChuva = mObj.forecast7d.filter(d => (Number(d.chuvaTotalMm) || 0) >= 1).length;
+      return `Próximos 7 dias: acumulado de ${totalChuva} mm, com ${diasChuva} dia(s) de chuva significativa.`;
+    }
+
+    function executarCheckupModulosAether92(abaAtual, municipio, bairro, nomePessoa) {
+      let rotas = [];
+      let monitores = [];
+      let zeladoria = [];
+      try { rotas = JSON.parse(localStorage.getItem("rotasFugaReais") || "[]"); } catch (e) {}
+      try { monitores = JSON.parse(localStorage.getItem("monitoresCADE") || "[]"); } catch (e) {}
+      try { zeladoria = JSON.parse(localStorage.getItem("raru_zeladoria_logs") || "[]"); } catch (e) {}
+      const rotasDeFugaAtivas = Array.isArray(rotas) ? rotas.length : 0;
+      const monitoresCadeAtivos = Array.isArray(monitores) ? monitores.length : 0;
+      const registrosZeladoria = Array.isArray(zeladoria) ? zeladoria.length : 0;
+      return {
+        rotasDeFugaAtivas,
+        monitoresCadeAtivos,
+        registrosZeladoria,
+        resumoCheckup: `Check-up (${abaAtual} · ${municipio}/${bairro}${nomePessoa ? ` · ${nomePessoa}` : ""}): ${rotasDeFugaAtivas} rotas ativas, ${monitoresCadeAtivos} monitores e ${registrosZeladoria} registros de zeladoria.`
+      };
+    }
+
+    function montarPersonalidadeSarah(bairro, municipio, nomePessoa, checkupObj, dadosClimaContexto) {
+      const m = ESTADO_CLIMA_AUTOMATICO_92.municipios[municipio] || dadosClimaContexto || {};
+      return `Você é a ${DNA_NUCLEO_NOME}, assistente tática do ${NOME_SISTEMA_COMPLETO} (${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU}). Atue com clareza, objetividade e acolhimento comunitário em ${bairro}, ${municipio} (RJ). Operador: ${nomePessoa || "não informado"}. Dados atuais: temp ${m.temp || "--"}, chuva ${m.chuva || "--"} (prob. ${m.probChuva || "--"}), vento ${m.vento || "--"}, risco ${m.risco || "--"}. ${checkupObj?.resumoCheckup || ""}`;
+    }
+
+    function SeletorVozGlobal({ perfilVozId, setPerfilVozId }) {
+      const opcoes = [
+        { id: "sarah", nome: "Sarah Tática (pt-BR)" },
+        { id: "operacional", nome: "Despacho Operacional (pt-BR)" }
+      ];
+      return (
+        <div className="bg-void/90 border border-cyberCyan/50 rounded-xl p-3.5 space-y-2">
+          <span className="text-white font-black text-xs font-display block">PERFIL DE SÍNTESE DE VOZ</span>
+          <div className="flex flex-wrap gap-2">
+            {opcoes.map((op) => (
+              <button
+                key={op.id}
+                type="button"
+                onClick={() => {
+                  setPerfilVozId(op.id);
+                  try { localStorage.setItem("raru_perfil_voz", op.id); } catch (e) {}
+                  falarImitada(`Perfil de voz alterado para ${op.nome}.`, op.id);
+                }}
+                className={`raru-store-btn ${perfilVozId === op.id ? "ativo" : ""}`}
+              >
+                {op.nome}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    async function chamarSarah(_modo, mensagensHistorico,
