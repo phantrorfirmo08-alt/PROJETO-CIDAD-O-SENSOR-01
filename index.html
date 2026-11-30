@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+isso<!DOCTYPE html>
 <html lang="pt-br" class="dark">
 <head>
 <meta charset="UTF-8">
@@ -2839,4 +2839,369 @@ function EstacaoSobrevivenciaModuleV12({ showToast, userName, onAtualizarNome, o
     { rh: 'RH V', nome: 'Baía de Guanabara', nivel: 68, chuva: 62, alerta: 'Atenção', cor: '#ffca28', obs: 'Mesquita · Duque de Caxias · Rio de Janeiro · Niterói' },
     { rh: 'RH VI', nome: 'Lagos São João', nivel: 45, chuva: 28, alerta: 'Normal', cor: '#00e676', obs: 'Cabo Frio · Araruama · Maricá' },
     { rh: 'RH VII', nome: 'Rio Dois Rios', nivel: 61, chuva: 48, alerta: 'Atenção', cor: '#ffca28', obs: 'Nova Friburgo · Bom Jardim' },
-    { rh: 'RH VIII', nome: 'Macaé e das Ostras', nivel: 82,
+    { rh: 'RH VIII', nome: 'Macaé e das Ostras', nivel: 82, chuva: 67, alerta: 'ALTO' },
+  { nome: 'Baixo Paraíba do Sul e Itabapoana', nivel: 49, chuva: 30, alerta: 'ESTÁVEL' },
+  { nome: 'Rio Sarapuí / Baixada Fluminense', nivel: 76, chuva: 58, alerta: 'ALERTA' }
+];
+
+function App() {
+  const [tab, setTab] = useState('painel');
+  const [cityName, setCityName] = useState('Mesquita');
+  const [fontScale, setFontScale] = useState(16);
+  const [wallMode, setWallMode] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [isScanning, setIsScanning] = useState(false);
+  const [zeladoriaLogs, setZeladoriaLogs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('raru_zeladoria_logs');
+      return saved ? JSON.parse(saved) : [
+        { id: 1, acao: 'Limpeza de bueiro', local: 'Rocha Sobrinho • Mesquita', hora: '08:10' },
+        { id: 2, acao: 'Vistoria de encosta', local: 'Comunidade do Sebinho • Rua Amazonas', hora: '09:25' }
+      ];
+    } catch {
+      return [];
+    }
+  });
+  const [acaoZel, setAcaoZel] = useState('');
+  const [localZel, setLocalZel] = useState('');
+  const [rotas, setRotas] = useState(() => {
+    try {
+      const saved = localStorage.getItem('raru_rotas_abrigo');
+      return saved ? JSON.parse(saved) : [
+        { id: 1, rota: 'Rua Amazonas -> Praça do Campo do Bairro 13', abrigo: 'Ponto de Apoio Rocha Sobrinho', status: 'LIBERADA' }
+      ];
+    } catch {
+      return [];
+    }
+  });
+  const [novaRota, setNovaRota] = useState('');
+  const [novoAbrigo, setNovoAbrigo] = useState('');
+  const [esgMaterial, setEsgMaterial] = useState('PET');
+  const [esgPesoKg, setEsgPesoKg] = useState('4.5');
+  const [esgPesagens, setEsgPesagens] = useState(() => {
+    try {
+      const saved = localStorage.getItem('raru_esg_pesagens');
+      return saved ? JSON.parse(saved) : [
+        { id: 1, material: 'PET', kg: 3.2, co2: 4.8, agua: 64, pts: 32, hora: '08:40' },
+        { id: 2, material: 'ALUMÍNIO', kg: 1.4, co2: 12.6, agua: 49, pts: 42, hora: '09:15' }
+      ];
+    } catch {
+      return [];
+    }
+  });
+  const [chatInput, setChatInput] = useState('');
+  const [chatHistory, setChatHistory] = useState(() => {
+    try {
+      const saved = localStorage.getItem('raru_sarah_chat');
+      return saved ? JSON.parse(saved) : [
+        { role: 'ai', text: 'SARAH AI online. Monitoramento ativo em Mesquita e nos 92 municípios do Rio de Janeiro.' }
+      ];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--fs', `${fontScale}px`);
+  }, [fontScale]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('raru_zeladoria_logs', JSON.stringify(zeladoriaLogs));
+    } catch {}
+  }, [zeladoriaLogs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('raru_rotas_abrigo', JSON.stringify(rotas));
+    } catch {}
+  }, [rotas]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('raru_esg_pesagens', JSON.stringify(esgPesagens));
+    } catch {}
+  }, [esgPesagens]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('raru_sarah_chat', JSON.stringify(chatHistory.slice(-40)));
+    } catch {}
+  }, [chatHistory]);
+
+  function falarTexto(texto) {
+    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(String(texto).slice(0, 240));
+      utterance.lang = 'pt-BR';
+      window.speechSynthesis.speak(utterance);
+    } catch {}
+  }
+
+  function registrarZeladoria(e) {
+    if (e) e.preventDefault();
+    if (!acaoZel.trim() && !localZel.trim()) return;
+    const item = {
+      id: Date.now(),
+      acao: acaoZel.trim() || 'Limpeza de bueiro',
+      local: localZel.trim() || `Rocha Sobrinho / Sebinho • ${cityName}`,
+      hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    };
+    setZeladoriaLogs(prev => [item, ...prev]);
+    setAcaoZel('');
+    setLocalZel('');
+    falarTexto(`Registro salvo: ${item.acao} em ${item.local}.`);
+  }
+
+  function adicionarRota(e) {
+    if (e) e.preventDefault();
+    if (!novaRota.trim() && !novoAbrigo.trim()) return;
+    setRotas(prev => [{
+      id: Date.now(),
+      rota: novaRota.trim() || `Eixo seguro • ${cityName}`,
+      abrigo: novoAbrigo.trim() || 'Abrigo Comunitário',
+      status: 'LIBERADA'
+    }, ...prev]);
+    setNovaRota('');
+    setNovoAbrigo('');
+  }
+
+  function registrarPesagemEsg(e) {
+    if (e) e.preventDefault();
+    const kg = Math.max(0.1, parseFloat(esgPesoKg) || 0);
+    const fatores = {
+      PET: { co2: 1.5, agua: 20, pts: 10 },
+      ALUMÍNIO: { co2: 9.0, agua: 35, pts: 30 },
+      PAPELÃO: { co2: 1.2, agua: 18, pts: 8 },
+      VIDRO: { co2: 0.6, agua: 10, pts: 6 },
+      FERRO: { co2: 1.8, agua: 15, pts: 12 },
+      'ÓLEO USADO': { co2: 2.5, agua: 25000, pts: 40 }
+    };
+    const f = fatores[esgMaterial] || fatores.PET;
+    setEsgPesagens(prev => [{
+      id: Date.now(),
+      material: esgMaterial,
+      kg: Number(kg.toFixed(2)),
+      co2: Number((kg * f.co2).toFixed(2)),
+      agua: Math.round(kg * f.agua),
+      pts: Math.round(kg * f.pts),
+      hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    }, ...prev]);
+  }
+
+  function enviarMensagemSarah(e) {
+    if (e) e.preventDefault();
+    const txt = chatInput.trim();
+    if (!txt) return;
+    const baciaRef = baciasHidrograficasRJ.find(b => b.nome.includes('Sarapuí')) || baciasHidrograficasRJ[0];
+    const resposta = `${cityName} ativo • Bacia ${baciaRef.nome} em ${baciaRef.nivel}% (${baciaRef.alerta}) • ${zeladoriaLogs.length} registro(s) de zeladoria e ${esgPesagens.length} pesagem(ns) ESG.`;
+    setChatHistory(prev => [...prev, { role: 'user', text: txt }, { role: 'ai', text: resposta }]);
+    setChatInput('');
+    falarTexto(resposta);
+  }
+
+  const totaisEsg = esgPesagens.reduce((acc, item) => ({
+    kg: Number((acc.kg + (item.kg || 0)).toFixed(2)),
+    co2: Number((acc.co2 + (item.co2 || 0)).toFixed(2)),
+    agua: acc.agua + (item.agua || 0),
+    pts: acc.pts + (item.pts || 0)
+  }), { kg: 0, co2: 0, agua: 0, pts: 0 });
+
+  return React.createElement('div', {
+    className: wallMode ? 'app-shell wall-mode' : 'app-shell'
+  },
+    React.createElement('header', { className: 'topbar' },
+      React.createElement('div', { className: 'between' },
+        React.createElement('div', null,
+          React.createElement('div', { className: 'brand' }, 'RARU NEXUS V11.2 PLUS • AETHER-92 AI'),
+          React.createElement('div', { className: 'sub' }, `Município ativo: ${cityName} • Rio de Janeiro`)
+        ),
+        React.createElement('div', { className: 'row' },
+          React.createElement('button', {
+            type: 'button',
+            className: 'pill',
+            onClick: () => setFontScale(s => Math.max(13, s - 1))
+          }, 'A-'),
+          React.createElement('button', {
+            type: 'button',
+            className: 'pill',
+            onClick: () => setFontScale(s => Math.min(22, s + 1))
+          }, 'A+'),
+          React.createElement('button', {
+            type: 'button',
+            className: wallMode ? 'pill active' : 'pill',
+            onClick: () => setWallMode(w => !w)
+          }, 'Wall'),
+          React.createElement('button', {
+            type: 'button',
+            className: voiceEnabled ? 'pill active' : 'pill',
+            onClick: () => setVoiceEnabled(v => !v)
+          }, voiceEnabled ? 'Voz ON' : 'Voz OFF')
+        )
+      ),
+      React.createElement('nav', { className: 'tabs' },
+        ['painel', 'bacias', 'zeladoria', 'rotas', 'esg', 'sarah'].map(id =>
+          React.createElement('button', {
+            key: id,
+            type: 'button',
+            className: tab === id ? 'tab active' : 'tab',
+            onClick: () => setTab(id)
+          }, id.toUpperCase())
+        )
+      )
+    ),
+    React.createElement('main', { className: 'wrap' },
+      tab === 'painel' && React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-title' }, 'Status Operacional • Telemetria e Campo'),
+        React.createElement('div', { className: 'grid3', style: { marginBottom: 12 } },
+          React.createElement('div', { className: 'kpi' },
+            React.createElement('div', { className: 'kpi-l' }, 'Município / Scanner'),
+            React.createElement('div', { className: 'kpi-v', style: { color: 'var(--cyan)' } }, `${cityName}`),
+            React.createElement('div', { className: 'kpi-s' }, isScanning ? 'Scanner ativo' : 'Scanner em espera')
+          ),
+          React.createElement('div', { className: 'kpi' },
+            React.createElement('div', { className: 'kpi-l' }, 'Registros de Zeladoria'),
+            React.createElement('div', { className: 'kpi-v', style: { color: 'var(--green)' } }, `${zeladoriaLogs.length}`),
+            React.createElement('div', { className: 'kpi-s' }, 'Salvos localmente')
+          ),
+          React.createElement('div', { className: 'kpi' },
+            React.createElement('div', { className: 'kpi-l' }, 'Balança ESG'),
+            React.createElement('div', { className: 'kpi-v', style: { color: 'var(--amber)' } }, `${totaisEsg.kg} kg`),
+            React.createElement('div', { className: 'kpi-s' }, `${totaisEsg.pts} pts • ${totaisEsg.co2} kg CO2`)
+          )
+        ),
+        React.createElement('div', { className: 'row' },
+          React.createElement('button', {
+            type: 'button',
+            className: 'btn cyan',
+            onClick: () => setIsScanning(s => !s)
+          }, isScanning ? 'Parar scanner' : 'Ativar scanner'),
+          React.createElement('button', {
+            type: 'button',
+            className: 'btn green',
+            onClick: () => setCityName(c => c === 'Mesquita' ? 'Nova Iguaçu' : 'Mesquita')
+          }, 'Alternar município'),
+          React.createElement('button', {
+            type: 'button',
+            className: 'btn violet',
+            onClick: () => {
+              const sos = `SOS VIZINHANÇA • ${cityName} • Zeladoria: ${zeladoriaLogs.length} • Rotas: ${rotas.length}`;
+              navigator.clipboard?.writeText(sos).catch(() => {});
+              falarTexto(sos);
+            }
+          }, 'Copiar SOS Vizinhança')
+        )
+      ),
+      tab === 'bacias' && React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-title' }, 'Bacias Hidrográficas • Estado do Rio de Janeiro'),
+        baciasHidrograficasRJ.map((b, idx) =>
+          React.createElement('div', { key: idx, className: 'day-row' },
+            React.createElement('strong', null, b.nome),
+            React.createElement('span', null, `Nível: ${b.nivel}% • Chuva: ${b.chuva} mm • ${b.alerta}`)
+          )
+        )
+      ),
+      tab === 'zeladoria' && React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-title' }, 'Registro de Zeladoria e Vistoria Comunitária'),
+        React.createElement('form', { className: 'row', onSubmit: registrarZeladoria },
+          React.createElement('input', {
+            value: acaoZel,
+            onChange: e => setAcaoZel(e.target.value),
+            placeholder: 'Ex: Limpeza de bueiro / Vistoria de encosta'
+          }),
+          React.createElement('input', {
+            value: localZel,
+            onChange: e => setLocalZel(e.target.value),
+            placeholder: 'Ex: Rua Amazonas, Sebinho'
+          }),
+          React.createElement('button', { type: 'submit', className: 'btn cyan' }, 'Salvar registro')
+        ),
+        React.createElement('div', { style: { marginTop: 10 } },
+          zeladoriaLogs.map(item =>
+            React.createElement('div', { key: item.id, className: 'day-row' },
+              React.createElement('span', null, `${item.hora} — ${item.acao} (${item.local})`)
+            )
+          )
+        )
+      ),
+      tab === 'rotas' && React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-title' }, 'Rotas de Fuga e Abrigos'),
+        React.createElement('form', { className: 'row', onSubmit: adicionarRota },
+          React.createElement('input', {
+            value: novaRota,
+            onChange: e => setNovaRota(e.target.value),
+            placeholder: 'Rota de evacuação...'
+          }),
+          React.createElement('input', {
+            value: novoAbrigo,
+            onChange: e => setNovoAbrigo(e.target.value),
+            placeholder: 'Abrigo / ponto de apoio...'
+          }),
+          React.createElement('button', { type: 'submit', className: 'btn green' }, 'Salvar rota')
+        ),
+        React.createElement('div', { style: { marginTop: 10 } },
+          rotas.map(r =>
+            React.createElement('div', { key: r.id, className: 'day-row' },
+              React.createElement('span', null, `${r.rota} — Abrigo: ${r.abrigo} (${r.status})`)
+            )
+          )
+        )
+      ),
+      tab === 'esg' && React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-title' }, 'Balança e Impacto ESG'),
+        React.createElement('form', { className: 'row', onSubmit: registrarPesagemEsg },
+          React.createElement('select', {
+            value: esgMaterial,
+            onChange: e => setEsgMaterial(e.target.value),
+            style: { width: 'auto' }
+          }, ['PET', 'ALUMÍNIO', 'PAPELÃO', 'VIDRO', 'FERRO', 'ÓLEO USADO'].map(m =>
+            React.createElement('option', { key: m, value: m }, m)
+          )),
+          React.createElement('input', {
+            type: 'number',
+            step: '0.1',
+            min: '0.1',
+            value: esgPesoKg,
+            onChange: e => setEsgPesoKg(e.target.value),
+            style: { width: 120 }
+          }),
+          React.createElement('button', { type: 'submit', className: 'btn green' }, 'Registrar pesagem')
+        ),
+        React.createElement('div', { style: { marginTop: 10 } },
+          esgPesagens.map(p =>
+            React.createElement('div', { key: p.id, className: 'day-row' },
+              React.createElement('span', null, `${p.hora} — ${p.material}: ${p.kg} kg • ${p.co2} kg CO2 • ${p.agua} L • ${p.pts} pts`)
+            )
+          )
+        )
+      ),
+      tab === 'sarah' && React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-title' }, 'SARAH AI • Supervisão Territorial'),
+        React.createElement('div', { className: 'chat-list', style: { marginBottom: 10 } },
+          chatHistory.map((m, i) =>
+            React.createElement('div', { key: i, className: `msg ${m.role}` }, m.text)
+          )
+        ),
+        React.createElement('form', { className: 'row', onSubmit: enviarMensagemSarah },
+          React.createElement('input', {
+            value: chatInput,
+            onChange: e => setChatInput(e.target.value),
+            placeholder: 'Perguntar sobre bacias, zeladoria, rotas ou ESG...',
+            style: { flex: 1 }
+          }),
+          React.createElement('button', { type: 'submit', className: 'btn cyan' }, 'Enviar')
+        )
+      )
+    )
+  );
+}
+
+const rootContainer = document.getElementById('root');
+if (rootContainer && window.React && window.ReactDOM) {
+  ReactDOM.createRoot(rootContainer).render(React.createElement(App));
+}
+})();
+</script>
+</body>
+</html>
