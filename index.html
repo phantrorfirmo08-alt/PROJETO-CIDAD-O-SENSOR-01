@@ -3188,4 +3188,1178 @@ function SarahChatModal({ isOpen, onClose, initialMessages, onUpdateMessages, on
         </div>
 
         <div className="px-4 py-2 bg-void/80 border-b border-cyberCyan/20 flex flex-wrap gap-2 text-[10px]">
-          <select value={municipioAtual} onChange={e =>
+          <select value={municipioAtual} onChange={e =>        <form onSubmit={handleSendMessage} className="p-3 bg-deepSpace border-t border-cyberCyan/30 flex gap-2">
+          <input type="text" value={inputText} onChange={e => setInputText(e.target.value)} placeholder="Digite sua mensagem para a Sarah..." className="flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2.5 text-xs text-white permitir-selecao" />
+          <button type="submit" disabled={isLoading} className="cyber-button-solid text-xs px-4">ENVIAR</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function QuemSomosModal({ isOpen, onClose, userName }) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[125] flex items-center justify-center bg-void/90 backdrop-blur-xl p-4" onClick={onClose}>
+      <div className="cyber-card w-full max-w-lg max-h-[85vh] overflow-y-auto space-y-4 border border-cyberCyan/60 font-mono" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-cyberCyan/30 pb-3">
+          <div>
+            <h2 className="font-display text-sm font-black text-cyberCyan uppercase">MANIFESTAÇÃO &amp; ORIGEM • {DNA_NUCLEO_NOME}</h2>
+            <p className="text-[10px] text-slate-400">{NOME_SISTEMA_COMPLETO}</p>
+          </div>
+          <button type="button" onClick={onClose} className="cyber-button-danger text-xs px-3 py-1">FECHAR</button>
+        </div>
+
+        <div className="space-y-2.5 text-xs text-slate-200 leading-relaxed permitir-selecao">
+          <p>
+            O <strong>{NOME_SISTEMA_COMPLETO}</strong> integra telemetria territorial, alerta comunitário, vistoria participativa com hash SHA-256 e Base64, monitoramento de estação e iniciativas de resiliência e cidadania nos 92 municípios do Estado do Rio de Janeiro.
+          </p>
+          <p>
+            A atuação nasce do trabalho comunitário na Baixada Fluminense e em Mesquita/RJ, articulando o <strong>Projeto Cidadão Sensor</strong>, o <strong>Grupo Comunitário A Chave da Esperança (GADE)</strong> e o <strong>Bom Dia Comunidade</strong>.
+          </p>
+          {userName && (
+            <p className="text-cyberGreen font-bold">
+              Operador identificado na sessão: {userName}
+            </p>
+          )}
+        </div>
+
+        <div className="pt-2 border-t border-cyberCyan/20 flex justify-end">
+          <button type="button" onClick={onClose} className="cyber-button-solid text-xs px-4 py-2">ENTENDIDO</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VistoriaRARU_NEXUS({ showToast, userName, perfilVozId }) {
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    const MUNICIPIOS_92_LIST = MUNICIPIOS_92.map(m => m.n);
+    const FRENTES_EQUIPES = FRENTES_EQUIPES_TABELA;
+    const TIPOS_OCORRENCIA = TIPOS_OCORRENCIA_VISTORIA;
+
+    const CHAVE_BOLETINS_B64 = "raru_nexus_b64_boletins";
+    const CHAVE_PASTA_B64 = "raru_nexus_b64_pasta";
+    const CHAVE_ZOOM_B64 = "raru_nexus_b64_zoom";
+
+    const st = {
+      selMun: MUNICIPIOS_92_LIST[0], selFrente: FRENTES_EQUIPES[0],
+      selCategoria: "MANUTENÇÃO / ZELADORIA URBANA", selTipo: "MATO ALTO",
+      gps: { lat: null, lon: null, prec: null, status: "Não capturado" },
+      cameraAtiva: false, stream: null, fotoDataUrl: "", fotoBytes: null, fotoHash: "",
+      flashAtivo: false, zoom: parseFloat(safeStorageGet(CHAVE_ZOOM_B64, "1")) || 1,
+      hudAtivo: false, scanAtivo: false, nivelAlerta: "NORMAL",
+      boletins: [], audioCtx: null, sireneAtiva: false, tipoSirene: "cemaden", timerSirene: null,
+      speechSynthesisAtivo: false, ultimosAlertaTexto: "",
+      vozesDisponiveis: [], perfilVoz: perfilVozId || "sarah",
+      nomeUsuario: userName || ""
+    };
+
+    const qs = (id) => root.querySelector("#" + id);
+
+    function falaSistemaAtiva() {
+      return safeStorageGet("raru_sound_enabled", "true") !== "false";
+    }
+
+    function liberarVoz() {
+      try {
+        if (!st.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) st.audioCtx = new AC();
+        }
+        if (st.audioCtx && st.audioCtx.state === "suspended") st.audioCtx.resume();
+      } catch (e) {}
+      if ("speechSynthesis" in window && st.vozesDisponiveis.length === 0) {
+        try { st.vozesDisponiveis = window.speechSynthesis.getVoices() || []; } catch (e) {}
+      }
+    }
+
+    function falar(texto) {
+      if (!falaSistemaAtiva()) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        const limpa = limparTextoParaFala(texto);
+        if (!limpa) return;
+        falarImitada(limpa, perfilVozId || st.perfilVoz);
+      } catch (e) {}
+    }
+
+    function atualizarStatusVoz() {
+      const el = qs("statusVoz");
+      if (!el) return;
+      if (falaSistemaAtiva() && ("speechSynthesis" in window)) {
+        el.textContent = `Voz: ATIVA (${(perfilVozId || st.perfilVoz).toUpperCase()})`;
+        el.className = "badge badge-green";
+      } else {
+        el.textContent = "Voz: MUTADA";
+        el.className = "badge";
+      }
+    }
+
+    function atualizarStatusRede() {
+      const el = qs("statusRede");
+      if (!el) return;
+      const on = navigator.onLine;
+      el.textContent = on ? "Rede: ONLINE (92 RJ)" : "Rede: OFFLINE (LOCAL)";
+      el.className = on ? "badge badge-green" : "badge";
+    }
+
+    function carregarBoletins() {
+      try { st.boletins = JSON.parse(safeStorageGet(CHAVE_BOLETINS_B64, "[]")) || []; } catch (e) { st.boletins = []; }
+    }
+
+    function salvarBoletins() {
+      safeStorageSet(CHAVE_BOLETINS_B64, JSON.stringify(st.boletins));
+    }
+
+    function popularMunicipios() {
+      const s1 = qs("selMunicipio"), s2 = qs("filtroMun");
+      if (!s1 || !s2) return;
+      s1.innerHTML = ""; s2.innerHTML = `<option value="">Todos os 92 municípios</option>`;
+      MUNICIPIOS_92_LIST.forEach((m) => {
+        const o1 = document.createElement("option"); o1.value = m; o1.textContent = m; s1.appendChild(o1);
+        const o2 = document.createElement("option"); o2.value = m; o2.textContent = m; s2.appendChild(o2);
+      });
+      s1.value = st.selMun;
+    }
+
+    function popularFrentes() {
+      const s = qs("selFrente");
+      if (!s) return;
+      s.innerHTML = "";
+      FRENTES_EQUIPES.forEach((f) => { const o = document.createElement("option"); o.value = f; o.textContent = f; s.appendChild(o); });
+      s.value = st.selFrente;
+    }
+
+    function popularTipos() {
+      const sc = qs("selCategoria"), stp = qs("selTipo");
+      if (!sc || !stp) return;
+      sc.innerHTML = "";
+      TIPOS_OCORRENCIA.forEach((g) => { const o = document.createElement("option"); o.value = g.grupo; o.textContent = g.grupo; sc.appendChild(o); });
+      sc.value = st.selCategoria;
+      atualizarListaTipos();
+    }
+
+    function atualizarListaTipos() {
+      const sc = qs("selCategoria"), stp = qs("selTipo"), chips = qs("chipsRapidos");
+      if (!sc || !stp || !chips) return;
+      const grupoObj = TIPOS_OCORRENCIA.find((g) => g.grupo === sc.value) || TIPOS_OCORRENCIA[0];
+      stp.innerHTML = "";
+      grupoObj.itens.forEach((item) => { const o = document.createElement("option"); o.value = item; o.textContent = item; stp.appendChild(o); });
+      if (grupoObj.itens.includes(st.selTipo)) stp.value = st.selTipo;
+      else { stp.value = grupoObj.itens[0]; st.selTipo = grupoObj.itens[0]; }
+
+      chips.innerHTML = "";
+      grupoObj.itens.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip" + (stp.value === item ? " ativo" : "");
+        b.textContent = item;
+        b.addEventListener("click", () => { liberarVoz(); stp.value = item; st.selTipo = item; atualizarListaTipos(); });
+        chips.appendChild(b);
+      });
+      atualizarCarimbo();
+    }
+
+    function formatarDataHora() {
+      const d = new Date(), p = (n) => String(n).padStart(2, "0");
+      return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    function gpsTexto() {
+      if (st.gps.lat !== null && st.gps.lon !== null) {
+        return `Lat ${Number(st.gps.lat).toFixed(6)}, Lon ${Number(st.gps.lon).toFixed(6)} (±${Math.round(st.gps.prec || 0)}m)`;
+      }
+      return st.gps.status;
+    }
+
+    function atualizarCarimbo() {
+      const cMun = qs("carimboMun"), cFrente = qs("carimboFrente"), cTipo = qs("carimboTipo"), cGps = qs("carimboGps"), cData = qs("carimboData"), cOp = qs("carimboOp");
+      if (cMun) cMun.textContent = st.selMun;
+      if (cFrente) cFrente.textContent = st.selFrente;
+      if (cTipo) cTipo.textContent = `${st.selCategoria} — ${st.selTipo}`;
+      if (cGps) cGps.textContent = gpsTexto();
+      if (cData) cData.textContent = formatarDataHora();
+      if (cOp) cOp.textContent = (qs("operadorNome")?.value || st.nomeUsuario || "").trim() || "Não informado";
+    }
+
+    function capturarGPS() {
+      liberarVoz();
+      const info = qs("infoGps");
+      if (!navigator.geolocation) {
+        st.gps.status = "GPS não suportado neste aparelho";
+        if (info) info.textContent = st.gps.status;
+        atualizarCarimbo();
+        return;
+      }
+      st.gps.status = "Capturando GPS...";
+      if (info) info.textContent = st.gps.status;
+      atualizarCarimbo();
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          st.gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, prec: pos.coords.accuracy, status: "GPS capturado" };
+          if (info) info.textContent = `${gpsTexto()} • https://maps.google.com/?q=${st.gps.lat},${st.gps.lon}`;
+          atualizarCarimbo();
+          falar(`GPS capturado em ${st.selMun}.`);
+        },
+        (err) => {
+          st.gps.status = "GPS negado/indisponível (" + (err.message || "erro") + ")";
+          if (info) info.textContent = st.gps.status;
+          atualizarCarimbo();
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    function aplicarZoom() {
+      const v = qs("video"), p = qs("fotoPreview"), l = qs("valorZoom");
+      if (l) l.textContent = Number(st.zoom).toFixed(1) + "x";
+      if (v) v.style.transform = `scale(${st.zoom})`;
+      if (p) p.style.transform = `scale(${st.zoom})`;
+      safeStorageSet(CHAVE_ZOOM_B64, String(st.zoom));
+    }
+
+    function alterarZoom(delta) {
+      st.zoom = Math.max(1, Math.min(4, Math.round((st.zoom + delta) * 10) / 10));
+      const r = qs("rangeZoom"); if (r) r.value = st.zoom;
+      aplicarZoom();
+    }
+
+    function montarHUD() {
+      const hud = qs("hud"); if (!hud) return;
+      const c = qs("corScanner")?.value || "#00f2fe";
+      const op = qs("operadorNome")?.value || st.nomeUsuario || "Operador";
+      hud.innerHTML = `<div class="grade"></div>
+        <div class="hud-corner" style="top:10px;left:10px;border-top:3px solid ${c};border-left:3px solid ${c}"></div>
+        <div class="hud-corner" style="top:10px;right:10px;border-top:3px solid ${c};border-right:3px solid ${c}"></div>
+        <div class="hud-corner" style="bottom:10px;left:10px;border-bottom:3px solid ${c};border-left:3px solid ${c}"></div>
+        <div class="hud-corner" style="bottom:10px;right:10px;border-bottom:3px solid ${c};border-right:3px solid ${c}"></div>
+        <div class="hud-centro"><div class="cruz-h"></div><div class="cruz-v"></div><div class="anel" style="border-color:${c}"></div><div class="anel2" style="border-color:${c}"></div><div class="ponto" style="background:${c};box-shadow:0 0 10px ${c}"></div></div>
+        <div class="etq" style="top:12px;left:38px;border-color:${c}">${st.selMun} • ${op}</div>
+        <div class="etq" style="top:12px;right:38px;border-color:${c}">ZOOM ${Number(st.zoom).toFixed(1)}x</div>
+        <div class="etq" style="bottom:12px;left:38px;border-color:${c}">${st.selTipo}</div>
+        <div class="etq" style="bottom:12px;right:38px;border-color:${c}">${formatarDataHora()}</div>`;
+    }
+
+    function atualizarScannerVisual() {
+      const scan = qs("scanLine"), hud = qs("hud"), c = qs("corScanner")?.value || "#00f2fe";
+      if (scan) {
+        scan.style.display = st.scanAtivo ? "block" : "none";
+        scan.style.background = `linear-gradient(90deg, transparent, ${c} 20%, ${c} 50%, ${c} 80%, transparent)`;
+        scan.style.boxShadow = `0 0 12px ${c}`;
+      }
+      if (hud) {
+        if (st.hudAtivo) { montarHUD(); hud.classList.add("on"); } else hud.classList.remove("on");
+      }
+    }
+
+    async function alternarFlash(ligarDesejado) {
+      liberarVoz();
+      const alvo = typeof ligarDesejado === "boolean" ? ligarDesejado : !st.flashAtivo;
+      if (st.stream) {
+        const track = st.stream.getVideoTracks()[0];
+        if (track && track.getCapabilities && track.getCapabilities().torch) {
+          try { await track.applyConstraints({ advanced: [{ torch: alvo }] }); } catch (e) {}
+        }
+      }
+      st.flashAtivo = alvo;
+      const b = qs("btnFlash"); if (b) b.textContent = st.flashAtivo ? "Flash: ON" : "Flash: OFF";
+    }
+
+    async function ligarCamera() {
+      liberarVoz();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const f = qs("inputArquivoFoto"); if (f) f.click(); return;
+      }
+      try {
+        if (st.stream) st.stream.getTracks().forEach((t) => t.stop());
+        st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        const v = qs("video"), p = qs("fotoPreview");
+        if (p) p.style.display = "none";
+        if (v) { v.srcObject = st.stream; v.style.display = "block"; await v.play(); }
+        st.cameraAtiva = true; st.fotoDataUrl = ""; st.fotoBytes = null; st.fotoHash = "";
+        const h = qs("infoHash"); if (h) h.textContent = "";
+        aplicarZoom(); atualizarScannerVisual(); falar("Câmera ligada.");
+      } catch (e) {
+        const f = qs("inputArquivoFoto"); if (f) f.click();
+      }
+    }
+
+    function desligarCamera() {
+      if (st.stream) { st.stream.getTracks().forEach((t) => t.stop()); st.stream = null; }
+      st.cameraAtiva = false;
+      const v = qs("video"); if (v) v.style.display = "none";
+      if (st.flashAtivo) alternarFlash(false);
+    }
+
+    async function sha256Buffer(buf) {
+      const hashBuffer = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function sha256Texto(txt) {
+      return sha256Buffer(new TextEncoder().encode(txt));
+    }
+
+    function dataUrlParaBytes(dataUrl) {
+      try {
+        const b64 = dataUrl.split(",")[1]; if (!b64) return null;
+        const bin = atob(b64), len = bin.length, arr = new Uint8Array(len);
+        for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      } catch (e) { return null; }
+    }
+
+    async function finalizarFotoCapturada(dataUrl, bytes) {
+      st.fotoDataUrl = dataUrl; st.fotoBytes = bytes || dataUrlParaBytes(dataUrl);
+      const p = qs("fotoPreview");
+      if (p) { p.src = dataUrl; p.style.display = "block"; }
+      aplicarZoom(); desligarCamera();
+      const h = st.fotoBytes ? await sha256Buffer(st.fotoBytes.buffer) : await sha256Texto(dataUrl);
+      st.fotoHash = h;
+      const ih = qs("infoHash"); if (ih) ih.textContent = "SHA-256: " + h;
+      falar("Foto capturada e hash SHA-256 gerado.");
+    }
+
+    async function baterFoto() {
+      liberarVoz();
+      const v = qs("video"), cv = qs("canvas");
+      if (!st.cameraAtiva || !v || !v.videoWidth || !cv) {
+        const f = qs("inputArquivoFoto"); if (f) f.click(); return;
+      }
+      const vw = v.videoWidth, vh = v.videoHeight;
+      cv.width = vw; cv.height = vh;
+      const ctx = cv.getContext("2d");
+      ctx.save();
+      if (st.zoom > 1) {
+        const sw = vw / st.zoom, sh = vh / st.zoom, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+        ctx.drawImage(v, sx, sy, sw, sh, 0, 0, vw, vh);
+      } else ctx.drawImage(v, 0, 0, vw, vh);
+      ctx.restore();
+
+      const c = qs("corScanner")?.value || "#00f2fe";
+      const op = (qs("operadorNome")?.value || st.nomeUsuario || "").trim();
+      const frenteCurta = st.selFrente.split(" - ")[0];
+      const linhas = [
+        `RARU NEXUS V11.2 PLUS • ${DNA_NUCLEO_NOME} • VISTORIA`,
+        `Município: ${st.selMun} | Setor: ${(qs("setorLocal")?.value || "").trim() || "-"}`,
+        `Frente: ${frenteCurta}`,
+        `Categoria: ${st.selCategoria}`,
+        `Ocorrência: ${st.selTipo} | Zoom: ${Number(st.zoom).toFixed(1)}x`,
+        `GPS: ${gpsTexto()}`,
+        `Data/Hora: ${formatarDataHora()}${op ? " | Op: " + op : ""}`
+      ];
+      ctx.save();
+      const boxH = linhas.length * 20 + 18;
+      ctx.fillStyle = "rgba(2,6,23,0.82)"; ctx.fillRect(14, vh - boxH - 14, vw - 28, boxH);
+      ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.strokeRect(14, vh - boxH - 14, vw - 28, boxH);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 15px monospace";
+      linhas.forEach((ln, idx) => ctx.fillText(ln, 24, vh - boxH + 10 + idx * 20));
+      ctx.restore();
+
+      if (st.flashAtivo) await alternarFlash(false);
+      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.9));
+      if (blob) {
+        const buf = await blob.arrayBuffer();
+        const reader = new FileReader();
+        reader.onload = () => finalizarFotoCapturada(reader.result, new Uint8Array(buf));
+        reader.readAsDataURL(blob);
+      } else {
+        const dUrl = cv.toDataURL("image/jpeg", 0.9);
+        finalizarFotoCapturada(dUrl, dataUrlParaBytes(dUrl));
+      }
+    }
+
+    function carregarArquivoFoto(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const buf = await file.arrayBuffer();
+        finalizarFotoCapturada(reader.result, new Uint8Array(buf));
+      };
+      reader.readAsDataURL(file);
+      ev.target.value = "";
+    }
+
+    const SirenesEmergencia = {
+      pararTudo() {
+        st.sireneAtiva = false;
+        if (st.timerSirene) { clearTimeout(st.timerSirene); st.timerSirene = null; }
+        if (st.audioCtx) { try { st.audioCtx.close(); } catch (e) {} st.audioCtx = null; }
+        const bc = qs("btnCemaden"), br = qs("btnRusso"), stEl = qs("statusSirene");
+        if (bc) { bc.textContent = "TOCAR SIRENE CEMADEN"; bc.style.background = "#0f172a"; bc.style.color = "#f8fafc"; bc.style.borderColor = "#334155"; }
+        if (br) { br.textContent = "TOCAR SIRENE RUSSO"; br.style.background = "#0f172a"; br.style.color = "#f8fafc"; br.style.borderColor = "#334155"; }
+        if (stEl) stEl.textContent = "Sirene: DESLIGADA";
+      },
+      alternar(tipo) {
+        if (!falaSistemaAtiva()) {
+          if (showToast) showToast("Áudio mutado no sistema.");
+          return;
+        }
+        if (st.sireneAtiva && st.tipoSirene === tipo) { this.pararTudo(); return; }
+        this.pararTudo();
+        st.sireneAtiva = true; st.tipoSirene = tipo;
+        const bc = qs("btnCemaden"), br = qs("btnRusso"), stEl = qs("statusSirene");
+        if (tipo === "cemaden") {
+          if (bc) { bc.textContent = "PARAR SIRENE CEMADEN"; bc.style.background = "#dc2626"; bc.style.color = "#fff"; bc.style.borderColor = "#ef4444"; }
+          if (stEl) stEl.textContent = "Sirene: CEMADEN ATIVA (6s)";
+        } else {
+          if (br) { br.textContent = "PARAR SIRENE RUSSO"; br.style.background = "#ea580c"; br.style.color = "#fff"; br.style.borderColor = "#f97316"; }
+          if (stEl) stEl.textContent = "Sirene: RUSSO ATIVA (6s)";
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AC(); st.audioCtx = ctx;
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          const vol = parseFloat(qs("volSirene")?.value || "0.7") || 0.7;
+          gain.gain.setValueAtTime(Math.max(0.05, Math.min(1, vol * 0.35)), ctx.currentTime);
+          osc.type = tipo === "cemaden" ? "sawtooth" : "square";
+          const now = ctx.currentTime;
+          for (let i = 0; i < 6; i++) {
+            const t0 = now + i * 1.0;
+            if (tipo === "cemaden") {
+              osc.frequency.setValueAtTime(520, t0);
+              osc.frequency.linearRampToValueAtTime(980, t0 + 0.5);
+              osc.frequency.linearRampToValueAtTime(520, t0 + 1.0);
+            } else {
+              osc.frequency.setValueAtTime(440, t0);
+              osc.frequency.linearRampToValueAtTime(1250, t0 + 0.7);
+              osc.frequency.linearRampToValueAtTime(440, t0 + 1.0);
+            }
+          }
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 6.0);
+        } catch (e) {}
+        st.timerSirene = setTimeout(() => this.pararTudo(), 6000);
+      }
+    };
+
+    function montarTextoAlerta() {
+      const op = (qs("operadorNome")?.value || st.nomeUsuario || "").trim();
+      const setor = (qs("setorLocal")?.value || "").trim();
+      const desc = (qs("descricao")?.value || "").trim();
+      return `ALERTA ${st.nivelAlerta} — ${NOME_SISTEMA_COMPLETO} — ${st.selMun}${setor ? " (" + setor + ")" : ""}. Frente: ${st.selFrente}. Ocorrência: ${st.selCategoria} — ${st.selTipo}. GPS: ${gpsTexto()}. Data/Hora: ${formatarDataHora()}.${op ? " Operador: " + op + "." : ""}${desc ? " Relato: " + desc : ""}`;
+    }
+
+    function atualizarAlerta() {
+      const txt = montarTextoAlerta();
+      st.ultimosAlertaTexto = txt;
+      const ta = qs("textoAlerta"); if (ta) ta.value = txt;
+      return txt;
+    }
+
+    function falarAlerta() {
+      liberarVoz();
+      const txt = atualizarAlerta();
+      falar(txt);
+    }
+
+    function copiarAlerta() {
+      const txt = atualizarAlerta();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          if (showToast) showToast("Alerta copiado.");
+        }).catch(() => {});
+      }
+    }
+
+    function enviarWhatsAppAlerta() {
+      const txt = atualizarAlerta();
+      window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(txt), "_blank", "noopener");
+    }
+
+    function montarBoletimObj() {
+      const op = (qs("operadorNome")?.value || st.nomeUsuario || "").trim();
+      const setor = (qs("setorLocal")?.value || "").trim();
+      const desc = (qs("descricao")?.value || "").trim();
+      const id = "BOL-" + Date.now().toString(36).toUpperCase();
+      return {
+        id, sistema: NOME_SISTEMA_COMPLETO, municipio: st.selMun, setor, frente: st.selFrente,
+        categoria: st.selCategoria, tipo: st.selTipo, nivelAlerta: st.nivelAlerta,
+        gps: { ...st.gps }, gpsTexto: gpsTexto(), dataHora: formatarDataHora(),
+        operador: op, descricao: desc, fotoDataUrl: st.fotoDataUrl || "", fotoHash: st.fotoHash || "",
+        temFoto: Boolean(st.fotoDataUrl)
+      };
+    }
+
+    async function salvarBoletim() {
+      liberarVoz();
+      const bol = montarBoletimObj();
+      if (!bol.fotoHash && bol.fotoDataUrl) bol.fotoHash = await sha256Texto(bol.fotoDataUrl);
+      st.boletins.unshift(bol);
+      salvarBoletins();
+      renderSessao();
+      falar(`Boletim ${bol.id} salvo em ${bol.municipio}.`);
+      if (showToast) showToast(`Boletim ${bol.id} salvo.`);
+    }
+
+    function exportarJSONBoletim(bol) {
+      const clone = { ...bol };
+      if (clone.fotoDataUrl && clone.fotoDataUrl.length > 200) {
+        clone.fotoDataUrl = `[BASE64_OMITIDO_NO_JSON_CURTO_${clone.fotoDataUrl.length}_CHARS]`;
+      }
+      const blob = new Blob([JSON.stringify(clone, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `${bol.id}_${bol.municipio}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function renderSessao() {
+      const lista = qs("listaSessao"), badge = qs("contadorSessao"), fMun = qs("filtroMun")?.value || "", fTxt = (qs("filtroBusca")?.value || "").trim().toLowerCase();
+      if (!lista || !badge) return;
+      const filtrados = st.boletins.filter((b) => {
+        if (fMun && b.municipio !== fMun) return false;
+        if (fTxt) {
+          const blob = `${b.id} ${b.municipio} ${b.setor} ${b.frente} ${b.categoria} ${b.tipo} ${b.operador} ${b.descricao} ${b.dataHora}`.toLowerCase();
+          if (!blob.includes(fTxt)) return false;
+        }
+        return true;
+      });
+      badge.textContent = `${filtrados.length} / ${st.boletins.length}`;
+      lista.innerHTML = "";
+      if (filtrados.length === 0) {
+        lista.innerHTML = `<div style="color:#94a3b8;font-size:12px;padding:8px">Nenhum boletim na sessão com esse filtro.</div>`;
+        return;
+      }
+      filtrados.forEach((b) => {
+        const idxReal = st.boletins.indexOf(b);
+        const item = document.createElement("div");
+        item.style.cssText = "background:#050b18;border:1px solid #1e293b;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px";
+        item.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div><span class="badge">${esc(b.id)}</span> <strong style="color:#f8fafc;font-size:13px">${esc(b.municipio)}</strong> <span style="color:#94a3b8;font-size:11px">• ${esc(b.dataHora)}</span></div>
+          <span class="badge badge-green">${esc(b.nivelAlerta || "NORMAL")}</span>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1"><strong>Ocorrência:</strong> ${esc(b.categoria)} — ${esc(b.tipo)}</div>
+        <div style="font-size:11px;color:#94a3b8"><strong>Frente:</strong> ${esc(b.frente)}</div>
+        <div style="font-size:11px;color:#94a3b8"><strong>GPS:</strong> ${esc(b.gpsTexto)}${b.setor ? " • <strong>Setor:</strong> " + esc(b.setor) : ""}${b.operador ? " • <strong>Op:</strong> " + esc(b.operador) : ""}</div>
+        ${b.descricao ? `<div style="font-size:12px;color:#e2e8f0;background:#0f172a;padding:6px 8px;border-radius:8px">${esc(b.descricao)}</div>` : ""}
+        ${b.fotoDataUrl ? `<img src="${b.fotoDataUrl}" alt="Evidência" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #334155">` : ""}
+        ${b.fotoHash ? `<div style="font-size:10px;color:#67e8f9;word-break:break-all;font-family:monospace">SHA-256: ${esc(b.fotoHash)}</div>` : ""}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+          <button type="button" class="btn btn-small btn-cyan" data-act="json" data-idx="${idxReal}">Baixar JSON</button>
+          <button type="button" class="btn btn-small btn-ghost" data-act="zap" data-idx="${idxReal}">WhatsApp</button>
+          <button type="button" class="btn btn-small btn-red" data-act="del" data-idx="${idxReal}">Excluir</button>
+        </div>`;
+        lista.appendChild(item);
+      });
+    }
+
+    function limparSessao() {
+      if (st.boletins.length === 0) return;
+      if (!window.confirm("Apagar todos os boletins salvos desta sessão?")) return;
+      st.boletins = []; salvarBoletins(); renderSessao();
+    }
+
+    function montarHTMLRelatorio(itens, tituloRel) {
+      const linhas = itens.map((b, i) => `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:14px;page-break-inside:avoid">
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:8px">
+          <strong>#${i + 1} • ${esc(b.id)} — ${esc(b.municipio)}</strong>
+          <span style="font-size:12px;color:#475569">${esc(b.dataHora)} • ${esc(b.nivelAlerta || "NORMAL")}</span>
+        </div>
+        <p style="margin:4px 0;font-size:13px"><strong>Frente / Equipe:</strong> ${esc(b.frente)}</p>
+        <p style="margin:4px 0;font-size:13px"><strong>Categoria / Ocorrência:</strong> ${esc(b.categoria)} — ${esc(b.tipo)}</p>
+        <p style="margin:4px 0;font-size:12px;color:#334155"><strong>GPS:</strong> ${esc(b.gpsTexto)}${b.setor ? " | <strong>Setor:</strong> " + esc(b.setor) : ""}${b.operador ? " | <strong>Operador:</strong> " + esc(b.operador) : ""}</p>
+        ${b.descricao ? `<p style="margin:6px 0;font-size:13px;background:#f8fafc;padding:8px;border-radius:6px"><strong>Relato:</strong> ${esc(b.descricao)}</p>` : ""}
+        ${b.fotoDataUrl ? `<div style="margin-top:8px"><img src="${b.fotoDataUrl}" style="max-width:100%;max-height:320px;border-radius:6px;border:1px solid #cbd5e1"></div>` : ""}
+        ${b.fotoHash ? `<p style="margin:6px 0 0;font-size:10px;color:#0f172a;word-break:break-all;font-family:monospace"><strong>Hash SHA-256:</strong> ${esc(b.fotoHash)}</p>` : ""}
+      </div>`).join("");
+      return `<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><title>${esc(tituloRel)}</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;padding:10px}h1{font-size:18px;margin:0 0 4px;color:#0369a1}.sub{font-size:12px;color:#475569;margin-bottom:14px;border-bottom:2px solid #0369a1;padding-bottom:8px}</style></head><body><h1>${esc(tituloRel)}</h1><div class="sub">${esc(NOME_SISTEMA_COMPLETO)} • Gerado em ${esc(formatarDataHora())} • Total de registros: ${itens.length}</div>${linhas || "<p>Nenhum boletim selecionado.</p>"}</body></html>`;
+    }
+
+    function gerarPDF(modo) {
+      let itens = [], titulo = "Relatório de Vistoria — RARU NEXUS";
+      if (modo === "atual") { itens = [montarBoletimObj()]; titulo = `Boletim de Vistoria — ${st.selMun}`; }
+      else {
+        const fMun = qs("filtroMun")?.value || "";
+        itens = fMun ? st.boletins.filter((b) => b.municipio === fMun) : st.boletins.slice();
+        titulo = fMun ? `Relatório Consolidado — ${fMun}` : "Relatório Consolidado — Todos os Municípios (92 RJ)";
+      }
+      const html = montarHTMLRelatorio(itens, titulo);
+      const iframe = qs("previewPdf");
+      if (iframe) { iframe.style.display = "block"; iframe.srcdoc = html; }
+      const win = window.open("", "_blank");
+      if (win) { win.document.open(); win.document.write(html); win.document.close(); setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 400); }
+    }
+
+    function pastaNome() {
+      return (qs("nomePasta")?.value || "").trim() || "Vistorias_RARU_NEXUS";
+    }
+
+    function baixarPacoteBase64() {
+      const pasta = pastaNome(); safeStorageSet(CHAVE_PASTA_B64, pasta);
+      const bol = montarBoletimObj();
+      const payload = { sistema: NOME_SISTEMA_COMPLETO, pastaSugerida: pasta, exportadoEm: formatarDataHora(), boletimAtual: bol, totalSessao: st.boletins.length, boletinsSessao: st.boletins };
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+      const blob = new Blob([b64], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `${pasta}_${bol.id}.b64.txt`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      const ip = qs("infoPasta"); if (ip) ip.textContent = `Arquivo .b64.txt gerado (${pasta}).`;
+    }
+
+    function copiarBase64() {
+      const bol = montarBoletimObj();
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(bol))));
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(b64).then(() => {
+          if (showToast) showToast("Base64 copiado.");
+        }).catch(() => {});
+      }
+    }
+
+    async function enviarWebhook() {
+      const url = (qs("urlWebhook")?.value || "").trim();
+      const stEl = qs("statusWebhook");
+      if (!url) { if (stEl) stEl.textContent = "Webhook: informe a URL do webhook primeiro."; return; }
+      const bol = montarBoletimObj();
+      if (!bol.fotoHash && bol.fotoDataUrl) bol.fotoHash = await sha256Texto(bol.fotoDataUrl);
+      if (stEl) stEl.textContent = "Webhook: enviando...";
+      try {
+        await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sistema: NOME_SISTEMA_COMPLETO, pasta: pastaNome(), boletim: bol }) });
+        if (stEl) stEl.textContent = `Webhook: enviado (${bol.id} • ${formatarDataHora()}).`;
+      } catch (e) {
+        if (stEl) stEl.textContent = "Webhook: falha ao enviar (" + (e.message || "erro") + ").";
+      }
+    }
+
+    carregarBoletins(); popularMunicipios(); popularFrentes(); popularTipos();
+    const np = qs("nomePasta"); if (np) np.value = safeStorageGet(CHAVE_PASTA_B64, "Vistorias_RARU_NEXUS");
+    const opInput = qs("operadorNome"); if (opInput && userName) opInput.value = userName;
+    const rz = qs("rangeZoom"); if (rz) rz.value = st.zoom;
+    aplicarZoom(); atualizarStatusRede(); atualizarStatusVoz(); atualizarCarimbo(); renderSessao();
+
+    const eventos = [
+      ["selMunicipio", "change", (e) => { st.selMun = e.target.value; atualizarCarimbo(); }],
+      ["selFrente", "change", (e) => { st.selFrente = e.target.value; atualizarCarimbo(); }],
+      ["selCategoria", "change", (e) => { st.selCategoria = e.target.value; atualizarListaTipos(); }],
+      ["selTipo", "change", (e) => { st.selTipo = e.target.value; atualizarListaTipos(); }],
+      ["setorLocal", "input", atualizarCarimbo],
+      ["operadorNome", "input", atualizarCarimbo],
+      ["btnGps", "click", capturarGPS],
+      ["btnLigarCam", "click", ligarCamera],
+      ["btnBaterFoto", "click", baterFoto],
+      ["btnArquivoFoto", "change", () => { const f = qs("inputArquivoFoto"); if (f) f.click(); }],
+      ["inputArquivoFoto", "change", carregarArquivoFoto],
+      ["btnZoomMenos", "click", () => alterarZoom(-0.2)],
+      ["btnZoomMais", "click", () => alterarZoom(0.2)],
+      ["rangeZoom", "input", (e) => { st.zoom = parseFloat(e.target.value) || 1; aplicarZoom(); montarHUD(); }],
+      ["btnFlash", "click", () => alternarFlash()],
+      ["btnHud", "click", () => { liberarVoz(); st.hudAtivo = !st.hudAtivo; const b = qs("btnHud"); if (b) b.textContent = st.hudAtivo ? "HUD: ON" : "HUD: OFF"; atualizarScannerVisual(); }],
+      ["btnScan", "click", () => { liberarVoz(); st.scanAtivo = !st.scanAtivo; const b = qs("btnScan"); if (b) b.textContent = st.scanAtivo ? "Scan: ON" : "Scan: OFF"; atualizarScannerVisual(); }],
+      ["corScanner", "change", atualizarScannerVisual],
+      ["btnCemaden", "click", () => { liberarVoz(); SirenesEmergencia.alternar("cemaden"); }],
+      ["btnRusso", "click", () => { liberarVoz(); SirenesEmergencia.alternar("russo"); }],
+      ["btnPararSirene", "click", () => SirenesEmergencia.pararTudo()],
+      ["btnFalarAlerta", "click", falarAlerta],
+      ["btnCopiarAlerta", "click", copiarAlerta],
+      ["btnZapAlerta", "click", enviarWhatsAppAlerta],
+      ["btnSalvarBoletim", "click", salvarBoletim],
+      ["btnPdfAtual", "click", () => gerarPDF("atual")],
+      ["btnPdfTodos", "click", () => gerarPDF("todos")],
+      ["btnBaixarB64", "click", baixarPacoteBase64],
+      ["btnCopiarB64", "click", copiarBase64],
+      ["btnEnviarWebhook", "click", enviarWebhook],
+      ["filtroMun", "change", renderSessao],
+      ["filtroBusca", "input", renderSessao],
+      ["btnLimparSessao", "click", limparSessao]
+    ];
+
+    const removers = [];
+    eventos.forEach(([id, evName, fn]) => {
+      const el = qs(id);
+      if (el) { el.addEventListener(evName, fn); removers.push(() => el.removeEventListener(evName, fn)); }
+    });
+
+    root.querySelectorAll("[data-alerta]").forEach((btn) => {
+      const fn = () => {
+        liberarVoz();
+        st.nivelAlerta = btn.getAttribute("data-alerta");
+        root.querySelectorAll("[data-alerta]").forEach((x) => x.classList.remove("ativo"));
+        btn.classList.add("ativo");
+        atualizarAlerta();
+      };
+      btn.addEventListener("click", fn);
+      removers.push(() => btn.removeEventListener("click", fn));
+    });
+
+    const listaSessaoEl = qs("listaSessao");
+    const onListaClick = (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-act"), idx = parseInt(btn.getAttribute("data-idx"), 10), bol = st.boletins[idx];
+      if (!bol) return;
+      if (act === "json") exportarJSONBoletim(bol);
+      else if (act === "zap") {
+        const msg = `BOLETIM ${bol.id} — ${NOME_SISTEMA_COMPLETO} — ${bol.municipio} (${bol.dataHora})\nOcorrência: ${bol.categoria} — ${bol.tipo}\nGPS: ${bol.gpsTexto}${bol.fotoHash ? "\nSHA-256: " + bol.fotoHash : ""}`;
+        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(msg), "_blank", "noopener");
+      } else if (act === "del") {
+        if (!window.confirm(`Excluir boletim ${bol.id}?`)) return;
+        st.boletins.splice(idx, 1); salvarBoletins(); renderSessao();
+      }
+    };
+    if (listaSessaoEl) { listaSessaoEl.addEventListener("click", onListaClick); removers.push(() => listaSessaoEl.removeEventListener("click", onListaClick)); }
+
+    const onOnline = () => atualizarStatusRede();
+    const onOffline = () => atualizarStatusRede();
+    window.addEventListener("online", onOnline); window.addEventListener("offline", onOffline);
+    removers.push(() => { window.removeEventListener("online", onOnline); window.removeEventListener("offline", onOffline); });
+
+    return () => {
+      removers.forEach((fn) => fn());
+      SirenesEmergencia.pararTudo();
+      desligarCamera();
+    };
+  }, [perfilVozId, userName]);
+
+  return (
+    <div ref={rootRef} className="vist-modulo-root">
+      <div className="wrap">
+        <div className="card card-destaque">
+          <div className="topbar">
+            <div className="logo">
+              CIDADÃO SENSOR • VISTORIA PARTICIPATIVA (BASE64)
+              <small>Monitoramento urbano • {NOME_SISTEMA_COMPLETO} • {COMPLEMENTO_OFICIAL_RARU} • 92 municípios RJ</small>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <span id="statusRede" className="badge badge-green">Rede: ONLINE (92 RJ)</span>
+              <span id="statusVoz" className="badge badge-green">Voz: ATIVA</span>
+            </div>
+          </div>
+
+          <div className="hud-strip">
+            <span className="hud-pill cyan">BASE64 + SHA-256</span>
+            <span className="hud-pill">92 MUNICÍPIOS RJ</span>
+            <span className="hud-pill cyan">SIRENE CEMADEN &amp; RUSSO</span>
+            <span className="hud-pill">RELATÓRIO PDF A4</span>
+          </div>
+
+          <div className="carimbo">
+            <div><strong>Município:</strong> <span id="carimboMun">Mesquita</span></div>
+            <div><strong>Frente / Equipe:</strong> <span id="carimboFrente">Projeto Cidadão Sensor</span></div>
+            <div><strong>Ocorrência:</strong> <span id="carimboTipo">MANUTENÇÃO / ZELADORIA URBANA — MATO ALTO</span></div>
+            <div><strong>GPS:</strong> <span id="carimboGps">Não capturado</span></div>
+            <div><strong>Data / Hora:</strong> <span id="carimboData">--/--/---- --:--:--</span> • <strong>Operador:</strong> <span id="carimboOp">Não informado</span></div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            <div><label htmlFor="selMunicipio">Município (92 RJ)</label><select id="selMunicipio" /></div>
+            <div><label htmlFor="selFrente">Frente / Equipe / Origem</label><select id="selFrente" /></div>
+            <div><label htmlFor="selCategoria">Categoria</label><select id="selCategoria" /></div>
+            <div><label htmlFor="selTipo">Tipo de ocorrência</label><select id="selTipo" /></div>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <label>Atalhos rápidos da categoria</label>
+            <div id="chipsRapidos" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 10 }}>
+            <div><label htmlFor="setorLocal">Bairro / Rua / Ponto de referência</label><input id="setorLocal" type="text" placeholder="Ex.: Rocha Sobrinho / Rua Amazonas" /></div>
+            <div><label htmlFor="operadorNome">Operador / Voluntário (opcional)</label><input id="operadorNome" type="text" placeholder="Seu nome" /></div>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <label htmlFor="descricao">Descrição / Relato da vistoria</label>
+            <textarea id="descricao" rows="2" placeholder="Descreva o que foi observado em campo..." />
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>
+            <button id="btnGps" type="button" className="btn btn-cyan">Capturar GPS</button>
+            <span id="infoGps" style={{ fontSize: 12, color: '#94a3b8' }}>GPS não capturado</span>
+          </div>
+        </div>
+
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+            <strong style={{ color: '#00f2fe', fontSize: 13 }}>Câmera, Scanner HUD &amp; Evidência Fotográfica</strong>
+            <span id="infoHash" style={{ fontSize: 10, color: '#67e8f9', wordBreak: 'break-all' }} />
+          </div>
+
+          <div className="camera-box">
+            <video id="video" playsInline autoPlay muted style={{ display: 'none' }} />
+            <img id="fotoPreview" alt="Foto da vistoria" style={{ display: 'none', maxWidth: '100%', maxHeight: '100%' }} />
+            <div id="scanLine" className="scan-line" />
+            <div id="hud" className="hud" />
+            <canvas id="canvas" style={{ display: 'none' }} />
+            <input id="inputArquivoFoto" type="file" accept="image/*" capture="environment" style={{ display: 'none' }} />
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+            <button id="btnLigarCam" type="button" className="btn btn-cyan">Ligar Câmera</button>
+            <button id="btnBaterFoto" type="button" className="btn btn-green">Bater Foto</button>
+            <button id="btnArquivoFoto" type="button" className="btn btn-ghost">Escolher / Foto</button>
+            <button id="btnFlash" type="button" className="btn btn-ghost">Flash: OFF</button>
+            <button id="btnHud" type="button" className="btn btn-ghost">HUD: OFF</button>
+            <button id="btnScan" type="button" className="btn btn-ghost">Scan: OFF</button>
+            <select id="corScanner" style={{ width: 'auto', padding: '7px 10px', fontSize: 12 }}>
+              <option value="#00f2fe">Scanner Ciano</option>
+              <option value="#00ff9d">Scanner Verde</option>
+              <option value="#fbbf24">Scanner Âmbar</option>
+              <option value="#f43f5e">Scanner Vermelho</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            <button id="btnZoomMenos" type="button" className="btn btn-small btn-ghost">-</button>
+            <span style={{ fontSize: 12, color: '#cbd5e1' }}>Zoom: <strong id="valorZoom">1.0x</strong></span>
+            <input id="rangeZoom" className="range" type="range" min="1" max="4" step="0.1" defaultValue="1" style={{ width: 140 }} />
+            <button id="btnZoomMais" type="button" className="btn btn-small btn-ghost">+</button>
+          </div>
+        </div>
+
+        <div className="card">
+          <div id="riscoHud" className="risco-hud">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+              <strong style={{ color: '#f8fafc', fontSize: 13 }}>Alerta &amp; Sirene de Emergência</strong>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button type="button" className="chip ativo" data-alerta="NORMAL">Normal</button>
+                <button type="button" className="chip" data-alerta="ATENÇÃO">Atenção</button>
+                <button type="button" className="chip" data-alerta="ALERTA">Alerta</button>
+                <button type="button" className="chip" data-alerta="CRÍTICO">Crítico</button>
+              </div>
+            </div>
+
+            <div className="sirene-box">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <button id="btnCemaden" type="button" className="btn-sirene-duplo">TOCAR SIRENE CEMADEN</button>
+                <button id="btnRusso" type="button" className="btn-sirene-duplo">TOCAR SIRENE RUSSO</button>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                <span id="statusSirene" style={{ fontSize: 11, color: '#94a3b8' }}>Sirene: DESLIGADA</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <label htmlFor="volSirene" style={{ margin: 0, fontSize: 10 }}>Vol</label>
+                  <input id="volSirene" className="range" type="range" min="0.1" max="1" step="0.1" defaultValue="0.7" style={{ width: 90 }} />
+                  <button id="btnPararSirene" type="button" className="btn btn-small btn-ghost">Parar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <textarea id="textoAlerta" rows="3" readOnly placeholder="O texto do alerta será montado aqui..." />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+            <button id="btnFalarAlerta" type="button" className="btn btn-cyan">Falar Alerta</button>
+            <button id="btnCopiarAlerta" type="button" className="btn btn-ghost">Copiar Alerta</button>
+            <button id="btnZapAlerta" type="button" className="btn btn-green">Enviar WhatsApp</button>
+          </div>
+        </div>
+
+        <div className="card">
+          <strong style={{ color: '#00f2fe', fontSize: 13, display: 'block', marginBottom: 10 }}>Salvar Boletim, Relatório PDF A4 &amp; Pacote Base64</strong>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button id="btnSalvarBoletim" type="button" className="btn btn-green">Salvar na Sessão</button>
+            <button id="btnPdfAtual" type="button" className="btn btn-amber">Gerar PDF (Boletim Atual)</button>
+            <button id="btnPdfTodos" type="button" className="btn btn-pink">Gerar PDF (Todos da Sessão)</button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginTop: 12 }}>
+            <div><label htmlFor="nomePasta">Pasta / Nome do pacote</label><input id="nomePasta" type="text" placeholder="Vistorias_RARU_NEXUS" /></div>
+            <div><label htmlFor="urlWebhook">Webhook (opcional)</label><input id="urlWebhook" type="url" placeholder="https://..." /></div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+            <button id="btnBaixarB64" type="button" className="btn btn-cyan">Baixar Pacote .b64.txt</button>
+            <button id="btnCopiarB64" type="button" className="btn btn-ghost">Copiar Base64</button>
+            <button id="btnEnviarWebhook" type="button" className="btn btn-ghost">Enviar Webhook</button>
+          </div>
+          <div id="infoPasta" style={{ fontSize: 11, color: '#94a3b8', marginTop: 6 }} />
+          <div id="statusWebhook" style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }} />
+          <iframe id="previewPdf" className="preview-pdf" title="Pré-visualização do PDF" />
+        </div>
+
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <strong style={{ color: '#00f2fe', fontSize: 13 }}>Boletins Salvos na Sessão</strong>
+              <span id="contadorSessao" className="badge">0 / 0</span>
+            </div>
+            <button id="btnLimparSessao" type="button" className="btn btn-small btn-red">Limpar Sessão</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8, marginBottom: 10 }}>
+            <select id="filtroMun" />
+            <input id="filtroBusca" type="text" placeholder="Buscar por ID, bairro, relato..." />
+          </div>
+          <div id="listaSessao" style={{ display: 'flex', flexDirection: 'column', gap: 8 }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [isSarahChatOpen, setIsSarahChatOpen] = useState(false);
+  const [isQuemSomosOpen, setIsQuemSomosOpen] = useState(false);
+  const [isNameModalOpen, setIsNameModalOpen] = useState(false);
+  const [userName, setUserName] = useState(() => safeStorageGet('raru_user_name', ''));
+  const [tempUserName, setTempUserName] = useState('');
+  const [toastMessage, setToastMessage] = useState(null);
+  const [soundEnabled, setSoundEnabled] = useState(() => safeStorageGet('raru_sound_enabled', 'true') !== 'false');
+  const [vozSelecionada, setVozSelecionada] = useState(() => safeStorageGet('raru_perfil_voz', 'sarah'));
+  const [perfilVozId, setPerfilVozId] = useState(() => safeStorageGet('raru_perfil_voz', 'sarah'));
+  const [isWallMode, setIsWallMode] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [screenInfo, setScreenInfo] = useState({ width: typeof window !== 'undefined' ? window.innerWidth : 390, height: typeof window !== 'undefined' ? window.innerHeight : 844, type: "Mobile" });
+  const [customTickerText, setCustomTickerText] = useState(() => safeStorageGet('raru_custom_ticker', `${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU} • 92 MUNICÍPIOS RJ (HOJE + 7 DIAS) • GOES-19 & RAINVIEWER • PROJETO CIDADÃO SENSOR • GADE MESQUITA RJ`));
+
+  const [chatMessages, setChatMessages] = useState(() => [{
+    sender: "sarah",
+    text: `Núcleo ${DNA_NUCLEO_NOME} ativo no ${NOME_SISTEMA_COMPLETO} — ${SUBTITULO_OFICIAL_RARU} (${COMPLEMENTO_OFICIAL_RARU}, hoje + 7 dias, 92 municípios RJ, GOES-19 e RainViewer). Como posso te ajudar?`
+  }]);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3200);
+  };
+
+  useEffect(() => {
+    sincronizarTelemetria92RJ();
+    const timer = setInterval(() => sincronizarTelemetria92RJ(), 300000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const updateScreen = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      let type = "Desktop";
+      if (w < 640) type = "Mobile";
+      else if (w < 1024) type = "Tablet";
+      setScreenInfo({ width: w, height: h, type });
+    };
+    updateScreen();
+    window.addEventListener("resize", updateScreen);
+    return () => window.removeEventListener("resize", updateScreen);
+  }, []);
+
+  const toggleWallMode = () => {
+    setIsWallMode(prev => {
+      const next = !prev;
+      if (next) {
+        document.body.classList.add('hud-wall-mode', 'hud-expanded-mode');
+        showToast("WALL MODE ATIVADO.");
+      } else {
+        document.body.classList.remove('hud-wall-mode', 'hud-expanded-mode');
+        showToast("WALL MODE DESATIVADO.");
+      }
+      return next;
+    });
+  };
+
+  const handleToggleSound = () => {
+    setSoundEnabled(prev => {
+      const next = !prev;
+      safeStorageSet('raru_sound_enabled', String(next));
+      if (!next && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      showToast(next ? "Voz do sistema ativada." : "Voz do sistema mutada.");
+      return next;
+    });
+  };
+
+  const handleSelecionarPerfilVoz = (id) => {
+    setPerfilVozId(id);
+    setVozSelecionada(id);
+    safeStorageSet('raru_perfil_voz', id);
+  };
+
+  const handleAtualizarNome = (novoNome) => {
+    setUserName(novoNome);
+    safeStorageSet('raru_user_name', novoNome);
+  };
+
+  const salvarNomeModal = (e) => {
+    e.preventDefault();
+    const limpo = tempUserName.trim();
+    handleAtualizarNome(limpo);
+    setIsNameModalOpen(false);
+    showToast(limpo ? `Operador definido: ${limpo}` : "Nome do operador limpo.");
+  };
+
+  const navItems = [
+    { id: 'dashboard', label: 'Painel', icon: IconDashboard },
+    { id: 'radar', label: 'Radar', icon: IconRadar },
+    { id: 'vistoria', label: 'Vistoria', icon: IconVistoria },
+    { id: 'estacao', label: 'Estação', icon: IconEstacao },
+    { id: 'alquino', label: 'Alquino', icon: IconAlquino },
+    { id: 'balanca', label: 'Balança', icon: IconBalanca },
+    { id: 'admin', label: 'Admin', icon: IconAdmin },
+  ];
+
+  return (
+    <div className="seu-container-raru">
+      {toastMessage && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[150] bg-deepSpace/95 border border-cyberCyan text-cyberCyan font-mono text-xs font-bold px-4 py-2.5 rounded-full shadow-[0_0_25px_rgba(0,242,254,0.45)] max-w-[90vw] text-center">
+          {toastMessage}
+        </div>
+      )}
+
+      <div className="cyber-card !py-2.5 !px-3.5 mb-3 flex items-center justify-between gap-2 overflow-hidden">
+        <div className="flex items-center gap-2 min-w-0">
+          <EscudoRaruSVG size={18} color="#00F2FE" />
+          <span className="font-display text-[10px] sm:text-xs font-black text-cyberCyan tracking-wider truncate">
+            {NOME_SISTEMA_COMPLETO}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button type="button" onClick={handleToggleSound} className="raru-store-btn !py-1.5 !px-2.5 text-[9px]">
+            {soundEnabled ? "VOZ ON" : "VOZ OFF"}
+          </button>
+          <button type="button" onClick={() => compartilharEscudoComTextoUnico(showToast)} className="raru-store-btn ativo !py-1.5 !px-2.5 text-[9px]">
+            COMPARTILHAR
+          </button>
+        </div>
+      </div>
+
+      <div className="w-full mb-3 bg-void/90 border border-cyberCyan/30 rounded-xl px-3 py-2 text-[10px] font-mono text-cyberGreen truncate">
+        {customTickerText}
+      </div>
+
+      <div className="flex-1 w-full">
+        {activeTab === 'dashboard' && (
+          <CardIdentidadeVisualRARU
+            openSarahChat={() => setIsSarahChatOpen(true)}
+            handleWhoAmIClick={() => setIsQuemSomosOpen(true)}
+            setActiveTab={setActiveTab}
+            toggleWallMode={toggleWallMode}
+            isWallMode={isWallMode}
+            screenInfo={screenInfo}
+            userName={userName}
+            onOpenNameModal={() => {
+              setTempUserName(userName);
+              setIsNameModalOpen(true);
+            }}
+            isSpeaking={isSpeaking}
+          />
+        )}
+
+        {activeTab === 'radar' && (
+          <RadarMeteorologicoModule perfilVozId={perfilVozId} />
+        )}
+
+        {activeTab === 'vistoria' && (
+          <VistoriaRARU_NEXUS showToast={showToast} userName={userName} perfilVozId={perfilVozId} />
+        )}
+
+        {activeTab === 'estacao' && (
+          <EstacaoSobrevivenciaModuleV12
+            showToast={showToast}
+            userName={userName}
+            onAtualizarNome={handleAtualizarNome}
+            onNavegarModulo={setActiveTab}
+            soundEnabled={soundEnabled}
+            vozSelecionada={vozSelecionada}
+            perfilVozId={perfilVozId}
+            openSarahChat={() => setIsSarahChatOpen(true)}
+          />
+        )}
+
+        {activeTab === 'alquino' && (
+          <RedeAlquinoHardwareModule onGoToDashboard={() => setActiveTab('dashboard')} showToast={showToast} />
+        )}
+
+        {activeTab === 'balanca' && (
+          <ModuloCidadaoSensorModule onGoToDashboard={() => setActiveTab('dashboard')} showToast={showToast} />
+        )}
+
+        {activeTab === 'admin' && (
+          <AdminVaultModule
+            showToast={showToast}
+            onClose={() => setActiveTab('dashboard')}
+            onSelecionarPerfilVoz={handleSelecionarPerfilVoz}
+            perfilVozId={perfilVozId}
+            customTickerText={customTickerText}
+            setCustomTickerText={setCustomTickerText}
+          />
+        )}
+      </div>
+
+      <SarahFabButton openSarahChat={() => setIsSarahChatOpen(true)} isSpeaking={isSpeaking} />
+
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-void/95 backdrop-blur-xl border-t border-cyberCyan/40 px-2 py-1.5">
+        <div className="max-w-4xl mx-auto grid grid-cols-7 gap-1">
+          {navItems.map(item => {
+            const IconComp = item.icon;
+            const ativo = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl font-mono text-[9px] font-bold transition cursor-pointer ${
+                  ativo
+                    ? 'bg-cyberCyan/20 text-cyberCyan border border-cyberCyan/60 shadow-[0_0_12px_rgba(0,242,254,0.25)]'
+                    : 'text-slate-400 hover:text-white border border-transparent'
+                }`}
+              >
+                <IconComp size={15} color={ativo ? '#00F2FE' : '#94a3b8'} />
+                <span className="mt-0.5 truncate w-full text-center">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <SarahChatModal
+        isOpen={isSarahChatOpen}
+        onClose={() => setIsSarahChatOpen(false)}
+        initialMessages={chatMessages}
+        onUpdateMessages={setChatMessages}
+        onShowToast={showToast}
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
+        vozSelecionada={vozSelecionada}
+        onSelectVoz={setVozSelecionada}
+        perfilVozId={perfilVozId}
+        onSelectPerfilVoz={handleSelecionarPerfilVoz}
+        userName={userName}
+      />
+
+      <QuemSomosModal isOpen={isQuemSomosOpen} onClose={() => setIsQuemSomosOpen(false)} userName={userName} />
+
+      {isNameModalOpen && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-void/90 backdrop-blur-xl p-4" onClick={() => setIsNameModalOpen(false)}>
+          <div className="cyber-card w-full max-w-sm space-y-3 border border-cyberCyan/60 font-mono" onClick={e => e.stopPropagation()}>
+            <h3 className="font-display text-xs font-black text-cyberCyan uppercase">IDENTIFICAÇÃO DO OPERADOR</h3>
+            <form onSubmit={salvarNomeModal} className="space-y-3">
+              <input
+                type="text"
+                value={tempUserName}
+                onChange={e => setTempUserName(e.target.value)}
+                placeholder="Digite seu nome..."
+                className="w-full bg-void border border-cyberCyan/40 rounded-xl p-2.5 text-xs text-white permitir-selecao"
+              />
+              <div className="flex gap-2">
+                <button type="submit" className="cyber-button-solid flex-1 text-xs py-2">SALVAR</button>
+                <button type="button" onClick={() => setIsNameModalOpen(false)} className="cyber-button-danger text-xs py-2 px-3">CANCELAR</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const rootEl = document.getElementById("root");
+if (rootEl) {
+  const reactRoot = ReactDOM.createRoot(rootEl);
+  reactRoot.render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+}
+</script>
+</body>
+</html>
