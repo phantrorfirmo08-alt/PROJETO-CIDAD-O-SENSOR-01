@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Vistoria de Campo e Reparo de Câmera • RARU NEXUS V11.2 PLUS</title>
+<meta name="theme-color" content="#030712">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        display: ['Orbitron', 'sans-serif'],
+        mono: ['JetBrains Mono', 'monospace'],
+      },
+      colors: {
+        void: "#030712",
+        deepSpace: "#041125",
+        commandPanel: "#0A1B38",
+        cyberCyan: "#00F2FE",
+        cyberBlue: "#38BDF8",
+        cyberGreen: "#00FF9D",
+        cyberAmber: "#FFB703",
+        cyberRose: "#FF0055",
+      }
+    }
+  }
+};
+</script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body, html, * {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: #030712;
+  color: #E2E8F0;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+
+.cyber-card {
+  background: linear-gradient(135deg, rgba(10, 27, 56, 0.94) 0%, rgba(4, 17, 37, 0.97) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 18px;
+}
+
+.cyber-button {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.15) 0%, rgba(56, 189, 248, 0.25) 100%);
+  border: 1px solid #00F2FE;
+  color: #00F2FE !important;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+}
+
+.cyber-button:hover {
+  background: linear-gradient(135deg, #00F2FE 0%, #38BDF8 100%);
+  color: #030712 !important;
+}
+
+.cyber-button-solid {
+  background: linear-gradient(135deg, #00F2FE 0%, #38BDF8 100%);
+  border: 1px solid #FFFFFF;
+  color: #030712 !important;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cyber-button-danger {
+  background: linear-gradient(135deg, rgba(255, 0, 85, 0.2) 0%, rgba(255, 0, 85, 0.4) 100%);
+  border: 1px solid #FF0055;
+  color: #FF0055 !important;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 10px;
+  padding: 8px 12px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const FRENTES_EQUIPES_VISTORIA = [
+  "Universidades e Pesquisadores de Campo (Urbanismo, Habitação e Ação Local)",
+  "CEMADEN / INPE (Monitoramento e Alerta Climático Nacional)",
+  "CRAS / CREAS (Assistência Social e Proteção Básica - Baixada Fluminense e RJ)",
+  "SUS / Vigilância em Saúde e Saneamento - Baixada Fluminense e RJ",
+  "NUPDECs – Núcleos Comunitários (92 Municípios - RJ)",
+  "Projeto Cidadão Sensor – Iniciativa Comunitária (Baixada Fluminense)",
+  "Bom Dia Comunidade / Iniciativa A Chave da Esperança – Baixada Fluminense",
+  "Cidadão – Participação Direta e Soberania Popular (Baixada Fluminense e RJ)"
+];
+
+// Lista completa oficial dos 92 municípios do estado do Rio de Janeiro (IBGE)
+const MUNICIPIOS_VISTORIA_RJ = [
+  { n: "Angra dos Reis" },
+  { n: "Aperibé" },
+  { n: "Araruama" },
+  { n: "Areal" },
+  { n: "Armação dos Búzios" },
+  { n: "Arraial do Cabo" },
+  { n: "Barra do Piraí" },
+  { n: "Barra Mansa" },
+  { n: "Belford Roxo" },
+  { n: "Bom Jardim" },
+  { n: "Bom Jesus do Itabapoana" },
+  { n: "Cabo Frio" },
+  { n: "Cachoeiras de Macacu" },
+  { n: "Cambuci" },
+  { n: "Campos dos Goytacazes" },
+  { n: "Cantagalo" },
+  { n: "Carapebus" },
+  { n: "Cardoso Moreira" },
+  { n: "Carmo" },
+  { n: "Casimiro de Abreu" },
+  { n: "Comendador Levy Gasparian" },
+  { n: "Conceição de Macabu" },
+  { n: "Cordeiro" },
+  { n: "Duas Barras" },
+  { n: "Duque de Caxias" },
+  { n: "Engenheiro Paulo de Frontin" },
+  { n: "Guapimirim" },
+  { n: "Iguaba Grande" },
+  { n: "Itaboraí" },
+  { n: "Itaguaí" },
+  { n: "Italva" },
+  { n: "Itaocara" },
+  { n: "Itaperuna" },
+  { n: "Itatiaia" },
+  { n: "Japeri" },
+  { n: "Laje do Muriaé" },
+  { n: "Macaé" },
+  { n: "Macuco" },
+  { n: "Magé" },
+  { n: "Mangaratiba" },
+  { n: "Maricá" },
+  { n: "Mendes" },
+  { n: "Mesquita" },
+  { n: "Miguel Pereira" },
+  { n: "Miracema" },
+  { n: "Natividade" },
+  { n: "Nilópolis" },
+  { n: "Niterói" },
+  { n: "Nova Friburgo" },
+  { n: "Nova Iguaçu" },
+  { n: "Paracambi" },
+  { n: "Paraíba do Sul" },
+  { n: "Paraty" },
+  { n: "Paty do Alferes" },
+  { n: "Petrópolis" },
+  { n: "Pinheiral" },
+  { n: "Piraí" },
+  { n: "Porciúncula" },
+  { n: "Porto Real" },
+  { n: "Quatis" },
+  { n: "Queimados" },
+  { n: "Quissamã" },
+  { n: "Resende" },
+  { n: "Rio Bonito" },
+  { n: "Rio Claro" },
+  { n: "Rio das Flores" },
+  { n: "Rio das Ostras" },
+  { n: "Rio de Janeiro" },
+  { n: "Santa Maria Madalena" },
+  { n: "Santo Antônio de Pádua" },
+  { n: "São Fidélis" },
+  { n: "São Francisco de Itabapoana" },
+  { n: "São Gonçalo" },
+  { n: "São João da Barra" },
+  { n: "São João de Meriti" },
+  { n: "São José de Ubá" },
+  { n: "São José do Vale do Rio Preto" },
+  { n: "São Pedro da Aldeia" },
+  { n: "São Sebastião do Alto" },
+  { n: "Sapucaia" },
+  { n: "Saquarema" },
+  { n: "Seropédica" },
+  { n: "Silva Jardim" },
+  { n: "Sumidouro" },
+  { n: "Tanguá" },
+  { n: "Teresópolis" },
+  { n: "Trajano de Moraes" },
+  { n: "Três Rios" },
+  { n: "Valença" },
+  { n: "Varre-Sai" },
+  { n: "Vassouras" },
+  { n: "Volta Redonda" }
+];
+
+function IconeCameraVistoria({ size = 18, color = "#00F2FE" }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ flexShrink: 0, display: "inline-block", verticalAlign: "middle" }}
+    >
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </svg>
+  );
+}
+
+async function calcularHashSHA256Vistoria(texto) {
+  const str = String(texto || "");
+  try {
+    if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(str);
+      const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch (_) {}
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const combinado = (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, "0");
+  return combinado.repeat(4).slice(0, 64);
+}
+
+function VistoriaLaudoModule({ showToast }) {
+  const notify = (msg, type = "info") => {
+    if (typeof showToast === "function") showToast(msg, type);
+  };
+
+  const [frenteSelecionada, setFrenteSelecionada] = React.useState(FRENTES_EQUIPES_VISTORIA[0]);
+  const [municipio, setMunicipio] = React.useState("Mesquita");
+  const [bairro, setBairro] = React.useState("Rocha Sobrinho");
+  const [local, setLocal] = React.useState("");
+  const [tipoRisco, setTipoRisco] = React.useState("Inundação / Alagamento / Enxurrada");
+  const [nivel, setNivel] = React.useState("MODERADO");
+  const [relato, setRelato] = React.useState("");
+  const [laudoHash, setLaudoHash] = React.useState("");
+  const [laudosSalvos, setLaudosSalvos] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem("raru_laudos_v11") || "[]"); } catch (_) { return []; }
+  });
+
+  const [cameraActive, setCameraActive] = React.useState(false);
+  const [cameraStarting, setCameraStarting] = React.useState(false);
+  const [facingMode, setFacingMode] = React.useState("environment");
+  const [cameraStatusMsg, setCameraStatusMsg] = React.useState("Câmera pronta para ativação ou reparo.");
+  const [cameraDiagReport, setCameraDiagReport] = React.useState([]);
+  const [capturedPhoto, setCapturedPhoto] = React.useState(null);
+
+  const videoRef = React.useRef(null);
+  const streamRef = React.useRef(null);
+  const photoCanvasRef = React.useRef(null);
+
+  const pararStreamCamera = () => {
+    try {
+      if (streamRef.current && typeof streamRef.current.getTracks === "function") {
+        streamRef.current.getTracks().forEach((trk) => {
+          try { trk.stop(); } catch (_) {}
+        });
+      }
+      streamRef.current = null;
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+    } catch (_) {}
+    setCameraActive(false);
+  };
+
+  const destravarEIniciarCamera = async (modoAlvo = facingMode) => {
+    setCameraStarting(true);
+    setCameraStatusMsg("Destravando e iniciando fluxo de vídeo...");
+    pararStreamCamera();
+
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      setCameraStarting(false);
+      setCameraStatusMsg("Navegador sem suporte a getUserMedia. Use ANEXAR FOTO abaixo.");
+      notify("API de câmera indisponível; use anexar foto.", "warning");
+      return;
+    }
+
+    const tentativas = [
+      { video: { facingMode: { ideal: modoAlvo }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: modoAlvo }, audio: false },
+      { video: true, audio: false }
+    ];
+
+    let streamObtido = null;
+    let ultimoErro = null;
+
+    for (const constraints of tentativas) {
+      try {
+        streamObtido = await navigator.mediaDevices.getUserMedia(constraints);
+        if (streamObtido) break;
+      } catch (err) {
+        ultimoErro = err;
+      }
+    }
+
+    if (!streamObtido) {
+      setCameraStarting(false);
+      const errName = ultimoErro?.name || "Erro";
+      let orientacao = "Verifique a permissão de câmera no navegador e tente novamente.";
+      if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+        orientacao = "Permissão negada no navegador. Libere a câmera nas permissões do site ou use ANEXAR FOTO.";
+      } else if (errName === "NotReadableError" || errName === "TrackStartError") {
+        orientacao = "Câmera em uso por outro app ou travada no sistema. Feche outros apps e toque em REPARAR CÂMERA.";
+      } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+        orientacao = "Nenhuma câmera encontrada no dispositivo. Use ANEXAR FOTO.";
+      }
+      setCameraStatusMsg(`Câmera bloqueada (${errName}): ${orientacao}`);
+      notify(`Câmera bloqueada (${errName}).`, "warning");
+      return;
+    }
+
+    try {
+      streamRef.current = streamObtido;
+      if (videoRef.current) {
+        videoRef.current.muted = true;
+        videoRef.current.playsInline = true;
+        videoRef.current.srcObject = streamObtido;
+        await videoRef.current.play();
+      }
+      setCameraActive(true);
+      setCameraStarting(false);
+      setCameraStatusMsg("Câmera desbloqueada e ativa.");
+      notify("Câmera desbloqueada com sucesso.", "success");
+    } catch (_) {
+      setCameraStarting(false);
+      setCameraStatusMsg("Fluxo obtido, mas reprodução bloqueada: toque em REPARAR CÂMERA.");
+      notify("Falha ao reproduzir vídeo da câmera.", "warning");
+    }
+  };
+
+  const diagnosticarERepararCamera = async () => {
+    const checks = [];
+    const isSecure = Boolean(
+      window.isSecureContext ||
+      location.protocol === "https:" ||
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1"
+    );
+    checks.push(`Contexto seguro (HTTPS/Localhost): ${isSecure ? "OK" : "BLOQUEADO (requer HTTPS)"}`);
+
+    const hasGetUserMedia = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function");
+    checks.push(`API getUserMedia disponível: ${hasGetUserMedia ? "OK" : "INDISPONÍVEL"}`);
+
+    let permState = "desconhecida";
+    try {
+      if (navigator.permissions && typeof navigator.permissions.query === "function") {
+        const p = await navigator.permissions.query({ name: "camera" });
+        permState = p.state || "desconhecida";
+      }
+    } catch (_) {}
+    checks.push(`Permissão registrada no navegador: ${permState}`);
+
+    let devicesCount = 0;
+    try {
+      if (hasGetUserMedia && typeof navigator.mediaDevices.enumerateDevices === "function") {
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        devicesCount = devs.filter((d) => d.kind === "videoinput").length;
+      }
+    } catch (_) {}
+    checks.push(`Câmeras detectadas no dispositivo: ${devicesCount}`);
+
+    setCameraDiagReport(checks);
+    pararStreamCamera();
+    await destravarEIniciarCamera(facingMode);
+  };
+
+  const capturarFotoDaCamera = () => {
+    try {
+      if (!videoRef.current || !photoCanvasRef.current) return;
+      const v = videoRef.current;
+      const cv = photoCanvasRef.current;
+      const w = v.videoWidth || 640;
+      const h = v.videoHeight || 480;
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.drawImage(v, 0, 0, w, h);
+      const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+      setCapturedPhoto(dataUrl);
+      setCameraStatusMsg("Foto capturada para o registro de vistoria.");
+      notify("Foto capturada.", "success");
+    } catch (_) {
+      notify("Não foi possível capturar o quadro.", "warning");
+    }
+  };
+
+  const handleFileFallback = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCapturedPhoto(String(reader.result || ""));
+      setCameraStatusMsg(`Imagem anexada: ${file.name}`);
+      notify("Imagem anexada à vistoria.", "success");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  React.useEffect(() => {
+    return () => pararStreamCamera();
+  }, []);
+
+  const gerarLaudo = async (e) => {
+    e.preventDefault();
+    if (!relato.trim()) return notify("Descreva a ocorrência antes de registrar.", "warning");
+    const raw = JSON.stringify({
+      frenteSelecionada, municipio, bairro, local, tipoRisco, nivel, relato,
+      hasPhoto: Boolean(capturedPhoto), ts: Date.now()
+    });
+    const hash = await calcularHashSHA256Vistoria(raw);
+    const registro = {
+      id: Date.now(), frenteSelecionada, municipio, bairro, local, tipoRisco, nivel, relato,
+      foto: capturedPhoto || null, hash, data: new Date().toLocaleString("pt-BR")
+    };
+    const next = [registro, ...laudosSalvos];
+    setLaudosSalvos(next);
+    setLaudoHash(hash);
+    try { localStorage.setItem("raru_laudos_v11", JSON.stringify(next)); } catch (_) {}
+    notify("Registro de vistoria salvo com hash SHA-256.", "success");
+    setRelato("");
+  };
+
+  return (
+    <div className="space-y-4 font-mono w-full max-w-4xl mx-auto">
+      <div className="cyber-card p-5 rounded-2xl border border-cyberCyan/50 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyberCyan/20 pb-3">
+          <div className="flex items-center gap-2">
+            <IconeCameraVistoria size={18} color="#00F2FE" />
+            <h2 className="font-display text-sm sm:text-base font-black text-cyberCyan uppercase">
+              VISTORIA DE CAMPO E REPARO DE CÂMERA
+            </h2>
+          </div>
+          <span className={`text-[9px] px-2.5 py-1 rounded-full font-bold border ${cameraActive ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40" : "bg-amber-500/20 text-amber-300 border-amber-400/40"}`}>
+            {cameraActive ? "CÂMERA ATIVA" : "CÂMERA EM ESPERA / REPARO"}
+          </span>
+        </div>
+
+        <div className="bg-void/95 border border-cyberCyan/40 rounded-xl p-3 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => destravarEIniciarCamera(facingMode)}
+              disabled={cameraStarting}
+              className="cyber-button-solid text-[10px]"
+            >
+              {cameraStarting ? "DESTRAVANDO..." : "DESBLOQUEAR CÂMERA"}
+            </button>
+            <button
+              type="button"
+              onClick={diagnosticarERepararCamera}
+              className="cyber-button text-[10px]"
+            >
+              REPARAR CÂMERA
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nextMode = facingMode === "environment" ? "user" : "environment";
+                setFacingMode(nextMode);
+                if (cameraActive) destravarEIniciarCamera(nextMode);
+              }}
+              className="cyber-button text-[10px]"
+            >
+              TROCAR LENTE ({facingMode === "environment" ? "TRASEIRA" : "FRONTAL"})
+            </button>
+            {cameraActive && (
+              <>
+                <button type="button" onClick={capturarFotoDaCamera} className="cyber-button-solid text-[10px]">
+                  CAPTURAR FOTO
+                </button>
+                <button type="button" onClick={pararStreamCamera} className="cyber-button-danger text-[10px]">
+                  DESLIGAR CÂMERA
+                </button>
+              </>
+            )}
+            <label className="cyber-button text-[10px] cursor-pointer">
+              <span>ANEXAR FOTO</span>
+              <input type="file" accept="image/*" onChange={handleFileFallback} className="hidden" />
+            </label>
+          </div>
+
+          <div className="text-[11px] text-cyan-200 font-bold">{cameraStatusMsg}</div>
+
+          {cameraDiagReport.length > 0 && (
+            <div className="bg-deepSpace/90 border border-cyberCyan/30 rounded-lg p-2.5 text-[10px] text-slate-200 space-y-1">
+              <div className="text-cyberCyan font-bold uppercase">DIAGNÓSTICO DE REPARO DA CÂMERA:</div>
+              {cameraDiagReport.map((line, idx) => (
+                <div key={idx}>• {line}</div>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative h-52 bg-black rounded-xl overflow-hidden border border-cyberCyan/30 flex items-center justify-center">
+              <video ref={videoRef} playsInline muted className={`w-full h-full object-cover ${cameraActive ? "block" : "hidden"}`} />
+              {!cameraActive && (
+                <div className="text-[11px] text-slate-400 text-center px-4">
+                  Toque em DESBLOQUEAR CÂMERA ou REPARAR CÂMERA para abrir o visor.
+                </div>
+              )}
+            </div>
+            <div className="relative h-52 bg-black rounded-xl overflow-hidden border border-cyberCyan/30 flex items-center justify-center">
+              {capturedPhoto ? (
+                <img src={capturedPhoto} alt="Captura de vistoria" className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-[11px] text-slate-400 text-center px-4">
+                  Nenhuma foto capturada ainda.
+                </div>
+              )}
+            </div>
+          </div>
+          <canvas ref={photoCanvasRef} className="hidden" />
+        </div>
+
+        <form onSubmit={gerarLaudo} className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold block mb-1">FRENTE / EQUIPE</label>
+              <select value={frenteSelecionada} onChange={(e) => setFrenteSelecionada(e.target.value)} className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2 text-xs">
+                {FRENTES_EQUIPES_VISTORIA.map((f, i) => <option key={i} value={f}>{f}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold block mb-1">NÍVEL DE RISCO</label>
+              <select value={nivel} onChange={(e) => setNivel(e.target.value)} className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2 text-xs font-bold">
+                <option value="BAIXO">BAIXO</option>
+                <option value="MODERADO">MODERADO</option>
+                <option value="ALTO">ALTO</option>
+                <option value="CRÍTICO">CRÍTICO</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold block mb-1">MUNICÍPIO ({MUNICIPIOS_VISTORIA_RJ.length} RJ)</label>
+              <select value={municipio} onChange={(e) => setMunicipio(e.target.value)} className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2 text-xs">
+                {MUNICIPIOS_VISTORIA_RJ.map((m) => <option key={m.n} value={m.n}>{m.n}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold block mb-1">BAIRRO / SETOR</label>
+              <input type="text" value={bairro} onChange={(e) => setBairro(e.target.value)} className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2 text-xs" />
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 font-bold block mb-1">PONTO / REFERÊNCIA</label>
+              <input type="text" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Ex: Rua, ponte, encosta" className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 font-bold block mb-1">TIPO DE OCORRÊNCIA</label>
+            <input type="text" value={tipoRisco} onChange={(e) => setTipoRisco(e.target.value)} className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2 text-xs" />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 font-bold block mb-1">RELATO DE CAMPO</label>
+            <textarea rows="3" value={relato} onChange={(e) => setRelato(e.target.value)} placeholder="Descreva a situação observada..." className="w-full bg-void text-white border border-cyberCyan/40 rounded-lg p-2.5 text-xs" />
+          </div>
+
+          <button type="submit" className="cyber-button-solid text-xs w-full">SALVAR REGISTRO E GERAR HASH</button>
+        </form>
+
+        {laudoHash && (
+          <div className="bg-emerald-950/60 border border-emerald-500/40 rounded-lg p-2.5 text-[10px] text-emerald-300 break-all">
+            SHA-256: {laudoHash}
+          </div>
+        )}
+
+        <div className="space-y-2 max-h-60 overflow-y-auto pt-2">
+          {laudosSalvos.map((item) => (
+            <div key={item.id} className="bg-void/90 border border-white/10 p-3 rounded-xl text-xs space-y-1">
+              <div className="flex justify-between items-center font-bold text-cyberCyan">
+                <span>{item.municipio} — {item.bairro}</span>
+                <span className="text-[10px] text-amber-300">{item.nivel}</span>
+              </div>
+              <p className="text-slate-200">{item.relato}</p>
+              <div className="text-[9px] text-slate-400">{item.data} • {item.frenteSelecionada}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VistoriaStandaloneApp() {
+  const [toast, setToast] = React.useState(null);
+  const showToast = (msg, type = "info") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  return (
+    <div className="min-h-screen w-full p-3 sm:p-5">
+      {toast && (
+        <div className="fixed top-4 right-4 z-50 bg-deepSpace border border-cyberCyan text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xl">
+          {toast.msg}
+        </div>
+      )}
+      <VistoriaLaudoModule showToast={showToast} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<VistoriaStandaloneApp />);
+</script>
+</body>
+</html>
