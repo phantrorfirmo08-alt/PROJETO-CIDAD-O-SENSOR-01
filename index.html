@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MÓDULO VISTORIA — CIDADÃO SENSOR (RARU NEXUS V11.2 PLUS)</title>
+<meta name="theme-color" content="#030712">
+<style>
+.vist-modulo-root,.vist-modulo-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.vist-modulo-root{width:100%;min-height:100vh;padding:12px;background:#030712;color:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden;user-select:none;-webkit-user-select:none;background-image:radial-gradient(circle at 50% 0%,rgba(0,242,254,.08) 0%,transparent 60%),linear-gradient(to right,rgba(0,242,254,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,242,254,.03) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px}
+.vist-modulo-root input,.vist-modulo-root select,.vist-modulo-root textarea,.vist-modulo-root [contenteditable="true"]{user-select:text;-webkit-user-select:text}
+.vist-modulo-root .wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px;width:100%}
+.vist-modulo-root .card{position:relative;background:rgba(3,7,18,.94);border:1px solid rgba(0,242,254,.25);border-radius:16px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 28px rgba(0,0,0,.45)}
+.vist-modulo-root .card::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,rgba(0,242,254,.5),transparent);pointer-events:none}
+.vist-modulo-root .card-destaque{border-color:rgba(0,242,254,.55);box-shadow:0 0 24px rgba(0,242,254,.12),inset 0 1px 0 rgba(0,255,157,.14)}
+.vist-modulo-root .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vist-modulo-root .logo{font-weight:900;font-size:15px;color:#00f2fe;letter-spacing:.7px}
+.vist-modulo-root .logo small{display:block;font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;letter-spacing:.3px}
+.vist-modulo-root .hud-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.vist-modulo-root .hud-pill{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;font-weight:700;color:#00ff9d;background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.25);border-radius:6px;padding:3px 7px;letter-spacing:.4px}
+.vist-modulo-root .hud-pill.cyan{color:#00f2fe;background:rgba(0,242,254,.08);border-color:rgba(0,242,254,.28)}
+.vist-modulo-root .hud-pill.warn{color:#ffb703;background:rgba(255,183,3,.1);border-color:rgba(255,183,3,.35)}
+.vist-modulo-root .hud-pill.err{color:#ff6b8b;background:rgba(255,51,102,.12);border-color:rgba(255,51,102,.38)}
+.vist-modulo-root .carimbo{margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.15);font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:4px}
+.vist-modulo-root label.campo-lbl{display:block;font-size:11px;font-weight:800;color:#67e8f9;letter-spacing:.7px;margin-bottom:6px;text-transform:uppercase}
+.vist-modulo-root input,.vist-modulo-root select,.vist-modulo-root textarea{width:100%;background:#050b18;color:#f8fafc;border:1px solid #26354d;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;margin:0}
+.vist-modulo-root .btn{border:1px solid transparent;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.vist-modulo-root .btn-small{padding:6px 11px;font-size:11px}
+.vist-modulo-root .btn-cyan{background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff}
+.vist-modulo-root .btn-green{background:linear-gradient(135deg,#00ff9d,#10b981);color:#020617}
+.vist-modulo-root .btn-amber{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#020617}
+.vist-modulo-root .btn-pink{background:linear-gradient(135deg,#ec4899,#db2777);color:#fff}
+.vist-modulo-root .btn-red{background:#dc2626;color:#fff}
+.vist-modulo-root .btn-ghost{background:rgba(15,23,42,.92);color:#e2e8f0;border-color:#334155}
+.vist-modulo-root .chip{background:rgba(15,23,42,.92);color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800;cursor:pointer;text-align:left}
+.vist-modulo-root .chip.ativo{background:rgba(0,242,254,.16);color:#00f2fe;border-color:#00f2fe}
+.vist-modulo-root .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(0,242,254,.15);color:#00f2fe;border:1px solid rgba(0,242,254,.35)}
+.vist-modulo-root .badge-green{background:rgba(0,255,157,.14);color:#00ff9d;border-color:rgba(0,255,157,.35)}
+.vist-modulo-root .camera-box{position:relative;width:100%;min-height:280px;max-height:520px;background:#000;border:1px solid rgba(0,242,254,.28);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vist-modulo-root .camera-box video{width:100%;height:100%;object-fit:cover;transition:transform .15s ease}
+.vist-modulo-root .scan-line{display:none;position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,#00f2fe 20%,#00f2fe 50%,#00f2fe 80%,transparent);box-shadow:0 0 12px #00f2fe;pointer-events:none;z-index:3}
+.vist-modulo-root .hud{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}
+.vist-modulo-root .hud.on{display:block}
+.vist-modulo-root .hud-corner{position:absolute;width:22px;height:22px}
+.vist-modulo-root .hud-centro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.vist-modulo-root .anel{position:absolute;width:90px;height:90px;border:1px dashed;border-radius:50%;opacity:.7}
+.vist-modulo-root .anel2{position:absolute;width:56px;height:56px;border:1px solid;border-radius:50%;opacity:.45}
+.vist-modulo-root .cruz-h{position:absolute;width:120px;height:1px;background:rgba(255,255,255,.25)}
+.vist-modulo-root .cruz-v{position:absolute;width:1px;height:120px;background:rgba(255,255,255,.25)}
+.vist-modulo-root .ponto{position:absolute;width:7px;height:7px;border-radius:50%}
+.vist-modulo-root .grade{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px}
+.vist-modulo-root .etq{position:absolute;background:rgba(2,6,23,.86);border:1px solid rgba(0,242,254,.35);color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;padding:4px 8px;border-radius:8px;z-index:4}
+.vist-modulo-root .risco-hud{border:1px solid rgba(0,255,157,.45);border-radius:14px;padding:12px;background:rgba(0,255,157,.08);margin-bottom:10px}
+.vist-modulo-root .sirene-box{background:#050b18;border:1px solid rgba(0,242,254,.25);border-radius:12px;padding:10px;margin-top:8px}
+.vist-modulo-root .btn-sirene-duplo{width:100%;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:12px;padding:11px 14px;font-size:12px;font-weight:900;letter-spacing:.5px;cursor:pointer}
+.vist-modulo-root .range{accent-color:#00f2fe;cursor:pointer}
+.vist-modulo-root .preview-pdf{width:100%;height:460px;border:1px solid #334155;border-radius:8px;margin-top:10px;background:#fff;display:none}
+.vist-modulo-root .nota-envio{font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45}
+.vist-modulo-root .vist-ia-box{background:#02040a;border:1px solid #1e293b;border-radius:12px;padding:12px;color:#f8fafc}
+.vist-modulo-root .vist-ia-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.vist-modulo-root .vist-ia-btn-midia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#0f172a;padding:10px 6px;border-radius:10px;cursor:pointer;font-size:11px;font-weight:800}
+.vist-modulo-root .fila-box{margin-bottom:10px;background:#050b18;border:1px solid rgba(255,183,3,.3);border-radius:10px;padding:10px;display:none}
+.vist-modulo-root .toast-aviso{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#041125;color:#00f2fe;border:1px solid #00f2fe;border-radius:999px;padding:8px 16px;font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.65);display:none}
+</style>
+</head>
+<body>
+<div id="vistoriaRoot" class="vist-modulo-root" data-modulo="vistoria-participativa-ia">
+  <div id="toastAviso" class="toast-aviso"></div>
+  <div class="wrap">
+    <div class="card">
+      <div class="topbar">
+        <div class="logo">CIDADÃO SENSOR — VISTORIA PARTICIPATIVA + IA VISUAL<small>RARU NEXUS V11.2 PLUS — SARAH-ENVELOPE — CIÊNCIA CIDADÃ — 92 MUNICÍPIOS RJ</small></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" id="btnAtivarVoz" class="btn btn-green btn-small">Ativar voz</button>
+          <button type="button" id="btnSom" class="btn btn-ghost btn-small">Voz: ON</button>
+        </div>
+      </div>
+      <div class="hud-strip">
+        <span class="hud-pill cyan">HUD360 — TELEMETRIA ATIVA</span>
+        <span class="hud-pill">SHA-256 — FOTO ALTA NITIDEZ</span>
+        <span id="hudStatusRede" class="hud-pill">REDE: VERIFICANDO</span>
+        <span id="hudStatusFila" class="hud-pill cyan">FILA IA: 0 PENDENTE</span>
+        <span id="hudStatusDb" class="hud-pill">INDEXEDDB: INICIANDO...</span>
+        <span id="hudStatusGps" class="hud-pill cyan">GPS: PENDENTE</span>
+        <span id="hudContMun" class="hud-pill">92 MUN. RJ CONFERIDOS</span>
+      </div>
+      <div class="carimbo">
+        <div><b style="color:#00E5FF;">Iniciativa:</b> Projeto Cidadão Sensor — Grupo Comunitário A Chave da Esperança</div>
+        <div><b style="color:#00E5FF;">Natureza do Dado:</b> Ciência Cidadã — Registro comunitário participativo (RRD) em apoio à redução de riscos de desastres e resiliência climática</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <label class="campo-lbl" style="margin:0">1. EVIDÊNCIA FOTOGRÁFICA AMPLIADA, ZOOM E SCANNER</label>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <select id="camRes" style="width:auto;padding:7px 10px;font-size:12px;border-radius:999px">
+            <option value="1280x720" selected>HD 720p (Alta Nitidez)</option>
+            <option value="1920x1080">Full HD 1080p</option>
+            <option value="3840x2160">4K UHD</option>
+          </select>
+          <select id="corScanner" style="width:auto;padding:7px 10px;font-size:12px;border-radius:999px">
+            <option value="#FF0000">Vermelho</option>
+            <option value="#00F2FE" selected>Ciano</option>
+            <option value="#00FF9D">Verde</option>
+            <option value="#FFB703">Amarelo</option>
+            <option value="#FFFFFF">Branco</option>
+          </select>
+        </div>
+      </div>
+      <div class="camera-box">
+        <video id="video" playsinline autoplay muted style="display:none"></video>
+        <img id="fotoPreview" alt="Foto da vistoria" style="display:none;width:100%;max-height:500px;object-fit:contain" />
+        <div id="scanLine" class="scan-line"></div>
+        <div id="hud" class="hud"></div>
+        <div id="statusCam" class="etq" style="left:10px;bottom:10px">Aguardando ativação da câmera</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" id="btnLigar" class="btn btn-cyan">Ligar câmera</button>
+        <button type="button" id="btnDesligar" class="btn btn-ghost">Desligar</button>
+        <button type="button" id="btnCapturar" class="btn btn-green">Capturar foto ampliada</button>
+        <label class="btn btn-ghost" style="cursor:pointer;margin:0">Subir foto<input type="file" id="arqFoto" accept="image/*" style="display:none" /></label>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <span style="font-size:12px;font-weight:900;color:#67e8f9">Zoom:</span>
+        <button type="button" id="btnMenos" class="btn btn-ghost btn-small">-</button>
+        <input type="range" id="rangeZoom" min="1" max="5" step="0.1" value="1" class="range" style="flex:1" />
+        <button type="button" id="btnMais" class="btn btn-ghost btn-small">+</button>
+        <span id="valZoom" style="font-size:12px;font-weight:900;min-width:42px;text-align:right">1.0x</span>
+        <button type="button" id="btnResetZoom" class="btn btn-ghost btn-small">1x</button>
+      </div>
+      <div id="hashFoto" style="font-size:11px;color:#67e8f9;margin-top:8px;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"></div>
+    </div>
+
+    <div class="card">
+      <label class="campo-lbl">2. TERRITÓRIO, FRENTE COMUNITÁRIA E LOCAL</label>
+      <div style="margin-bottom:10px"><label class="campo-lbl" for="selMun">Município (92 RJ conferidos — Códigos alinhados)</label><select id="selMun"></select></div>
+      <div style="margin-bottom:10px"><label class="campo-lbl" for="selFrente">Frente / Coletivo de Campo</label><select id="selFrente"></select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label class="campo-lbl" for="bairro">Bairro / Comunidade</label><input id="bairro" placeholder="Ex.: Sebinho / Rocha Sobrinho" /></div>
+        <div><label class="campo-lbl" for="rua">Rua / Logradouro</label><input id="rua" placeholder="Ex.: Rua Amazonas" /></div>
+      </div>
+      <div style="margin-bottom:10px"><label class="campo-lbl" for="ref">Ponto de referência</label><input id="ref" placeholder="Ex.: Próximo à praça ou ponte" /></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" id="btnGPS" class="btn btn-cyan btn-small">Pegar GPS</button>
+        <span id="gpsTexto" style="font-size:12px;color:#cbd5e1">GPS: não capturado</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="campo-lbl">3. CLIMA, CLASSIFICAÇÃO DE RISCO PARTICIPATIVO E SIRENE (CICLO 3-1-1)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <button type="button" id="btnClima" class="btn btn-cyan btn-small">Pegar clima agora</button>
+        <button type="button" id="btnTestarAlertas" class="btn btn-pink btn-small">Testar alertas</button>
+        <span id="climaTexto" style="font-size:12px;color:#cbd5e1">Clima: não consultado</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label class="campo-lbl" for="chuvaManual">Chuva manual (mm)</label><input id="chuvaManual" type="number" step="0.1" placeholder="Ex.: 25" /></div>
+        <div><label class="campo-lbl" for="ventoManual">Vento manual (km/h)</label><input id="ventoManual" type="number" step="1" placeholder="Ex.: 55" /></div>
+      </div>
+      <div id="cardRisco" class="risco-hud"><div id="nivelRisco" style="font-weight:900;font-size:14px;color:#00ff9d">Índice Meteorológico Local: BAIXO</div></div>
+      <label class="campo-lbl">Classificação Técnico-Comunitária de Risco Socioambiental (R1 a R4)</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <button type="button" class="chip risco-comunitario ativo" aria-pressed="true">Sem risco</button>
+        <button type="button" class="chip risco-comunitario" aria-pressed="false">R1 Baixo</button>
+        <button type="button" class="chip risco-comunitario" aria-pressed="false">R2 Médio</button>
+        <button type="button" class="chip risco-comunitario" aria-pressed="false">R3 Alto</button>
+        <button type="button" class="chip risco-comunitario" aria-pressed="false">R4 Máximo</button>
+      </div>
+      <div id="riscosTexto" style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Classificação Participativa: Sem risco identificado.</div>
+      <div class="sirene-box">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" id="btnCemaden" class="btn-sirene-duplo">ALERTA CEMADEN OFICIAL</button>
+          <button type="button" id="btnRusso" class="btn-sirene-duplo">ALARME RUSSO OFICIAL</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <span id="statusSirene" style="font-size:12px;font-weight:800;color:#cbd5e1">Pronto</span>
+          <span style="font-size:11px;color:#67e8f9;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">CICLO 3-1-1 (3m / 1m / 1m)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="campo-lbl">4. TIPOS DE OCORRÊNCIA E OBSERVAÇÕES DE CAMPO</label>
+      <div id="tiposBox"></div>
+      <div id="tiposTexto" style="font-size:12px;color:#67e8f9;margin-bottom:10px">Selecionados: nenhum.</div>
+      <label class="campo-lbl" for="obs">Observações de campo</label>
+      <textarea id="obs" rows="4" placeholder="Descreva com clareza o que foi observado pela comunidade no local..."></textarea>
+    </div>
+
+    <div class="card" id="vistoria-completa-ia-container">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <label class="campo-lbl" style="margin:0">4B. VISTORIA VISUAL IA (WORKER), LAUDO E VOZ TTS</label>
+        <span id="status-vistoria-badge" class="badge">Aguardando Mídia</span>
+      </div>
+      <div id="boxFilaIa" class="fila-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <div id="textoFilaIa" style="font-size:12px;font-weight:800;color:#ffd166">0 análise(s) IA aguardando sincronização</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">Salva offline para envio automático quando o sinal voltar.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="btnSincronizarFilaIa" class="btn btn-amber btn-small">Sincronizar fila IA</button>
+            <button type="button" id="btnLimparFilaIa" class="btn btn-ghost btn-small">Limpar fila</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-bottom:10px">
+        <label class="campo-lbl" for="endpoint-vistoria-worker">Endpoint IA (Worker)</label>
+        <input type="text" id="endpoint-vistoria-worker" value="https://sarah-envelope.phantrorfirmo08.workers.dev" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px" />
+      </div>
+      <input type="file" id="input-galeria-vistoria" accept="image/*,video/*" style="display:none" />
+      <input type="file" id="input-camera-foto-vistoria" accept="image/*" capture="environment" style="display:none" />
+      <input type="file" id="input-camera-video-vistoria" accept="video/*" capture="environment" style="display:none" />
+      <div class="vist-ia-grid3">
+        <button type="button" id="btn-abrir-galeria-ia" class="vist-ia-btn-midia" style="border:1px solid #00F2FE;color:#00F2FE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span>GALERIA</span></button>
+        <button type="button" id="btn-abrir-foto-ia" class="vist-ia-btn-midia" style="border:1px solid #00FF9D;color:#00FF9D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg><span>FOTO AGORA</span></button>
+        <button type="button" id="btn-abrir-video-ia" class="vist-ia-btn-midia" style="border:1px solid #FF8C00;color:#FF8C00"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg><span>VÍDEO AGORA</span></button>
+      </div>
+      <div style="margin-bottom:10px">
+        <label class="campo-lbl" for="contexto-vistoria-ia">Contexto da Visualização (Opcional — puxa território/GPS se vazio)</label>
+        <input type="text" id="contexto-vistoria-ia" placeholder="Ex.: Mapa de chuva/radar, encosta, drenagem, trinca ou módulo..." />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+        <button type="button" id="btn-capturar-frame-video" style="display:none;width:100%;align-items:center;justify-content:center;gap:8px;background:#0f172a;border:1px solid #FF8C00;color:#FF8C00;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:11px;font-weight:800"><span>CAPTURAR QUADRO DO VÍDEO PARA IA (ALTA NITIDEZ)</span></button>
+        <button type="button" id="btn-gerar-laudo-vistoria" disabled style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#0f172a;border:1px solid #334155;color:#64748b;padding:11px 12px;border-radius:10px;cursor:not-allowed;font-size:12px;font-weight:800"><span>VISUALIZAR E GERAR BOLETIM / LAUDO IA</span></button>
+      </div>
+      <div id="preview-vistoria-box" style="display:none;background:#02040a;border:1px dashed #334155;border-radius:10px;padding:10px;margin-bottom:12px;text-align:center">
+        <img id="preview-img-vistoria" alt="Prévia da mídia de vistoria" style="display:none;width:100%;max-height:440px;object-fit:contain;border-radius:8px;margin:0 auto 8px auto" />
+        <video id="preview-video-vistoria" controls playsinline style="display:none;width:100%;max-height:360px;border-radius:8px;background:#000;margin-bottom:8px"></video>
+        <div style="text-align:left;font-size:11px;color:#94a3b8;background:#0f172a;padding:8px;border-radius:8px;word-break:break-all">
+          <div><strong style="color:#e2e8f0">Arquivo:</strong> <span id="vistoria-nome-arquivo">--</span></div>
+          <div><strong style="color:#e2e8f0">Tamanho / Tipo:</strong> <span id="vistoria-info-arquivo">--</span></div>
+          <div style="margin-top:4px"><strong style="color:#00ff9d">SHA-256:</strong> <span id="vistoria-hash-sha256" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#00f2fe">Calculando...</span></div>
+        </div>
+        <button type="button" id="btn-limpar-midia-ia" class="btn btn-red btn-small" style="margin-top:8px;width:100%;border-radius:8px">REMOVER MÍDIA</button>
+      </div>
+      <div class="vist-ia-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <label class="campo-lbl" for="texto-boletim-vistoria" style="margin:0;color:#00ff9d">Laudo / Análise IA Gerado</label>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <button type="button" id="btn-voz-vistoria" class="btn btn-ghost btn-small" style="border-color:#00f2fe;color:#00f2fe"><span id="label-voz-vistoria">Ouvir Laudo</span></button>
+            <button type="button" id="btn-aplicar-obs-ia" class="btn btn-green btn-small">Usar nas observações</button>
+            <button type="button" id="btn-copiar-vistoria" class="btn btn-ghost btn-small">Copiar</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px">
+          <div><label class="campo-lbl" for="select-voz-vistoria" style="font-size:10px;margin-bottom:3px">Voz</label><select id="select-voz-vistoria" style="padding:7px 8px;font-size:11px"><option value="">Voz padrão do sistema</option></select></div>
+          <div><label class="campo-lbl" for="select-velocidade-vistoria" style="font-size:10px;margin-bottom:3px">Velocidade</label><select id="select-velocidade-vistoria" style="padding:7px 8px;font-size:11px"><option value="0.8">0.8x</option><option value="0.9">0.9x</option><option value="1" selected>1.0x</option><option value="1.15">1.15x</option><option value="1.3">1.3x</option><option value="1.5">1.5x</option></select></div>
+        </div>
+        <textarea id="texto-boletim-vistoria" rows="7" placeholder="O laudo ou análise visual gerada pelo Worker aparecerá aqui (e fica salvo no rascunho mesmo se a rede oscilar)..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="campo-lbl">5. ASSINATURA DIGITAL DO(A) AGENTE COMUNITÁRIO(A)</label>
+      <div style="margin-bottom:10px"><label class="campo-lbl" for="nomeResp">Nome completo</label><input id="nomeResp" placeholder="Digite o nome completo" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><label class="campo-lbl" for="cpfResp">CPF (opcional)</label><input id="cpfResp" placeholder="000.000.000-00" /></div>
+        <div><label class="campo-lbl" for="matResp">Identificação / Coletivo (opcional)</label><input id="matResp" placeholder="Ex.: A Chave da Esperança" /></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btnAssinar" class="btn btn-green">Assinar documento</button>
+        <button type="button" id="btnLimparAss" class="btn btn-ghost">Limpar assinatura</button>
+        <button type="button" id="btnLimparRasc" class="btn btn-red btn-small">Limpar formulário</button>
+      </div>
+      <div id="statusAss" style="font-size:12px;color:#cbd5e1;margin-top:10px">Não assinado ainda.</div>
+      <div id="hashAss" style="font-size:11px;color:#67e8f9;margin-top:4px;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"></div>
+    </div>
+
+    <div class="card card-destaque">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <label class="campo-lbl" style="margin:0">6. SESSÃO DE CAMPO: BOLETINS PARTICIPATIVOS &amp; RELATÓRIO CONSOLIDADO (PDF + FOTO AMPLIADA)</label>
+        <span id="badgeSessao" class="badge badge-green">0 boletins na sessão</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button type="button" id="btnGerarBoletim" class="btn btn-green">+ Gerar Boletim Participativo</button>
+        <button type="button" id="btnNovoPonto" class="btn btn-ghost">Preparar próximo ponto</button>
+        <button type="button" id="btnConsolidarSessao" class="btn btn-amber">Consolidar Sessão em Relatório Técnico-Comunitário</button>
+      </div>
+      <div id="boxSessao" style="margin-bottom:12px"></div>
+      <div style="border-top:1px solid #1e293b;padding-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+          <span id="tipoDocAtivo" class="badge">Aguardando geração</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="btnCopiar" class="btn btn-cyan btn-small">Copiar texto</button>
+            <button type="button" id="btnZapFoto" class="btn btn-green btn-small">WhatsApp: Foto + Relatório</button>
+            <button type="button" id="btnBaixarPdf" class="btn btn-pink btn-small" style="display:none">Baixar PDF</button>
+            <button type="button" id="btnZapPdfFoto" class="btn btn-green btn-small" style="display:none">WhatsApp: PDF + Foto + Relatório</button>
+            <button type="button" id="btnEnviarDrive" class="btn btn-amber btn-small" style="display:none">Enviar para Google Drive</button>
+          </div>
+        </div>
+        <textarea id="relatorio" rows="12" readonly placeholder="O Boletim de Riscos Participativo ou o Relatório Técnico-Comunitário consolidado aparecerá aqui..."></textarea>
+        <div id="linkZapFallbackBox" style="display:none;margin-top:8px">
+          <a id="linkZapFallback" href="https://api.whatsapp.com/send" target="_blank" rel="noopener noreferrer" class="btn btn-green btn-small">Abrir WhatsApp diretamente</a>
+        </div>
+        <div class="nota-envio"><b>WhatsApp (Foto + Relatório / PDF + Foto):</b> Copia o texto do relatório e abre o compartilhamento com os arquivos anexados (JPEG e/ou PDF). Quando o navegador bloqueia anexo direto via link, salva a foto em alta nitidez e o PDF no aparelho e abre o WhatsApp para você anexar sem perder a imagem.<br><b>Google Drive:</b> Abre o compartilhamento nativo para o aplicativo do <b>Google Drive</b>; caso o navegador não permita envio direto de arquivo, baixa o PDF e copia o relatório.</div>
+        <iframe id="previewPdf" class="preview-pdf" title="Pré-visualização do PDF"></iframe>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <label class="campo-lbl" style="margin:0">7. BOLETINS SALVOS NO APARELHO (INDEXEDDB)</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" id="btnConsolidarSalvos" class="btn btn-cyan btn-small">Consolidar todos os salvos</button>
+          <span id="contVistorias" style="font-size:12px;font-weight:900;color:#67e8f9">0 registros</span>
+        </div>
+      </div>
+      <div id="listaVistorias"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const root=document.getElementById("vistoriaRoot");if(!root)return;
+const MUNICIPIOS_92_RAW=[{n:"Mesquita",lat:-22.7822,lon:-43.4314},{n:"Duque de Caxias",lat:-22.7856,lon:-43.3117},{n:"Angra dos Reis",lat:-23.0067,lon:-44.3181},{n:"Aperibé",lat:-21.6231,lon:-42.1031},{n:"Araruama",lat:-22.8728,lon:-42.3428},{n:"Areal",lat:-22.2306,lon:-43.1061},{n:"Armação dos Búzios",lat:-22.7469,lon:-41.8819},{n:"Arraial do Cabo",lat:-22.9661,lon:-42.0278},{n:"Barra do Piraí",lat:-22.4703,lon:-43.8258},{n:"Barra Mansa",lat:-22.5442,lon:-44.1714},{n:"Belford Roxo",lat:-22.7642,lon:-43.3997},{n:"Bom Jardim",lat:-22.1539,lon:-42.4189},{n:"Bom Jesus do Itabapoana",lat:-21.1353,lon:-41.6797},{n:"Cabo Frio",lat:-22.8783,lon:-42.0189},{n:"Cachoeiras de Macacu",lat:-22.4628,lon:-42.6531},{n:"Cambuci",lat:-21.5733,lon:-41.9089},{n:"Campos dos Goytacazes",lat:-21.7545,lon:-41.3244},{n:"Cantagalo",lat:-21.9806,lon:-42.3672},{n:"Carapebus",lat:-22.2011,lon:-41.6567},{n:"Cardoso Moreira",lat:-21.5117,lon:-41.6178},{n:"Carmo",lat:-21.9333,lon:-42.6083},{n:"Casimiro de Abreu",lat:-22.4814,lon:-42.2047},{n:"Comendador Levy Gasparian",lat:-22.0256,lon:-43.2039},{n:"Conceição de Macabu",lat:-22.0819,lon:-41.8694},{n:"Cordeiro",lat:-22.0286,lon:-42.3611},{n:"Duas Barras",lat:-22.0511,lon:-42.5219},{n:"Engenheiro Paulo de Frontin",lat:-22.5469,lon:-43.6819},{n:"Guapimirim",lat:-22.5369,lon:-42.9819},{n:"Iguaba Grande",lat:-22.8406,lon:-42.2281},{n:"Itaboraí",lat:-22.7406,lon:-42.8597},{n:"Itaguaí",lat:-22.8522,lon:-43.7756},{n:"Italva",lat:-21.4189,lon:-41.7519},{n:"Itaocara",lat:-21.6694,lon:-42.0789},{n:"Itaperuna",lat:-21.2047,lon:-41.8889},{n:"Itatiaia",lat:-22.4956,lon:-44.5625},{n:"Japeri",lat:-22.6419,lon:-43.6539},{n:"Laje do Muriaé",lat:-21.2089,lon:-42.1269},{n:"Macaé",lat:-22.3708,lon:-41.7869},{n:"Macuco",lat:-21.9939,lon:-42.4631},{n:"Magé",lat:-22.6556,lon:-43.0389},{n:"Mangaratiba",lat:-22.9597,lon:-44.0406},{n:"Maricá",lat:-22.9194,lon:-42.8186},{n:"Mendes",lat:-22.5269,lon:-43.7331},{n:"Miguel Pereira",lat:-22.4539,lon:-43.4694},{n:"Miracema",lat:-21.4119,lon:-42.1981},{n:"Natividade",lat:-21.0439,lon:-41.9739},{n:"Nilópolis",lat:-22.8083,lon:-43.4147},{n:"Niterói",lat:-22.8833,lon:-43.1036},{n:"Nova Friburgo",lat:-22.2819,lon:-42.5311},{n:"Nova Iguaçu",lat:-22.7592,lon:-43.4511},{n:"Paracambi",lat:-22.6097,lon:-43.7086},{n:"Paraíba do Sul",lat:-22.1636,lon:-43.2956},{n:"Paraty",lat:-23.2178,lon:-44.7131},{n:"Paty do Alferes",lat:-22.4297,lon:-43.4239},{n:"Petrópolis",lat:-22.5050,lon:-43.1789},{n:"Pinheiral",lat:-22.5131,lon:-44.0006},{n:"Piraí",lat:-22.6289,lon:-43.8981},{n:"Porciúncula",lat:-20.9619,lon:-42.0419},{n:"Porto Real",lat:-22.4194,lon:-44.2911},{n:"Quatis",lat:-22.4081,lon:-44.2581},{n:"Queimados",lat:-22.7161,lon:-43.5553},{n:"Quissamã",lat:-22.1083,lon:-41.4719},{n:"Resende",lat:-22.4689,lon:-44.4467},{n:"Rio Bonito",lat:-22.7031,lon:-42.6258},{n:"Rio Claro",lat:-22.7244,lon:-44.1369},{n:"Rio das Flores",lat:-22.1747,lon:-43.5831},{n:"Rio das Ostras",lat:-22.5264,lon:-41.9450},{n:"Rio de Janeiro",lat:-22.9068,lon:-43.1729},{n:"Santa Maria Madalena",lat:-21.9569,lon:-42.0081},{n:"Santo Antônio de Pádua",lat:-21.5397,lon:-42.1811},{n:"São Fidélis",lat:-21.6461,lon:-41.7469},{n:"São Francisco de Itabapoana",lat:-21.4703,lon:-41.1061},{n:"São Gonçalo",lat:-22.8269,lon:-43.0539},{n:"São João da Barra",lat:-21.6403,lon:-41.0511},{n:"São João de Meriti",lat:-22.8019,lon:-43.3722},{n:"São José de Ubá",lat:-21.3611,lon:-41.9389},{n:"São José do Vale do Rio Preto",lat:-22.1531,lon:-43.1931},{n:"São Pedro da Aldeia",lat:-22.8389,lon:-42.1011},{n:"São Sebastião do Alto",lat:-21.9589,lon:-42.1339},{n:"Sapucaia",lat:-21.9953,lon:-42.9131},{n:"Saquarema",lat:-22.9200,lon:-42.5103},{n:"Seropédica",lat:-22.7464,lon:-43.7061},{n:"Silva Jardim",lat:-22.6525,lon:-42.3842},{n:"Sumidouro",lat:-22.0472,lon:-42.6753},{n:"Tanguá",lat:-22.7311,lon:-42.7119},{n:"Teresópolis",lat:-22.4122,lon:-42.9664},{n:"Trajano de Moraes",lat:-22.0631,lon:-42.0681},{n:"Três Rios",lat:-22.1167,lon:-43.2092},{n:"Valença",lat:-22.2447,lon:-43.7008},{n:"Varre-Sai",lat:-20.9319,lon:-41.8689},{n:"Vassouras",lat:-22.4036,lon:-43.6628},{n:"Volta Redonda",lat:-22.5231,lon:-44.1042}];
+const MUNICIPIOS_92_LIST=MUNICIPIOS_92_RAW.map((m,i)=>({...m,seq:i+1,ip:`10.10.01.${String(i+1).padStart(2,"0")}`}));
+const FRENTES_EQUIPES=["Projeto Cidadão Sensor — Iniciativa Comunitária (Baixada Fluminense)","Grupo Comunitário A Chave da Esperança — Comunidade do Sebinho (Mesquita/RJ)","Bom Dia Comunidade — Mobilização Territorial e Prevenção","Universidades e Pesquisadores de Campo (Urbanismo, Habitação e Ciência Cidadã)","Núcleos Comunitários de Mapeamento e Resiliência Territorial (92 Municípios — RJ)","Cidadão — Participação Direta e Soberania Popular (Baixada Fluminense e RJ)"];
+const TIPOS_OCORRENCIA=[
+  {grupo:"MANUTENÇÃO / ZELADORIA URBANA",itens:["MATO ALTO","BUEIRO ENTUPIDO","BUEIRO SEM TAMPA","PODA DE ÁRVORE","BURACOS NA VIA","DESCARTE IRREGULAR DE LIXO","ILUMINAÇÃO PÚBLICA APAGADA","DANOS AO PATRIMÔNIO PÚBLICO","EQUIPAMENTO PÚBLICO QUEBRADO / DANIFICADO"]},
+  {grupo:"REGISTRO E DEMANDAS EM GERAL",itens:["REGISTRO E DEMANDAS EM GERAL"]},
+  {grupo:"ALERTA / RISCO SOCIOAMBIENTAL",itens:["ALAGAMENTO — ÁGUA PARADA NA RUA OU NA CASA","ENXURRADA — ÁGUA CORRENDO COM FORÇA","INUNDAÇÃO / RIO CHEIO — RIO TRANSBORDOU","DESLIZAMENTO / ENCOSTA INSTÁVEL","RISCO DE DESABAMENTO","ÁRVORE EM RISCO DE QUEDA","EROSÃO / TALUDE","TRINCAS E UMIDADE"]}
+];
+const STORAGE_KEYS={rascunho:"raru_nexus_mod_vist_rascunho_v2",listaMeta:"raru_nexus_mod_vist_boletins_meta_v2",sessaoMeta:"raru_nexus_mod_vist_sessao_meta_v2",filaIaFallback:"raru_nexus_mod_vist_fila_ia_v1",cor:"raru_nexus_mod_vist_cor",iaRascunho:"raru_nexus_mod_vist_ia_v2"};
+const ROTULOS_RISCO_PARTICIPATIVO={1:"R1 — Baixo (Monitoramento Preventivo)",2:"R2 — Médio (Atenção / Zeladoria Prioritária)",3:"R3 — Alto (Intervenção Urgente / Risco Iminente)",4:"R4 — Máximo (Crítico / Risco Severo à Integridade)"};
+const PARES_ORTOGRAFIA=[["Cidadao","Cidadão"],["cidadao","cidadão"],["Comunitaria","Comunitária"],["comunitaria","comunitária"],["Municipio","Município"],["municipio","município"],["Municipios","Municípios"],["municipios","municípios"],["Ciencia","Ciência"],["ciencia","ciência"],["Resiliencia","Resiliência"],["resiliencia","resiliência"],["Climatica","Climática"],["climatica","climática"],["Classificacao","Classificação"],["classificacao","classificação"],["Tecnico","Técnico"],["tecnico","técnico"],["Ocorrencia","Ocorrência"],["ocorrencia","ocorrência"],["Ocorrencias","Ocorrências"],["ocorrencias","ocorrências"],["Observacoes","Observações"],["observacoes","observações"],["Sintese","Síntese"],["sintese","síntese"],["Grau Maximo","Grau Máximo"],["grau maximo","grau máximo"],["Evidencias","Evidências"],["evidencias","evidências"],["Evidencia","Evidência"],["evidencia","evidência"],["Relatorio","Relatório"],["relatorio","relatório"]];
+
+const corrigirOrtografiaTexto=txt=>{let s=String(txt||"");for(const[a,b]of PARES_ORTOGRAFIA){const esc=a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");s=s.replace(new RegExp(`(^|[^\\p{L}\\p{N}_])(${esc})(?=$|[^\\p{L}\\p{N}_])`,"giu"),(m,pre,word)=>word===word.toUpperCase()?pre+b.toUpperCase():word[0]===word[0].toUpperCase()?pre+b[0].toUpperCase()+b.slice(1):pre+b);}return s;};
+const qs=id=>root.querySelector("#"+id);
+const setText=(id,txt)=>{const el=qs(id);if(el)el.textContent=corrigirOrtografiaTexto(txt);};
+const setStyle=(id,css)=>{const el=qs(id);if(el)Object.assign(el.style,css);};
+const agora=()=>new Date().toLocaleString("pt-BR");
+const gerarCodigoData=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;};
+const salvarLocalSeguro=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(e){return false;}};
+
+let toastTimer=null;
+function notificar(msg){const el=qs("toastAviso");if(!el)return;el.textContent=corrigirOrtografiaTexto(msg);el.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.display="none";},3200);}
+
+const VistoriaDB=(()=>{
+  const DB_NAME="raru_nexus_vistoria_db",DB_VERSION=2,STORE_MIDIAS="midias",STORE_BOLETINS="boletins",STORE_FILA_IA="fila_ia";
+  let dbPromise=null,disponivel=false;
+  function atualizarBadgeDb(ok,detalhe=""){const el=qs("hudStatusDb");if(!el)return;if(ok){el.textContent=detalhe?`INDEXEDDB: ${detalhe}`:"INDEXEDDB: ATIVO";el.style.color="#00ff9d";el.style.borderColor="rgba(0,255,157,.45)";}else{el.textContent="STORAGE: LOCAL FALLBACK";el.style.color="#ffb703";el.style.borderColor="rgba(255,183,3,.45)";}}
+  function abrir(){
+    if(dbPromise)return dbPromise;
+    dbPromise=new Promise(resolve=>{
+      if(!("indexedDB" in window)){atualizarBadgeDb(false);resolve(null);return;}
+      try{
+        const req=window.indexedDB.open(DB_NAME,DB_VERSION);
+        req.onupgradeneeded=ev=>{const db=ev.target.result;[STORE_MIDIAS].forEach(s=>{if(!db.objectStoreNames.contains(s))db.createObjectStore(s);});[STORE_BOLETINS,STORE_FILA_IA].forEach(s=>{if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:"id"});});};
+        req.onsuccess=ev=>{disponivel=true;atualizarBadgeDb(true);resolve(ev.target.result);};
+        req.onerror=()=>{disponivel=false;atualizarBadgeDb(false);resolve(null);};
+      }catch(e){disponivel=false;atualizarBadgeDb(false);resolve(null);}
+    });
+    return dbPromise;
+  }
+  const txPromise=(storeName,mode,fn)=>abrir().then(db=>db?new Promise(resolve=>{try{const tx=db.transaction(storeName,mode),res=fn(tx.objectStore(storeName));if(res&&"onsuccess" in res){res.onsuccess=()=>resolve(res.result);res.onerror=()=>resolve(null);}else{tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);}}catch(e){resolve(null);}}):null);
+  const salvarMidia=(chave,dataUrl)=>txPromise(STORE_MIDIAS,"readwrite",s=>dataUrl?s.put(dataUrl,chave):s.delete(chave)).then(r=>Boolean(r));
+  const lerMidia=chave=>txPromise(STORE_MIDIAS,"readonly",s=>s.get(chave)).then(r=>r||"");
+  const salvarBoletim=bol=>bol?.id?txPromise(STORE_BOLETINS,"readwrite",s=>s.put(bol)).then(r=>Boolean(r)):Promise.resolve(false);
+  const listarBoletins=()=>txPromise(STORE_BOLETINS,"readonly",s=>s.getAll()).then(itens=>{if(!Array.isArray(itens))return null;itens.sort((a,b)=>(b.criadoEmMs||0)-(a.criadoEmMs||0));atualizarBadgeDb(true,`${itens.length} REG.`);return itens;});
+  const apagarBoletim=id=>id?txPromise(STORE_BOLETINS,"readwrite",s=>s.delete(id)).then(r=>Boolean(r)):Promise.resolve(false);
+  const salvarFilaIa=item=>item?.id?txPromise(STORE_FILA_IA,"readwrite",s=>s.put(item)).then(r=>Boolean(r)):Promise.resolve(false);
+  const listarFilaIa=()=>txPromise(STORE_FILA_IA,"readonly",s=>s.getAll()).then(itens=>Array.isArray(itens)?itens.sort((a,b)=>(a.criadoEmMs||0)-(b.criadoEmMs||0)):null);
+  const removerFilaIa=id=>id?txPromise(STORE_FILA_IA,"readwrite",s=>s.delete(id)).then(r=>Boolean(r)):Promise.resolve(false);
+  const limparFilaIa=()=>txPromise(STORE_FILA_IA,"readwrite",s=>s.clear()).then(r=>Boolean(r));
+  return{abrir,salvarMidia,lerMidia,salvarBoletim,listarBoletins,apagarBoletim,salvarFilaIa,listarFilaIa,removerFilaIa,limparFilaIa};
+})();
+
+function atualizarHudGps(ativo,coordsStr=""){const p=qs("hudStatusGps");if(!p)return;p.textContent=ativo&&coordsStr?"GPS: "+coordsStr:"GPS: PENDENTE";p.style.color=ativo&&coordsStr?"#00ff9d":"#00f2fe";p.style.borderColor=ativo&&coordsStr?"rgba(0,255,157,.45)":"rgba(0,242,254,.28)";}
+async function sha256Buffer(buf){try{if(globalThis.crypto?.subtle?.digest){const h=await globalThis.crypto.subtle.digest("SHA-256",buf);return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,"0")).join("");}}catch(e){}const v=new Uint8Array(buf);let h1=0xcbf29ce4,h2=0x100001b3;for(let i=0;i<v.length;i++){h1^=v[i];h1=Math.imul(h1,0x01000193)>>>0;h2^=h1;h2=Math.imul(h2,0x01000193)>>>0;}return h1.toString(16).padStart(8,"0")+h2.toString(16).padStart(8,"0")+"...(fallback)";}
+const sha256Texto=str=>sha256Buffer(new TextEncoder().encode(str));
+function dataUrlParaBytes(u){if(!u||!u.includes(","))return null;const r=atob(u.split(",")[1]),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+function bytesParaBase64(b){let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin);}
+
+function comprimirImagemBase64(src,maxLado=1280,qualidade=0.80){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{let w=img.naturalWidth||img.width||1200,h=img.naturalHeight||img.height||900;if(w>maxLado||h>maxLado){if(w>=h){h=Math.max(1,Math.round(h*maxLado/w));w=maxLado;}else{w=Math.max(1,Math.round(w*maxLado/h));h=maxLado;}}const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(img,0,0,w,h);res(cv.toDataURL("image/jpeg",qualidade));};img.onerror=rej;img.src=src;});}
+function lerDimensoesImagemBase64(u){return new Promise(res=>{if(!u||u.indexOf("data:image/")!==0){res({width:1000,height:750});return;}const img=new Image();img.onload=()=>res({width:img.naturalWidth||img.width||1000,height:img.naturalHeight||img.height||750});img.onerror=()=>res({width:1000,height:750});img.src=u;});}
+function calcularCaixaProporcional(iw,ih,mw,mh){const w=Math.max(1,Number(iw)||1000),h=Math.max(1,Number(ih)||750),e=Math.min(mw/w,mh/h);return{w:Math.max(90,Math.round(w*e)),h:Math.max(70,Math.round(h*e))};}
+function corRisco(chuva,vento){if(chuva>=50||vento>=60)return["#ff3366","#ff6b8b","rgba(255,51,102,.14)","CRÍTICO"];if(chuva>=20||vento>=40)return["#ffb703","#ffd166","rgba(255,183,3,.14)","ALTO"];if(chuva>=5||vento>=20)return["#00f2fe","#67e8f9","rgba(0,242,254,.12)","MODERADO"];return["#00ff9d","#00ff9d","rgba(0,255,157,.08)","BAIXO"];}
+const formatarClassificacaoRisco=lista=>Array.isArray(lista)&&lista.length?lista.map(n=>ROTULOS_RISCO_PARTICIPATIVO[n]||("R"+n)).join(" | "):"Sem risco identificado.";
+
+const WIN_ANSI_MAP={"—":0x97,"–":0x96,"“":0x93,"”":0x94,"‘":0x91,"’":0x92,"•":0x95,"Á":0xc1,"À":0xc0,"Â":0xc2,"Ã":0xc3,"Ä":0xc4,"É":0xc9,"È":0xc8,"Ê":0xca,"Ë":0xcb,"Í":0xcd,"Ì":0xcc,"Î":0xce,"Ï":0xcf,"Ó":0xd3,"Ò":0xd2,"Ô":0xd4,"Õ":0xd5,"Ö":0xd6,"Ú":0xda,"Ù":0xd9,"Û":0xdb,"Ü":0xdc,"Ç":0xc7,"Ñ":0xd1,"á":0xe1,"à":0xe0,"â":0xe2,"ã":0xe3,"ä":0xe4,"é":0xe9,"è":0xe8,"ê":0xea,"ë":0xeb,"í":0xed,"ì":0xec,"î":0xee,"ï":0xef,"ó":0xf3,"ò":0xf2,"ô":0xf4,"õ":0xf5,"ö":0xf6,"ú":0xfa,"ù":0xf9,"û":0xfb,"ü":0xfc,"ç":0xe7,"ñ":0xf1,"º":0xba,"ª":0xaa,"°":0xb0};
+function pdfEsc(s){let o="";for(const ch of String(corrigirOrtografiaTexto(s)||"")){if(ch==="\\"||ch==="("||ch===")"){o+="\\"+ch;continue;}const c=ch.charCodeAt(0);if(c>=0x20&&c<=0x7e){o+=ch;continue;}const w=Object.prototype.hasOwnProperty.call(WIN_ANSI_MAP,ch)?WIN_ANSI_MAP[ch]:(c>=0xa0&&c<=0xff?c:0x20);o+="\\"+w.toString(8).padStart(3,"0");}return o;}
+function quebrar(txt,maxC){const out=[];String(corrigirOrtografiaTexto(txt)||"").split("\n").forEach(line=>{if(!line.trim()){out.push("");return;}let cur="";line.split(/\s+/).forEach(w=>{const nx=cur?cur+" "+w:w;if(nx.length>maxC){if(cur)out.push(cur);cur=w;}else cur=nx;});if(cur)out.push(cur);});return out;}
+
+async function construirPdfBase64(rel,listaEvidencias,modo="boletim_unico"){
+  const relC=corrigirOrtografiaTexto(rel),objs=[],addObj=s=>(objs.push(s),objs.length),enc=new TextEncoder();
+  const catalogId=addObj(""),pagesId=addObj(""),fontId=addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const maxLadoPdf=modo==="consolidado"?960:1280,qualPdf=modo==="consolidado"?0.72:0.82,prep=[];
+  for(const ev of (listaEvidencias||[])){if(!ev?.foto||ev.foto.indexOf("data:image/")!==0)continue;try{const f=await comprimirImagemBase64(ev.foto,maxLadoPdf,qualPdf),b=dataUrlParaBytes(f);if(!b?.length)continue;const d=await lerDimensoesImagemBase64(f);prep.push({...ev,legenda:corrigirOrtografiaTexto(ev.legenda||"Evidência Fotográfica"),foto:f,bytes:b,imgW:d.width,imgH:d.height});}catch(e){}}
+  const imgIds=prep.map(ev=>{const h=enc.encode(`<< /Type /XObject /Subtype /Image /Width ${ev.imgW} /Height ${ev.imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${ev.bytes.length} >>\nstream\n`),t=enc.encode("\nendstream"),full=new Uint8Array(h.length+ev.bytes.length+t.length);full.set(h,0);full.set(ev.bytes,h.length);full.set(t,h.length+ev.bytes.length);return addObj(full);});
+  const pageIds=[];
+  const makePage=(stPdf,imId=0)=>addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R >>${imId?` /XObject << /Im1 ${imId} 0 R >>`:""} >> /Contents ${addObj(`<< /Length ${stPdf.length} >>\nstream\n${stPdf}\nendstream`)} 0 R >>`);
+
+  if(modo==="boletim_unico"&&prep.length===1){
+    const ev=prep[0],todas=quebrar(relC,102),linhasCapa=todas.slice(0,30),linhasRest=todas.slice(30);
+    const box=calcularCaixaProporcional(ev.imgW,ev.imgH,545,360),ix=25+Math.round((545-box.w)/2),iy=64+Math.round((360-box.h)/2);
+    const ops=["BT /F1 8 Tf 25 814 Td 10.5 TL",...linhasCapa.map((ln,i)=>`${i?"T* ":""}(${pdfEsc(ln)}) Tj`),"ET",`q ${box.w} 0 0 ${box.h} ${ix} ${iy} cm /Im1 Do Q`,`BT /F1 8 Tf 25 48 Td (${pdfEsc(ev.legenda)}) Tj ET`,`BT /F1 7.5 Tf 25 36 Td (${pdfEsc(ev.hashFoto||"")}) Tj ET`,`BT /F1 7.5 Tf 25 24 Td (Assinatura: ${pdfEsc(ev.assinatura||"Pendente")}) Tj ET`];
+    pageIds.push(makePage(ops.join("\n"),imgIds[0]));
+    if(linhasRest.length){const totalP=Math.ceil(linhasRest.length/52)+1;for(let i=0,p=2;i<linhasRest.length;i+=52,p++){const bl=linhasRest.slice(i,i+52);pageIds.push(makePage([`BT /F1 8 Tf 35 812 Td (${pdfEsc(`CONTINUAÇÃO DO BOLETIM / LAUDO COMPLETO — PÁGINA ${p} DE ${totalP}`)}) Tj ET`,"BT /F1 9 Tf 35 790 Td 13.5 TL",...bl.map((ln,idx)=>`${idx?"T* ":""}(${pdfEsc(ln)}) Tj`),"ET"].join("\n")));}}
+  }else{
+    const linhas=quebrar(relC,84),blocos=[];for(let i=0;i<linhas.length;i+=48)blocos.push(linhas.slice(i,i+48));if(!blocos.length)blocos.push([""]);
+    blocos.forEach(bl=>pageIds.push(makePage(["BT /F1 9.5 Tf 38 790 Td 14 TL",...bl.map((ln,i)=>`${i?"T* ":""}(${pdfEsc(ln)}) Tj`),"ET"].join("\n"))));
+    prep.forEach((ev,i)=>{const imId=imgIds[i];if(!imId)return;const box=calcularCaixaProporcional(ev.imgW,ev.imgH,545,520),ix=25+Math.round((545-box.w)/2),iy=235+Math.round((520-box.h)/2);pageIds.push(makePage([`q ${box.w} 0 0 ${box.h} ${ix} ${iy} cm /Im1 Do Q`,`BT /F1 9.5 Tf 25 210 Td (${pdfEsc(ev.legenda)}) Tj`,`0 -14 Td (${pdfEsc(ev.hashFoto||"Sem foto")}) Tj`,`0 -14 Td (Assinatura: ${pdfEsc(ev.assinatura||"Pendente")}) Tj`,`0 -14 Td (Hash Assinatura: ${pdfEsc(ev.hashAss||"-")}) Tj ET`].join("\n"),imId));});
+  }
+
+  objs[pagesId-1]=`<< /Type /Pages /Kids [${pageIds.map(id=>id+" 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+  objs[catalogId-1]=`<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  const chunks=[enc.encode("%PDF-1.4\n")],offsets=[0];let pos=chunks[0].length;
+  for(let i=0;i<objs.length;i++){offsets.push(pos);const h=enc.encode(`${i+1} 0 obj\n`),t=enc.encode("\nendobj\n"),b=objs[i] instanceof Uint8Array?objs[i]:enc.encode(String(objs[i]));chunks.push(h,b,t);pos+=h.length+b.length+t.length;}
+  const xrefPos=pos;let xref=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;for(let i=1;i<=objs.length;i++)xref+=`${String(offsets[i]).padStart(10,"0")} 00000 n \n`;
+  const xBytes=enc.encode(`${xref}trailer\n<< /Size ${objs.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);chunks.push(xBytes);
+  const out=new Uint8Array(pos+xBytes.length);let off=0;chunks.forEach(c=>{out.set(c,off);off+=c.length;});
+  return "data:application/pdf;base64,"+bytesParaBase64(out);
+}
+
+const st={streamState:null,foto:"",hashFoto:"",gps:{lat:0,lon:0,acc:""},clima:null,vento:0,chuva:0,riscos:[],tiposSel:[],selMun:MUNICIPIOS_92_LIST[0],selFrente:FRENTES_EQUIPES[0],vozLigada:true,online:typeof navigator!=="undefined"?navigator.onLine!==false:true,sincronizandoFila:false,filaCount:0,nomeAss:"",cpfAss:"",matAss:"",dataHoraAss:"",hashAss:"",pdfBase64Url:"",pdfNomeArquivo:"",relGerado:"",fotoAtivaParaEnvio:"",sessaoBoletins:[],vistoriaIa:{arquivoNome:"",arquivoTipo:"",sha256:"",base64:"",contexto:"",laudo:"",endpoint:"https://sarah-envelope.phantrorfirmo08.workers.dev"}};
+
+function atualizarHudRede(){const el=qs("hudStatusRede");if(!el)return;el.textContent=st.online?"REDE: ONLINE":"REDE: OFFLINE";el.className=st.online?"hud-pill":"hud-pill err";}
+const carregarListaFallbackFila=()=>{try{const r=JSON.parse(localStorage.getItem(STORAGE_KEYS.filaIaFallback)||"[]");return Array.isArray(r)?r:[];}catch(e){return[];}};
+async function obterFilaIaPendente(){const d=await VistoriaDB.listarFilaIa();return Array.isArray(d)?d:carregarListaFallbackFila();}
+async function enfileirarReenvioIa(endpoint,payload,arquivoNome){const item={id:`fila_ia_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,criadoEmMs:Date.now(),criadoEm:agora(),endpoint,arquivoNome:arquivoNome||"evidencia.jpg",payload};if(!(await VistoriaDB.salvarFilaIa(item))){const a=carregarListaFallbackFila();a.push(item);salvarLocalSeguro(STORAGE_KEYS.filaIaFallback,JSON.stringify(a.slice(-10)));}await atualizarHudFilaIa();}
+async function removerItemFilaIa(id){await VistoriaDB.removerFilaIa(id);salvarLocalSeguro(STORAGE_KEYS.filaIaFallback,JSON.stringify(carregarListaFallbackFila().filter(x=>x.id!==id)));}
+async function limparTodaFilaIa(){await VistoriaDB.limparFilaIa();localStorage.removeItem(STORAGE_KEYS.filaIaFallback);await atualizarHudFilaIa();notificar("Fila offline da IA limpa.");}
+async function atualizarHudFilaIa(){const fila=await obterFilaIaPendente(),qtd=fila.length;st.filaCount=qtd;const pill=qs("hudStatusFila"),box=qs("boxFilaIa"),txt=qs("textoFilaIa");if(pill){pill.textContent=st.sincronizandoFila?`FILA IA: SINCRONIZANDO (${qtd})`:`FILA IA: ${qtd} PENDENTE${qtd===1?"":"S"}`;pill.className=st.sincronizandoFila||qtd>0?"hud-pill warn":"hud-pill cyan";}if(box)box.style.display=qtd>0?"block":"none";if(txt)txt.textContent=`${qtd} análise(s) IA aguardando envio ao Worker`;}
+
+async function sincronizarFilaIa(silencioso=false){
+  if(st.sincronizandoFila)return;const fila=await obterFilaIaPendente();
+  if(!fila.length){await atualizarHudFilaIa();if(!silencioso)notificar("Nenhuma análise IA pendente na fila.");return;}
+  if(!st.online){await atualizarHudFilaIa();if(!silencioso)notificar("Sem conexão no momento. A fila permanece salva.");return;}
+  st.sincronizandoFila=true;await atualizarHudFilaIa();let enviados=0,ultimoLaudo="",ultimoDados=null;
+  for(const item of fila){const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const resp=await fetch(item.endpoint,{method:"POST",headers:{"Content-Type":"application/json"},signal:c.signal,body:JSON.stringify(item.payload)}),txt=await resp.text();let dados=null;try{dados=JSON.parse(txt);}catch(e){}if(!resp.ok)throw new Error(`HTTP ${resp.status}`);const l=corrigirOrtografiaTexto((dados&&(dados.laudo||dados.boletim||dados.analise||dados.resposta||dados.text||dados.result||(dados.data&&dados.data.laudo)))||txt||"");if(l){ultimoLaudo=l;ultimoDados=dados;}await removerItemFilaIa(item.id);enviados++;}catch(e){}finally{clearTimeout(t);}}
+  st.sincronizandoFila=false;await atualizarHudFilaIa();
+  if(enviados>0){if(ultimoLaudo){st.vistoriaIa.laudo=ultimoLaudo;if(qs("texto-boletim-vistoria"))qs("texto-boletim-vistoria").value=ultimoLaudo;setText("status-vistoria-badge","Laudo IA Sincronizado");salvarRascunhoIa();}if(ultimoDados)aplicarSugestoesIaNoBoletim(ultimoDados);notificar(`${enviados} análise(s) da fila IA sincronizada(s).`);falar(`${enviados} análise de inteligência artificial sincronizada.`);}
+  else if(!silencioso)notificar("Não foi possível concluir o envio agora. Tentaremos novamente depois.");
+}
+
+function falar(t){if(!st.vozLigada||!("speechSynthesis" in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(corrigirOrtografiaTexto(t)||""));u.lang="pt-BR";window.speechSynthesis.speak(u);}catch(e){}}
+function liberarVoz(){setText("btnAtivarVoz","Voz ativa");const b=qs("btnAtivarVoz");if(b){b.style.background="#10b981";b.style.color="#000";}if(st.vozLigada)falar("Voz da vistoria ativada.");}
+function alternarVoz(){st.vozLigada=!st.vozLigada;if(!st.vozLigada)try{window.speechSynthesis?.cancel();}catch(e){}setText("btnSom",st.vozLigada?"Voz: ON":"Voz: OFF");if(st.vozLigada)falar("Voz ligada.");}
+
+function montarHUD(cor="#00F2FE"){const hud=qs("hud");if(!hud)return;hud.innerHTML="";[["top:10px;left:10px",`border-top:3px solid ${cor};border-left:3px solid ${cor}`],["top:10px;right:10px",`border-top:3px solid ${cor};border-right:3px solid ${cor}`],["bottom:10px;left:10px",`border-bottom:3px solid ${cor};border-left:3px solid ${cor}`],["bottom:10px;right:10px",`border-bottom:3px solid ${cor};border-right:3px solid ${cor}`]].forEach(([p,b])=>{const d=document.createElement("div");d.className="hud-corner";d.style.cssText=`${p};${b}`;hud.appendChild(d);});const c=document.createElement("div");c.className="hud-centro";c.innerHTML=`<div class="anel" style="border-color:${cor}"></div><div class="anel2" style="border-color:${cor}"></div><div class="cruz-h"></div><div class="cruz-v"></div><div class="ponto" style="background:${cor};box-shadow:0 0 10px ${cor}"></div>`;hud.appendChild(c);const g=document.createElement("div");g.className="grade";hud.appendChild(g);}
+function mudarCor(c){salvarLocalSeguro(STORAGE_KEYS.cor,c);if(qs("scanLine"))qs("scanLine").style.background=`linear-gradient(90deg,transparent,${c} 20%,${c} 50%,${c} 80%,transparent)`;montarHUD(c);falar("Cor do scanner alterada.");}
+
+function salvarRascunho(){salvarLocalSeguro(STORAGE_KEYS.rascunho,JSON.stringify({mun:st.selMun.n,frente:corrigirOrtografiaTexto(st.selFrente),bairro:corrigirOrtografiaTexto(qs("bairro")?.value||""),rua:corrigirOrtografiaTexto(qs("rua")?.value||""),ref:corrigirOrtografiaTexto(qs("ref")?.value||""),obs:corrigirOrtografiaTexto(qs("obs")?.value||""),temFoto:Boolean(st.foto),hash:st.hashFoto,gps:st.gps,clima:st.clima,vento:st.vento,chuva:st.chuva,riscos:st.riscos,tiposSel:st.tiposSel,nomeAss:st.nomeAss,cpfAss:st.cpfAss,matAss:st.matAss,dataHoraAss:st.dataHoraAss,hashAss:st.hashAss}));VistoriaDB.salvarMidia("rascunho_foto",st.foto||"");}
+function salvarRascunhoIa(){const imgOk=Boolean(st.vistoriaIa.base64&&st.vistoriaIa.base64.startsWith("data:image/"));salvarLocalSeguro(STORAGE_KEYS.iaRascunho,JSON.stringify({endpoint:qs("endpoint-vistoria-worker")?.value||st.vistoriaIa.endpoint,contexto:corrigirOrtografiaTexto(qs("contexto-vistoria-ia")?.value||""),laudo:corrigirOrtografiaTexto(qs("texto-boletim-vistoria")?.value||""),arquivoNome:st.vistoriaIa.arquivoNome||"",arquivoTipo:st.vistoriaIa.arquivoTipo||"",sha256:st.vistoriaIa.sha256||"",temMidia:imgOk}));VistoriaDB.salvarMidia("rascunho_ia_midia",imgOk?st.vistoriaIa.base64:"");}
+
+async function carregarRascunhoIa(){
+  try{const raw=localStorage.getItem(STORAGE_KEYS.iaRascunho);if(!raw)return;const d=JSON.parse(raw);if(d.endpoint&&qs("endpoint-vistoria-worker"))qs("endpoint-vistoria-worker").value=d.endpoint;if(d.contexto&&qs("contexto-vistoria-ia"))qs("contexto-vistoria-ia").value=corrigirOrtografiaTexto(d.contexto);if(d.laudo&&qs("texto-boletim-vistoria")){const l=corrigirOrtografiaTexto(d.laudo);qs("texto-boletim-vistoria").value=l;st.vistoriaIa.laudo=l;setText("status-vistoria-badge","Rascunho Salvo");}if(d.arquivoNome)st.vistoriaIa.arquivoNome=d.arquivoNome;if(d.arquivoTipo)st.vistoriaIa.arquivoTipo=d.arquivoTipo;if(d.sha256)st.vistoriaIa.sha256=d.sha256;if(d.temMidia){const imgDb=await VistoriaDB.lerMidia("rascunho_ia_midia");if(imgDb){st.vistoriaIa.base64=imgDb;if(qs("preview-vistoria-box"))qs("preview-vistoria-box").style.display="block";const img=qs("preview-img-vistoria");if(img){img.src=imgDb;img.style.display="block";}setText("vistoria-nome-arquivo",st.vistoriaIa.arquivoNome||"evidencia_salva.jpg");setText("vistoria-info-arquivo",st.vistoriaIa.arquivoTipo||"image/jpeg");setText("vistoria-hash-sha256",st.vistoriaIa.sha256||"-");atualizarEstadoBotoesIa();}}}catch(e){}
+}
+
+async function salvarSessao(){salvarLocalSeguro(STORAGE_KEYS.sessaoMeta,JSON.stringify(st.sessaoBoletins.map(({foto,...r})=>({...r,temFoto:Boolean(foto)}))));for(const b of st.sessaoBoletins)if(b.id)await VistoriaDB.salvarMidia("sessao_foto_"+b.id,b.foto||"");renderSessao();}
+async function carregarSessao(){try{const a=JSON.parse(localStorage.getItem(STORAGE_KEYS.sessaoMeta)||"[]");if(!Array.isArray(a)){st.sessaoBoletins=[];renderSessao();return;}const out=[];for(const x of a){const fotoDb=x.id?await VistoriaDB.lerMidia("sessao_foto_"+x.id):"";out.push({...x,foto:fotoDb||x.foto||"",frente:corrigirOrtografiaTexto(x.frente),texto:corrigirOrtografiaTexto(x.texto)});}st.sessaoBoletins=out;}catch(e){st.sessaoBoletins=[];}renderSessao();}
+const carregarListaFallbackLocal=()=>{try{const a=JSON.parse(localStorage.getItem(STORAGE_KEYS.listaMeta)||"[]");return Array.isArray(a)?a.map(x=>({...x,frente:corrigirOrtografiaTexto(x.frente),texto:corrigirOrtografiaTexto(x.texto||x.rel||"")})):[];}catch(e){return[];}};
+async function obterBoletinsSalvos(){const d=await VistoriaDB.listarBoletins();return Array.isArray(d)?d.map(x=>({...x,frente:corrigirOrtografiaTexto(x.frente),texto:corrigirOrtografiaTexto(x.texto||x.rel||"")})):carregarListaFallbackLocal();}
+
+function atualizarBotoesEnvioVisiveis(){const t=Boolean(st.pdfBase64Url);["btnBaixarPdf","btnZapPdfFoto","btnEnviarDrive"].forEach(id=>setStyle(id,{display:t?"inline-flex":"none"}));}
+async function exibirPdfBase64NaTela(rel,ev,prefixo,mun="RJ",fotoZap="",modo="boletim_unico"){const r=corrigirOrtografiaTexto(rel);st.relGerado=r;st.pdfBase64Url=await construirPdfBase64(r,ev,modo);st.pdfNomeArquivo=`${prefixo}_${String(mun||"RJ").replace(/\s+/g,"_")}_${Date.now()}.pdf`;st.fotoAtivaParaEnvio=fotoZap||st.foto||st.vistoriaIa.base64||"";const f=qs("previewPdf");if(f){f.style.display="block";f.removeAttribute("src");f.src=st.pdfBase64Url;}atualizarBotoesEnvioVisiveis();}
+
+async function abrirItemNaTela(it,rotuloPrefixo,modo="boletim_unico"){const tx=corrigirOrtografiaTexto(construirTextoBoletim(it));st.relGerado=tx;if(qs("relatorio"))qs("relatorio").value=tx;setText("tipoDocAtivo",`${rotuloPrefixo}: ${it.codigo||"Registro"}`);await exibirPdfBase64NaTela(tx,it.foto?[{foto:it.foto,legenda:`${it.codigo||rotuloPrefixo} — ${it.bairro||it.mun}${it.rua?" ("+it.rua+")":""}`,hashFoto:it.hash,assinatura:it.nomeAss?`${it.nomeAss} (${it.dataHoraAss})`:"Pendente",hashAss:it.hashAss}]:[],`Boletim_Participativo_${it.codigo||"Registro"}`,it.mun||"RJ",it.foto||"",modo);qs("previewPdf")?.scrollIntoView({behavior:"smooth",block:"nearest"});falar(`Boletim ${it.codigo||""} e PDF exibidos na tela.`);}
+
+function renderSessao(){
+  const box=qs("boxSessao"),qtd=st.sessaoBoletins.length;setText("badgeSessao",`${qtd} ${qtd===1?"boletim na sessão":"boletins na sessão"}`);if(!box)return;box.innerHTML="";
+  if(!qtd){box.innerHTML='<div style="font-size:12px;color:#94a3b8;background:#050b18;border:1px dashed #334155;border-radius:10px;padding:10px">Nenhum Boletim Participativo adicionado nesta sessão ainda. Preencha o ponto acima e clique em <b>+ Gerar Boletim Participativo</b>.</div>';return;}
+  st.sessaoBoletins.forEach((b,idx)=>{const item=document.createElement("div");item.style.cssText="background:#050b18;border:1px solid rgba(0,242,254,.25);border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";const rr=b.riscos?.length?b.riscos.map(x=>"R"+x).join(", "):"Sem risco";item.innerHTML=`<div style="min-width:200px;flex:1"><div style="font-size:12px;font-weight:900;color:#00ff9d">${corrigirOrtografiaTexto(b.codigo)} — ${corrigirOrtografiaTexto(b.bairro||b.mun)} (${rr})</div><div style="font-size:11px;color:#cbd5e1;margin-top:2px">${corrigirOrtografiaTexto(b.rua||"Logradouro não informado")} — ${b.data}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-cyan btn-small" data-sessao="ver" data-i="${idx}">Ver / PDF na tela</button><button type="button" class="btn btn-red btn-small" data-sessao="remover" data-i="${idx}">Remover</button></div>`;box.appendChild(item);});
+  const rod=document.createElement("div");rod.style.cssText="display:flex;justify-content:flex-end;margin-top:4px";rod.innerHTML='<button type="button" id="btnEncerrarSessao" class="btn btn-ghost btn-small">Limpar sessão atual</button>';box.appendChild(rod);
+  box.querySelectorAll("button[data-sessao]").forEach(btn=>{btn.onclick=async()=>{const i=parseInt(btn.getAttribute("data-i"),10),ac=btn.getAttribute("data-sessao"),bol=st.sessaoBoletins[i];if(!bol)return;if(ac==="ver"){bol.texto=corrigirOrtografiaTexto(construirTextoBoletim(bol));await abrirItemNaTela(bol,"Boletim Individual","boletim_unico");}else if(ac==="remover"){if(bol.id)await VistoriaDB.salvarMidia("sessao_foto_"+bol.id,"");st.sessaoBoletins.splice(i,1);await salvarSessao();notificar("Boletim removido da sessão.");}};});
+  const bEnc=qs("btnEncerrarSessao");if(bEnc)bEnc.onclick=async()=>{if(window.confirm("Limpar os boletins da sessão atual?")){for(const b of st.sessaoBoletins)if(b.id)await VistoriaDB.salvarMidia("sessao_foto_"+b.id,"");st.sessaoBoletins=[];await salvarSessao();notificar("Sessão limpa.");}};
+}
+
+async function renderLista(){
+  const box=qs("listaVistorias");if(!box)return;const lista=await obterBoletinsSalvos();box.innerHTML="";setText("contVistorias",`${lista.length} ${lista.length===1?"registro":"registros"}`);
+  if(!lista.length){box.innerHTML='<div style="font-size:12px;color:#94a3b8">Nenhum boletim salvo ainda.</div>';return;}
+  lista.forEach((it,idx)=>{const d=document.createElement("div");d.style.cssText="background:#050b18;border:1px solid rgba(0,242,254,.22);border-radius:12px;padding:12px;margin-bottom:10px";const badgeFoto=it.foto?'<span class="badge badge-green" style="margin-left:6px">COM FOTO</span>':"";d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#00E5FF;font-size:13px">${it.codigo?it.codigo+" — ":""}${corrigirOrtografiaTexto(it.mun||"")} — ${corrigirOrtografiaTexto(it.bairro||"")}${badgeFoto}</b><span style="font-size:11px;color:#94a3b8">${it.data||""}</span></div><div style="font-size:12px;color:#e2e8f0;margin-top:4px">${corrigirOrtografiaTexto(it.rua||"")}${it.tipos?.length?" — "+it.tipos.map(corrigirOrtografiaTexto).join(", "):""}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-cyan btn-small" data-acao="abrir" data-i="${idx}">Ver / PDF na tela</button><button type="button" class="btn btn-red btn-small" data-acao="apagar" data-i="${idx}">Apagar</button></div>`;box.appendChild(d);});
+  box.querySelectorAll("button").forEach(b=>{b.onclick=async()=>{const i=parseInt(b.getAttribute("data-i"),10),ac=b.getAttribute("data-acao"),arr=await obterBoletinsSalvos(),it=arr[i];if(!it)return;if(ac==="abrir")await abrirItemNaTela(it,"Boletim Salvo","boletim_unico");else if(ac==="apagar"&&window.confirm("Apagar este boletim salvo?")){if(it.id)await VistoriaDB.apagarBoletim(it.id);salvarLocalSeguro(STORAGE_KEYS.listaMeta,JSON.stringify(carregarListaFallbackLocal().filter(x=>x.id!==it.id)));await renderLista();}};});
+}
+
+async function salvarBoletimNoAparelho(b){const ok=await VistoriaDB.salvarBoletim(b),arr=carregarListaFallbackLocal(),{foto,...semFoto}=b;arr.unshift({...semFoto,temFoto:Boolean(foto)});salvarLocalSeguro(STORAGE_KEYS.listaMeta,JSON.stringify(arr.slice(0,50)));if(!ok)notificar("Aviso: IndexedDB indisponível, metadados salvos no cache local.");await renderLista();}
+
+function atualizarStatusCamera(s){if(!s){setText("statusCam","Aguardando ativação da câmera");return;}const c=s.track?.getSettings?s.track.getSettings():{};setText("statusCam",`Câmera ativa — ${c.width||0}x${c.height||0} — zoom ${Number(s.zoom||1).toFixed(1)}x`);}
+function aplicarZoom(val){const zoom=parseFloat(val)||1,s=st.streamState;if(qs("rangeZoom"))qs("rangeZoom").value=zoom;setText("valZoom",`${zoom.toFixed(1)}x`);const v=qs("video");let hasZoom=false,maxZoom=5;try{const caps=s?.track?.getCapabilities?.();if(caps?.zoom){hasZoom=true;maxZoom=Math.min(caps.zoom.max||5,10);}}catch(e){}const cl=Math.max(1,Math.min(maxZoom,zoom));try{if(hasZoom&&s?.track?.applyConstraints){s.track.applyConstraints({advanced:[{zoom:cl}]});if(v)v.style.transform="scale(1)";}else if(v)v.style.transform=`scale(${cl})`;}catch(e){if(v)v.style.transform=`scale(${cl})`;}if(s){st.streamState={...s,zoom:cl};atualizarStatusCamera(st.streamState);}}
+const ajustarZoom=d=>aplicarZoom(Math.max(1,Math.min(5,(st.streamState?.zoom||1)+d)));
+
+async function ligarCamera(){liberarVoz();try{if(st.streamState?.stream)st.streamState.stream.getTracks().forEach(t=>t.stop());const [w,h]=(qs("camRes")?.value||"1280x720").split("x"),s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:parseInt(w,10)||1280},height:{ideal:parseInt(h,10)||720}},audio:false}),v=qs("video");if(v){v.srcObject=s;v.style.display="block";v.style.transform="scale(1)";}st.streamState={stream:s,track:s.getVideoTracks()[0]||null,zoom:1};setStyle("fotoPreview",{display:"none"});setStyle("scanLine",{display:"block"});qs("hud")?.classList.add("on");atualizarStatusCamera(st.streamState);falar("Câmera e scanner ativados.");}catch(e){setText("statusCam",`Não foi possível abrir a câmera: ${e.message}`);falar("Erro ao abrir câmera.");}}
+function desligarCamera(){st.streamState?.stream?.getTracks().forEach(t=>t.stop());st.streamState=null;const v=qs("video");if(v){v.style.display="none";v.style.transform="scale(1)";}setStyle("scanLine",{display:"none"});qs("hud")?.classList.remove("on");setText("statusCam","Câmera desligada");}
+async function aplicarFotoCapturada(u,ow,oh){const b=dataUrlParaBytes(u),h=b?await sha256Buffer(b.buffer):await sha256Texto(u),kb=b?Math.round(b.length/1024):0;st.foto=u;st.fotoAtivaParaEnvio=u;st.vistoriaIa.base64=u;st.hashFoto=`Hash SHA-256: ${h} (${ow}x${oh}px — ${kb} KB)`;const p=qs("fotoPreview");if(p){p.src=u;p.style.display="block";}setStyle("video",{display:"none"});setStyle("scanLine",{display:"none"});qs("hud")?.classList.remove("on");setText("hashFoto",st.hashFoto);atualizarEstadoBotoesIa();salvarRascunho();salvarRascunhoIa();}
+async function capturarFoto(){liberarVoz();const v=qs("video"),s=st.streamState;if(!s?.stream||!v?.videoWidth){window.alert("Ligue a câmera primeiro.");return;}const cv=document.createElement("canvas"),z=s.zoom||1;let sw=v.videoWidth,sh=v.videoHeight,sx=0,sy=0;if(z>1){sw=Math.round(v.videoWidth/z);sh=Math.round(v.videoHeight/z);sx=Math.round((v.videoWidth-sw)/2);sy=Math.round((v.videoHeight-sh)/2);}let ow=sw,oh=sh;if(ow>1280||oh>1280){if(ow>=oh){oh=Math.max(1,Math.round(oh*1280/ow));ow=1280;}else{ow=Math.max(1,Math.round(ow*1280/oh));oh=1280;}}cv.width=ow;cv.height=oh;const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(v,sx,sy,sw,sh,0,0,ow,oh);await aplicarFotoCapturada(cv.toDataURL("image/jpeg",.80),ow,oh);falar("Foto ampliada capturada e hash gerado.");}
+function subirFoto(ev){liberarVoz();const inp=ev.target,f=inp?.files?.[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const u=await comprimirImagemBase64(String(r.result||""),1280,.80),d=await lerDimensoesImagemBase64(u);await aplicarFotoCapturada(u,d.width,d.height);inp.value="";falar("Foto carregada com alta nitidez e hash gerado.");}catch(e){}};r.readAsDataURL(f);}
+
+function pegarGPS(){liberarVoz();setText("gpsTexto","GPS: buscando localização...");if(!navigator.geolocation){setText("gpsTexto","GPS: não suportado neste aparelho.");return;}navigator.geolocation.getCurrentPosition(p=>{st.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy)};setText("gpsTexto",`GPS: ${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc} m)`);atualizarHudGps(true,`${st.gps.lat.toFixed(4)}, ${st.gps.lon.toFixed(4)}`);salvarRascunho();falar("GPS capturado.");},e=>{setText("gpsTexto",`GPS erro: ${e.message}`);atualizarHudGps(false);falar("Erro ao pegar GPS.");},{enableHighAccuracy:true,timeout:15000});}
+function aplicarCartaoRisco(chuva,vento){const [cor,ct,cc,niv]=corRisco(chuva,vento);setText("nivelRisco",`Índice Meteorológico Local: ${niv}`);setStyle("nivelRisco",{color:ct});const card=qs("cardRisco");if(card){card.style.borderColor=cor;card.style.background=cc;}return niv;}
+
+// Ciclo real 3-1-1: 3 min (180s) tocando -> 1 min (60s) parado -> 1 min (60s) tocando = 5 min (300s)
+const SirenesEmergencia=(()=>{
+  let atual=null,fase="standby",inicioMs=0,ctx=null,osc=null,gain=null,varTimer=null,faseTimer=null,tickTimer=null,freq=600,sub=true;
+  const fmt=seg=>{const s=Math.max(0,Math.ceil(seg));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
+  function atualizarStatus(lbl=""){if(lbl){setText("statusSirene",lbl);return;}if(!atual){setText("statusSirene","STANDBY");return;}const nome=atual==="russo"?"ALARME RUSSO":"SIRENE CEMADEN",dec=(Date.now()-inicioMs)/1000,tot=Math.max(0,300-dec);setText("statusSirene",fase==="tocar1"?`ATIVO (${nome}) • 1º BLOCO 3m (${fmt(Math.max(0,180-dec))}) • Total ${fmt(tot)}`:fase==="pausa"?`PAUSA 1m (${nome}) • Retoma em ${fmt(Math.max(0,240-dec))} • Total ${fmt(tot)}`:`ATIVO (${nome}) • BLOCO FINAL 1m (${fmt(Math.max(0,300-dec))}) • Total ${fmt(tot)}`);}
+  function pararAudio(){if(varTimer){clearInterval(varTimer);varTimer=null;}try{osc?.stop();osc?.disconnect();gain?.disconnect();if(ctx&&ctx.state!=="closed")ctx.close();}catch(e){}osc=gain=ctx=null;}
+  function iniciarAudio(tipo){pararAudio();try{const rus=tipo==="russo",AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==="suspended")ctx.resume();freq=rus?450:600;sub=true;osc=ctx.createOscillator();gain=ctx.createGain();osc.type=rus?"sawtooth":"sine";osc.frequency.setValueAtTime(freq,ctx.currentTime);gain.gain.setValueAtTime(.15,ctx.currentTime);osc.connect(gain);gain.connect(ctx.destination);osc.start();varTimer=setInterval(()=>{if(!osc||!ctx)return;if(sub){freq+=30;if(freq>=950)sub=false;}else{freq-=30;if(freq<=400)sub=true;}osc.frequency.setTargetAtTime(freq,ctx.currentTime,.08);},80);}catch(e){}}
+  function parar(orig=""){atual=null;fase="standby";inicioMs=0;clearTimeout(faseTimer);clearInterval(tickTimer);faseTimer=tickTimer=null;pararAudio();atualizarStatus(orig?`Sirene interrompida (${orig}) / STANDBY`:"STANDBY");}
+  function disparar(tipo){const n=tipo==="russo"||tipo==="russo-militar"?"russo":"cemaden";parar();atual=n;fase="tocar1";inicioMs=Date.now();iniciarAudio(n);atualizarStatus();tickTimer=setInterval(()=>atualizarStatus(),1000);faseTimer=setTimeout(()=>{if(!atual)return;fase="pausa";pararAudio();atualizarStatus();faseTimer=setTimeout(()=>{if(!atual)return;fase="tocar2";iniciarAudio(n);atualizarStatus();faseTimer=setTimeout(()=>parar("CICLO 3-1-1 CONCLUÍDO (5m)"),60000);},60000);},180000);}
+  function alternar(tipo){const n=tipo==="russo"||tipo==="russo-militar"?"russo":"cemaden";if(atual===n)parar("MANUAL");else disparar(n);}
+  return{parar,alternar};
+})();
+
+async function pegarClima(){liberarVoz();const mun=st.selMun;setText("climaTexto",`Clima: buscando dados para ${mun.n}...`);try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${mun.lat}&longitude=${mun.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m`),j=await r.json(),cur=j.current||{},cm=parseFloat(qs("chuvaManual")?.value)||0,vm=parseFloat(qs("ventoManual")?.value)||0,ch=Math.max(cm,cur.precipitation||0),ve=Math.max(vm,cur.wind_speed_10m||0);st.clima=cur.temperature_2m??null;st.chuva=ch;st.vento=ve;setText("climaTexto",`Clima (${mun.n}): ${st.clima??"-"} °C — umidade ${cur.relative_humidity_2m??"-"}% — vento ${ve} km/h — chuva ${ch} mm`);const niv=aplicarCartaoRisco(ch,ve);salvarRascunho();falar(`Clima atualizado para ${mun.n}. Índice ${niv}.`);}catch(e){const cm=parseFloat(qs("chuvaManual")?.value)||0,vm=parseFloat(qs("ventoManual")?.value)||0;st.chuva=cm;st.vento=vm;const niv=aplicarCartaoRisco(cm,vm);setText("climaTexto",`Clima (${mun.n}): manual — vento ${vm} km/h — chuva ${cm} mm`);salvarRascunho();falar(`Índice climático ${niv} aplicado.`);}}
+function testarAlertas(){liberarVoz();if(qs("chuvaManual"))qs("chuvaManual").value="25";if(qs("ventoManual"))qs("ventoManual").value="55";st.chuva=25;st.vento=55;const niv=aplicarCartaoRisco(25,55);setText("climaTexto",`Clima (TESTE): 25 mm / 55 km/h — Índice ${niv}`);notificar("Simulação de alerta: 25 mm e 55 km/h.");falar("Alerta de simulação: chuva forte e ventos intensos.");}
+
+function sincronizarChipsRisco(lista){Array.from(root.querySelectorAll(".chip.risco-comunitario")).forEach((b,i)=>{const a=i===0?lista.length===0:lista.includes(i);b.classList.toggle("ativo",a);b.setAttribute("aria-pressed",a?"true":"false");});setText("riscosTexto","Classificação Participativa: "+formatarClassificacaoRisco(lista));}
+function definirRisco(n){liberarVoz();st.riscos=n===0?[]:st.riscos.includes(n)?st.riscos.filter(x=>x!==n):[...st.riscos,n].sort((a,b)=>a-b);sincronizarChipsRisco(st.riscos);salvarRascunho();}
+function montarTipos(sel=[]){const box=qs("tiposBox");if(!box)return;box.innerHTML="";TIPOS_OCORRENCIA.forEach(g=>{const t=document.createElement("div");t.style.cssText="font-size:10px;font-weight:900;color:#67e8f9;margin:8px 0 4px;letter-spacing:1px";t.textContent=corrigirOrtografiaTexto(g.grupo);box.appendChild(t);const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px";g.itens.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="chip"+(sel.includes(item)?" ativo":"");b.textContent=corrigirOrtografiaTexto(item);b.onclick=()=>{liberarVoz();st.tiposSel=st.tiposSel.includes(item)?st.tiposSel.filter(x=>x!==item):[...st.tiposSel,item];b.classList.toggle("ativo",st.tiposSel.includes(item));setText("tiposTexto","Selecionados: "+(st.tiposSel.length?st.tiposSel.map(corrigirOrtografiaTexto).join(", "):"nenhum."));salvarRascunho();};grid.appendChild(b);});box.appendChild(grid);});}
+function montarSelects(){const s=qs("selMun");if(s){s.innerHTML="";MUNICIPIOS_92_LIST.forEach((m,i)=>{const o=document.createElement("option");o.value=m.n;o.textContent=`${String(i+1).padStart(2,"0")}. ${m.n} (Cód. ${m.ip})`;s.appendChild(o);});s.value=st.selMun.n;s.onchange=()=>{st.selMun=MUNICIPIOS_92_LIST.find(x=>x.n===s.value)||MUNICIPIOS_92_LIST[0];salvarRascunho();pegarClima();};}setText("hudContMun",`${MUNICIPIOS_92_LIST.length} MUN. RJ CONFERIDOS`);const sf=qs("selFrente");if(sf){sf.innerHTML="";FRENTES_EQUIPES.forEach(f=>{const o=document.createElement("option");o.value=f;o.textContent=corrigirOrtografiaTexto(f);sf.appendChild(o);});sf.value=corrigirOrtografiaTexto(st.selFrente);sf.onchange=()=>{st.selFrente=corrigirOrtografiaTexto(sf.value);salvarRascunho();};}}
+
+function normalizarNivelRiscoSugerido(val){if(val===null||val===undefined)return null;if(typeof val==="number"&&[1,2,3,4].includes(val))return val;const s=String(val).trim().toLowerCase(),m=s.match(/\br\s*([1-4])\b/)||s.match(/^([1-4])$/);if(m)return parseInt(m[1],10);return s.includes("máx")||s.includes("max")||s.includes("crít")||s.includes("crit")?4:s.includes("alto")?3:s.includes("méd")||s.includes("med")||s.includes("moder")?2:s.includes("baix")?1:null;}
+function normalizarOcorrenciaSugerida(item){const bruto=corrigirOrtografiaTexto(String(item||"")).trim();if(!bruto)return null;const todos=TIPOS_OCORRENCIA.flatMap(g=>g.itens),up=bruto.toUpperCase();return todos.find(t=>t.toUpperCase()===up)||todos.find(t=>t.toUpperCase().includes(up)||up.includes(t.split("—")[0].trim().toUpperCase()))||null;}
+function aplicarSugestoesIaNoBoletim(dados){if(!dados||typeof dados!=="object")return{riscoAplicado:false,qtdOcorr:0};let riscoAplicado=false;const nivel=normalizarNivelRiscoSugerido(dados.riscoSugerido);if(nivel){st.riscos=[nivel];sincronizarChipsRisco(st.riscos);riscoAplicado=true;}const rawOcorr=Array.isArray(dados.ocorrenciasSugeridas)?dados.ocorrenciasSugeridas:(typeof dados.ocorrenciasSugeridas==="string"?dados.ocorrenciasSugeridas.split(","):[]),mapeadas=rawOcorr.map(normalizarOcorrenciaSugerida).filter(Boolean);if(mapeadas.length){st.tiposSel=Array.from(new Set([...st.tiposSel,...mapeadas]));montarTipos(st.tiposSel);setText("tiposTexto","Selecionados: "+st.tiposSel.map(corrigirOrtografiaTexto).join(", ")+".");}if(riscoAplicado||mapeadas.length)salvarRascunho();return{riscoAplicado,qtdOcorr:mapeadas.length};}
+
+async function carregarRascunho(){
+  let cor="#00F2FE";try{const c=localStorage.getItem(STORAGE_KEYS.cor);if(c){cor=c;if(qs("corScanner"))qs("corScanner").value=c;}}catch(e){}
+  if(qs("scanLine"))qs("scanLine").style.background=`linear-gradient(90deg,transparent,${cor} 20%,${cor} 50%,${cor} 80%,transparent)`;montarHUD(cor);
+  try{const raw=localStorage.getItem(STORAGE_KEYS.rascunho);if(!raw)return;const d=JSON.parse(raw);if(d.mun&&qs("selMun")){qs("selMun").value=d.mun;st.selMun=MUNICIPIOS_92_LIST.find(x=>x.n===d.mun)||MUNICIPIOS_92_LIST[0];}if(d.frente&&qs("selFrente")){const fc=corrigirOrtografiaTexto(d.frente);qs("selFrente").value=fc;st.selFrente=fc;}["bairro","rua","ref","obs"].forEach(id=>{if(d[id]&&qs(id))qs(id).value=corrigirOrtografiaTexto(d[id]);});if(d.temFoto){const fotoDb=await VistoriaDB.lerMidia("rascunho_foto");if(fotoDb){st.foto=fotoDb;st.fotoAtivaParaEnvio=fotoDb;if(!st.vistoriaIa.base64)st.vistoriaIa.base64=fotoDb;const p=qs("fotoPreview");if(p){p.src=fotoDb;p.style.display="block";}}}if(d.hash){st.hashFoto=corrigirOrtografiaTexto(d.hash);setText("hashFoto",st.hashFoto);}if(d.gps?.lat){st.gps=d.gps;setText("gpsTexto",`GPS: ${Number(d.gps.lat).toFixed(6)}, ${Number(d.gps.lon).toFixed(6)} (±${d.gps.acc||"-"} m)`);atualizarHudGps(true,`${Number(d.gps.lat).toFixed(4)}, ${Number(d.gps.lon).toFixed(4)}`);}if(d.clima!==null&&d.clima!==undefined){st.clima=d.clima;st.chuva=d.chuva||0;st.vento=d.vento||0;setText("climaTexto",`Clima (${st.selMun.n}): ${st.clima} °C — vento ${st.vento} km/h — chuva ${st.chuva} mm`);aplicarCartaoRisco(st.chuva,st.vento);}st.riscos=Array.isArray(d.riscos)?d.riscos:[];sincronizarChipsRisco(st.riscos);st.tiposSel=Array.isArray(d.tiposSel)?d.tiposSel.map(corrigirOrtografiaTexto):[];montarTipos(st.tiposSel);setText("tiposTexto","Selecionados: "+(st.tiposSel.length?st.tiposSel.join(", "):"nenhum."));if(d.nomeAss){st.nomeAss=corrigirOrtografiaTexto(d.nomeAss);st.cpfAss=d.cpfAss||"";st.matAss=corrigirOrtografiaTexto(d.matAss||"");st.dataHoraAss=d.dataHoraAss||"";st.hashAss=d.hashAss||"";if(qs("nomeResp"))qs("nomeResp").value=st.nomeAss;if(qs("cpfResp"))qs("cpfResp").value=st.cpfAss;if(qs("matResp"))qs("matResp").value=st.matAss;setText("statusAss",`Assinado por: ${st.nomeAss} — ${st.dataHoraAss}`);if(st.hashAss)setText("hashAss",`Hash SHA-256: ${st.hashAss}`);}}catch(e){}
+}
+
+function atualizarEstadoBotoesIa(){const tem=Boolean(st.vistoriaIa.base64),btn=qs("btn-gerar-laudo-vistoria"),vid=qs("preview-video-vistoria"),bCap=qs("btn-capturar-frame-video");if(btn){btn.disabled=!tem;btn.style.cursor=tem?"pointer":"not-allowed";btn.style.color=tem?"#00ff9d":"#64748b";btn.style.borderColor=tem?"#00ff9d":"#334155";}if(bCap)bCap.style.display=vid&&vid.style.display!=="none"&&vid.src?"flex":"none";}
+function montarContextoAutomaticoVistoria(){const c=qs("contexto-vistoria-ia")?.value.trim(),mun=st.selMun?.n||"Mesquita",ip=st.selMun?.ip||"10.10.01.01",bai=qs("bairro")?.value.trim()||"Sebinho / Rocha Sobrinho",rua=qs("rua")?.value.trim()||"Logradouro não informado",ref=qs("ref")?.value.trim()||"Referência não informada",obs=qs("obs")?.value.trim()||"Sem observações prévias",rr=st.riscos.length?st.riscos.map(n=>"R"+n).join(", "):"Sem risco",tt=st.tiposSel.length?st.tiposSel.join(", "):"Não informado",gps=st.gps.lat?`${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc||"-"} m)`:"Não capturado";return c?`${c} | Território: ${mun} (${ip}) - ${bai}, ${rua} (Ref.: ${ref}) | GPS: ${gps} | Risco: ${rr} | Tipos: ${tt}`:`Território: ${mun} (Cód. ${ip}) - ${bai}, ${rua} (Ref.: ${ref}) | GPS: ${gps} | Clima: ${st.clima??"-"}°C, chuva ${st.chuva}mm, vento ${st.vento}km/h | Classificação: ${rr} | Ocorrências: ${tt} | Obs.: ${obs}`;}
+
+async function exibirMidiaNaTela(dataUrl,nome,tipo,ehVideo=false){
+  const box=qs("preview-vistoria-box"),img=qs("preview-img-vistoria"),vid=qs("preview-video-vistoria");
+  if(vid?.src?.startsWith("blob:")&&vid.src!==dataUrl)try{URL.revokeObjectURL(vid.src);}catch(e){}
+  st.vistoriaIa.arquivoNome=nome||"midia_vistoria";st.vistoriaIa.arquivoTipo=tipo||(ehVideo?"video/mp4":"image/jpeg");st.vistoriaIa.base64=dataUrl||"";st.vistoriaIa.sha256="";
+  if(box)box.style.display="block";
+  if(ehVideo){if(img){img.style.display="none";img.removeAttribute("src");}if(vid){vid.style.display="block";vid.src=dataUrl;}}
+  else{if(vid){vid.style.display="none";vid.pause();vid.removeAttribute("src");}if(img){img.style.display="block";img.src=dataUrl;}st.foto=dataUrl;st.fotoAtivaParaEnvio=dataUrl;const fp=qs("fotoPreview");if(fp){fp.src=dataUrl;fp.style.display="block";}setStyle("video",{display:"none"});setStyle("scanLine",{display:"none"});qs("hud")?.classList.remove("on");}
+  setText("vistoria-nome-arquivo",st.vistoriaIa.arquivoNome);setText("vistoria-info-arquivo",st.vistoriaIa.arquivoTipo);setText("vistoria-hash-sha256","Calculando...");setText("status-vistoria-badge",ehVideo?"Vídeo Carregado":"Imagem Pronta");
+  const b=dataUrlParaBytes(dataUrl),h=b?await sha256Buffer(b.buffer):await sha256Texto(dataUrl);
+  st.vistoriaIa.sha256=h;setText("vistoria-hash-sha256",h);if(!ehVideo){st.hashFoto=`Hash SHA-256: ${h}`;setText("hashFoto",st.hashFoto);}
+  atualizarEstadoBotoesIa();salvarRascunho();salvarRascunhoIa();
+}
+async function processarArquivoMidiaIa(file,forcarVideo=false){if(!file)return;const ehVid=forcarVideo||/^video\//i.test(file.type)||/\.(mp4|mov|webm|3gp|mkv)$/i.test(file.name||"");if(ehVid){await exibirMidiaNaTela(URL.createObjectURL(file),file.name||"video_vistoria.mp4",file.type||"video/mp4",true);notificar("Vídeo carregado. Toque em CAPTURAR QUADRO DO VÍDEO PARA IA antes de gerar o laudo.");}else{const r=new FileReader();r.onload=async()=>{try{await exibirMidiaNaTela(await comprimirImagemBase64(String(r.result||""),1280,.80),file.name||"foto_vistoria.jpg","image/jpeg",false);notificar("Imagem carregada com alta nitidez e hash SHA-256.");}catch(e){notificar("Erro ao processar imagem.");}};r.readAsDataURL(file);}}
+async function capturarQuadroDoVideoParaIa(){const vid=qs("preview-video-vistoria");if(!vid?.src){notificar("Nenhum vídeo carregado.");return;}try{if(vid.readyState<2)await new Promise(res=>{vid.onloadeddata=res;setTimeout(res,800);});const cv=document.createElement("canvas"),w=vid.videoWidth||1280,h=vid.videoHeight||720;cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(vid,0,0,w,h);const q=cv.toDataURL("image/jpeg",.80);st.vistoriaIa.base64=q;st.vistoriaIa.arquivoTipo="image/jpeg";st.foto=q;st.fotoAtivaParaEnvio=q;if(qs("preview-img-vistoria")){qs("preview-img-vistoria").src=q;qs("preview-img-vistoria").style.display="block";}if(qs("fotoPreview")){qs("fotoPreview").src=q;qs("fotoPreview").style.display="block";}const b=dataUrlParaBytes(q),hash=b?await sha256Buffer(b.buffer):await sha256Texto(q);st.vistoriaIa.sha256=hash;st.hashFoto=`Hash SHA-256: ${hash}`;setText("vistoria-hash-sha256",hash);setText("hashFoto",st.hashFoto);setText("status-vistoria-badge","Quadro Capturado");salvarRascunho();salvarRascunhoIa();notificar("Quadro do vídeo capturado em alta nitidez para a IA.");}catch(e){notificar("Falha ao capturar quadro do vídeo.");}}
+function limparMidiaIa(){const vid=qs("preview-video-vistoria"),img=qs("preview-img-vistoria"),box=qs("preview-vistoria-box");if(vid){vid.pause();if(vid.src?.startsWith("blob:"))try{URL.revokeObjectURL(vid.src);}catch(e){}vid.removeAttribute("src");vid.style.display="none";}if(img){img.removeAttribute("src");img.style.display="none";}if(box)box.style.display="none";["input-galeria-vistoria","input-camera-foto-vistoria","input-camera-video-vistoria"].forEach(id=>{const el=qs(id);if(el)el.value="";});st.vistoriaIa.arquivoNome="";st.vistoriaIa.arquivoTipo="";st.vistoriaIa.sha256="";st.vistoriaIa.base64="";setText("status-vistoria-badge","Aguardando Mídia");atualizarEstadoBotoesIa();salvarRascunhoIa();}
+
+async function gerarLaudoVisualIa(){
+  liberarVoz();if(!st.vistoriaIa.base64){notificar("Selecione ou capture uma foto/vídeo antes.");return;}if(/^blob:|^data:video\//i.test(st.vistoriaIa.base64)){notificar("Capture um quadro do vídeo antes de enviar para a IA.");return;}
+  let ep=(qs("endpoint-vistoria-worker")?.value||st.vistoriaIa.endpoint||"").trim();if(!ep){notificar("Informe o endpoint do Worker IA.");return;}if(!/\/vistoria-completa$/i.test(ep))ep=ep.replace(/\/+$/,"")+"/vistoria-completa";
+  const ctxTxt=montarContextoAutomaticoVistoria(),ta=qs("texto-boletim-vistoria"),btn=qs("btn-gerar-laudo-vistoria");
+  st.vistoriaIa.endpoint=ep;st.vistoriaIa.contexto=ctxTxt;setText("status-vistoria-badge","Analisando com IA...");if(btn){btn.disabled=true;btn.style.opacity=".65";}if(ta)ta.value="Consultando IA e processando evidência visual...\nAguarde...";
+  let imgEnvio=st.vistoriaIa.base64;if(imgEnvio.indexOf("data:image/")===0)try{imgEnvio=await comprimirImagemBase64(imgEnvio,1280,.78);}catch(e){}
+  const bairroLimpo=corrigirOrtografiaTexto((qs("bairro")?.value||"").trim()),frenteLimpa=corrigirOrtografiaTexto(st.selFrente||""),chuvaNum=Number(st.chuva||0),ventoNum=Number(st.vento||0);
+  const payload={imageBase64:imgEnvio,imageBase64Raw:imgEnvio.includes(",")?imgEnvio.split(",")[1]:imgEnvio,mimeType:"image/jpeg",context:ctxTxt,sha256:st.vistoriaIa.sha256||"",territorio:{municipio:st.selMun?.n||"Mesquita",codigoTerritorial:st.selMun?.ip||"10.10.01.01",frente:frenteLimpa,bairro:bairroLimpo,rua:corrigirOrtografiaTexto((qs("rua")?.value||"").trim()),referencia:corrigirOrtografiaTexto((qs("ref")?.value||"").trim())},municipio:st.selMun?.n||"Mesquita",bairro:bairroLimpo,frente:frenteLimpa,gps:{capturado:Boolean(st.gps?.lat),lat:st.gps?.lat||null,lon:st.gps?.lon||null,acc:st.gps?.acc||null},clima:{temperaturaC:st.clima??null,chuvaMm:chuvaNum,ventoKmh:ventoNum,indiceLocal:corRisco(chuvaNum,ventoNum)[3]},classificacaoAtual:{riscosSelecionados:[...st.riscos],ocorrenciasSelecionadas:[...st.tiposSel].map(corrigirOrtografiaTexto),observacoesCampo:corrigirOrtografiaTexto((qs("obs")?.value||"").trim())},enviadoEm:new Date().toISOString()};
+
+  if(!st.online){await enfileirarReenvioIa(ep,payload,st.vistoriaIa.arquivoNome);const off=corrigirOrtografiaTexto(`REGISTRO DE EVIDÊNCIA VISUAL (FILA OFFLINE IA)\n--------------------------------------------------\nIniciativa: Projeto Cidadão Sensor — RARU NEXUS V11.2 PLUS\nContexto: ${ctxTxt}\nArquivo: ${st.vistoriaIa.arquivoNome||"evidencia.jpg"} (${st.vistoriaIa.arquivoTipo||"image/jpeg"})\nHash SHA-256: ${st.vistoriaIa.sha256||"pendente"}\nDiagnóstico preliminar: Aparelho sem rede no momento. Solicitação salva na fila para envio automático ao Worker assim que a conexão retornar.`);st.vistoriaIa.laudo=off;if(ta)ta.value=off;setText("status-vistoria-badge","Na Fila Offline");salvarRascunhoIa();if(btn)btn.style.opacity="1";atualizarEstadoBotoesIa();notificar("Sem rede: análise IA colocada na fila para envio automático.");return;}
+
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);
+  try{const resp=await fetch(ep,{method:"POST",headers:{"Content-Type":"application/json"},signal:c.signal,body:JSON.stringify(payload)}),txt=await resp.text();let dados=null;try{dados=JSON.parse(txt);}catch(e){}if(!resp.ok)throw new Error((dados&&(dados.error||dados.message))||`HTTP ${resp.status}`);const laudoFinal=corrigirOrtografiaTexto((dados&&(dados.laudo||dados.boletim||dados.analise||dados.resposta||dados.text||dados.result||(dados.data&&dados.data.laudo)))||txt||"");st.vistoriaIa.laudo=laudoFinal;if(ta)ta.value=laudoFinal;setText("status-vistoria-badge","Laudo IA Gerado");salvarRascunhoIa();const sug=aplicarSugestoesIaNoBoletim(dados);if(sug.riscoAplicado||sug.qtdOcorr>0){const p=[];if(sug.riscoAplicado)p.push(`risco R${st.riscos[0]}`);if(sug.qtdOcorr>0)p.push(`${sug.qtdOcorr} ocorrência(s)`);notificar(`IA sugeriu e aplicou: ${p.join(" e ")}.`);}falar("Laudo visual gerado pela inteligência artificial.");}
+  catch(err){await enfileirarReenvioIa(ep,payload,st.vistoriaIa.arquivoNome);const mot=err?.name==="AbortError"?"Tempo esgotado (25s)":(err?.message||"Falha de rede"),off=corrigirOrtografiaTexto(`REGISTRO DE EVIDÊNCIA VISUAL (CONTINGÊNCIA + FILA IA)\n--------------------------------------------------\nIniciativa: Projeto Cidadão Sensor — RARU NEXUS V11.2 PLUS\nContexto: ${ctxTxt}\nArquivo: ${st.vistoriaIa.arquivoNome||"evidencia.jpg"} (${st.vistoriaIa.arquivoTipo||"image/jpeg"})\nHash SHA-256: ${st.vistoriaIa.sha256||"pendente"}\nDiagnóstico preliminar: Evidência anexada para conferência participativa; envio ao Worker adicionado à fila de sincronização.\nDetalhe da conexão: ${mot}`);st.vistoriaIa.laudo=off;if(ta)ta.value=off;setText("status-vistoria-badge","Contingência / Na Fila");salvarRascunhoIa();notificar("Worker indisponível: laudo salvo e adicionado à fila IA.");}
+  finally{clearTimeout(timer);if(btn)btn.style.opacity="1";atualizarEstadoBotoesIa();}
+}
+
+let vozesDisponiveis=[];
+function popularSeletorVozes(){if(!("speechSynthesis" in window))return;const sel=qs("select-voz-vistoria");if(!sel)return;try{vozesDisponiveis=window.speechSynthesis.getVoices()||[];}catch(e){vozesDisponiveis=[];}const atual=sel.value;sel.innerHTML='<option value="">Voz padrão do sistema</option>';const pt=vozesDisponiveis.filter(v=>/pt/i.test(v.lang)),lista=pt.length?pt:vozesDisponiveis;lista.forEach((v,i)=>{const o=document.createElement("option");o.value=v.name;o.textContent=`${v.name} (${v.lang||"pt-BR"})`+(i===0&&pt.length?" [PT]":"");sel.appendChild(o);});if(atual)sel.value=atual;}
+function pararVozLaudo(){try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}setText("label-voz-vistoria","Ouvir Laudo");}
+function alternarVozLaudo(){const texto=corrigirOrtografiaTexto((qs("texto-boletim-vistoria")?.value||"").trim());if(!("speechSynthesis" in window)){notificar("Síntese de voz não suportada neste navegador.");return;}if(window.speechSynthesis.speaking){pararVozLaudo();return;}if(!texto){notificar("Não há laudo para ler em voz alta.");return;}popularSeletorVozes();const u=new SpeechSynthesisUtterance(texto),nomeVoz=qs("select-voz-vistoria")?.value||"",rate=parseFloat(qs("select-velocidade-vistoria")?.value||"1")||1;let voz=nomeVoz?vozesDisponiveis.find(v=>v.name===nomeVoz):null;if(!voz)voz=vozesDisponiveis.find(v=>/^pt[-_]BR/i.test(v.lang))||vozesDisponiveis.find(v=>/pt/i.test(v.lang))||null;if(voz)u.voice=voz;u.lang=(voz&&voz.lang)||"pt-BR";u.rate=rate;u.pitch=1;u.onstart=()=>setText("label-voz-vistoria","Parar Voz");u.onend=u.onerror=pararVozLaudo;try{window.speechSynthesis.cancel();window.speechSynthesis.speak(u);setText("label-voz-vistoria","Parar Voz");}catch(e){pararVozLaudo();notificar("Não foi possível iniciar a leitura por voz.");}}
+function aplicarLaudoNasObservacoes(){const l=corrigirOrtografiaTexto((qs("texto-boletim-vistoria")?.value||"").trim());if(!l){notificar("Gere ou escreva um laudo primeiro.");return;}const o=qs("obs");if(o){const a=o.value.trim();o.value=corrigirOrtografiaTexto(a?`${a}\n\n[Laudo IA]: ${l}`:`[Laudo IA]: ${l}`);}salvarRascunho();notificar("Laudo IA copiado para as observações de campo.");}
+async function copiarTextoLaudoIa(){const t=corrigirOrtografiaTexto((qs("texto-boletim-vistoria")?.value||"").trim());if(!t){notificar("Nada para copiar.");return;}try{await navigator.clipboard.writeText(t);}catch(e){const ta=qs("texto-boletim-vistoria");if(ta){ta.select();document.execCommand("copy");}}notificar("Laudo IA copiado.");}
+
+async function assinarDocumento(){liberarVoz();const nome=corrigirOrtografiaTexto((qs("nomeResp")?.value||"").trim());if(!nome){window.alert("Digite o nome completo do(a) agente comunitário(a) para assinar.");return;}const cpf=(qs("cpfResp")?.value||"").trim(),mat=corrigirOrtografiaTexto((qs("matResp")?.value||"").trim()),dh=agora(),h=await sha256Texto(`${nome}|${cpf}|${mat}|${dh}|${st.hashFoto}|${st.selMun.n}|${qs("bairro")?.value||""}`);st.nomeAss=nome;st.cpfAss=cpf;st.matAss=mat;st.dataHoraAss=dh;st.hashAss=h;setText("statusAss",`Assinado por: ${nome} — ${dh}`);setText("hashAss",`Hash SHA-256: ${h}`);salvarRascunho();falar("Documento assinado digitalmente.");}
+function limparAssinatura(){st.nomeAss=st.cpfAss=st.matAss=st.dataHoraAss=st.hashAss="";["nomeResp","cpfResp","matResp"].forEach(id=>{const e=qs(id);if(e)e.value="";});setText("statusAss","Não assinado ainda.");setText("hashAss","");salvarRascunho();}
+
+function construirTextoBoletim(b){
+  const gps=b.gps?.lat?`${Number(b.gps.lat).toFixed(6)}, ${Number(b.gps.lon).toFixed(6)} (±${b.gps.acc||"-"} m)`:"não capturado",cl=(b.clima!==null&&b.clima!==undefined)?`${b.clima} °C — vento ${b.vento} km/h — chuva ${b.chuva} mm`:`vento ${b.vento} km/h — chuva ${b.chuva} mm`,ass=b.nomeAss?`Responsável: ${b.nomeAss}${b.cpfAss?" | CPF: "+b.cpfAss:""}${b.matAss?" | Identificação/Coletivo: "+b.matAss:""}\nAssinado em: ${b.dataHoraAss}\nHash Assinatura: ${b.hashAss}`:"Pendente de assinatura digital",fC=corrigirOrtografiaTexto(b.frente||st.selFrente),mC=corrigirOrtografiaTexto(b.mun||st.selMun.n),baC=corrigirOrtografiaTexto(b.bairro||"-"),ruC=corrigirOrtografiaTexto(b.rua||"-"),reC=corrigirOrtografiaTexto(b.ref||"-"),obC=corrigirOrtografiaTexto(b.obs||"-"),laudoBloco=b.laudoIa?`\nLaudo / Análise IA Visual:\n${corrigirOrtografiaTexto(b.laudoIa)}\n`:"",hCurto=String(b.hash||"").replace(/^Hash SHA-256:\s*/i,"").slice(0,16)||"sem-hash";
+  return corrigirOrtografiaTexto(`==================================================\nCARIMBO DE REGISTRO • BOLETIM DE RISCOS PARTICIPATIVO\nCódigo do Boletim : ${b.codigo}\nIniciativa : Projeto Cidadão Sensor • RARU NEXUS V11.2 PLUS\nNatureza do Dado : Ciência Cidadã • Registro comunitário participativo (RRD) em apoio à redução de riscos de desastres e resiliência climática\nTerritório : ${baC} • ${mC} - RJ\nRegistro / Hash : ${b.data} • GPS [${gps}] • SHA-256 [${hCurto}...]\n==================================================\n\nFrente / Coletivo : ${fC}\nMunicípio : ${mC} (Cód. Territorial: ${b.ip||st.selMun.ip})\nBairro / Comunidade: ${baC}\nRua / Logradouro : ${ruC}\nPonto de Referência: ${reC}\nCoordenadas GPS : ${gps}\nCondição Climática: ${cl} (Índice Local: ${corRisco(b.chuva||0,b.vento||0)[3]})\nClassificação Técnico-Comunitária de Risco Socioambiental: ${formatarClassificacaoRisco(b.riscos)}\nTipos de Ocorrência: ${b.tipos?.length?b.tipos.map(corrigirOrtografiaTexto).join(", "):"não informado"}\nObservações de Campo: ${obC}${laudoBloco}\nIntegridade da Foto: ${b.hash||"não capturada"}\nEncaminhamento: Registro destinado às providências cabíveis para melhoria do quadro.\n\n--------------------------------------------------\nASSINATURA DO(A) AGENTE COMUNITÁRIO(A):\n${ass}`);
+}
+
+function montarObjetoBoletimAtual(){const r=st.sessaoBoletins.length+1,codigo=`BRP-${gerarCodigoData()}-${String(r).padStart(2,"0")}`,laudoAtual=corrigirOrtografiaTexto((qs("texto-boletim-vistoria")?.value||st.vistoriaIa.laudo||"").trim()),nowMs=Date.now();const obj={id:`bol_${nowMs}_${Math.random().toString(36).slice(2,7)}`,criadoEmMs:nowMs,codigo,data:agora(),mun:st.selMun.n,ip:st.selMun.ip,frente:corrigirOrtografiaTexto(st.selFrente),bairro:corrigirOrtografiaTexto((qs("bairro")?.value||"").trim()),rua:corrigirOrtografiaTexto((qs("rua")?.value||"").trim()),ref:corrigirOrtografiaTexto((qs("ref")?.value||"").trim()),obs:corrigirOrtografiaTexto((qs("obs")?.value||"").trim()),laudoIa:laudoAtual,foto:st.foto||st.vistoriaIa.base64||"",hash:st.hashFoto||(st.vistoriaIa.sha256?`Hash SHA-256: ${st.vistoriaIa.sha256}`:""),gps:st.gps,clima:st.clima,vento:st.vento,chuva:st.chuva,riscos:[...st.riscos],tipos:[...st.tiposSel].map(corrigirOrtografiaTexto),nomeAss:corrigirOrtografiaTexto(st.nomeAss),cpfAss:st.cpfAss,matAss:corrigirOrtografiaTexto(st.matAss),dataHoraAss:st.dataHoraAss,hashAss:st.hashAss};obj.texto=construirTextoBoletim(obj);return obj;}
+
+async function gerarBoletimParticipativo(){liberarVoz();const bol=montarObjetoBoletimAtual();st.sessaoBoletins.push(bol);await salvarSessao();await salvarBoletimNoAparelho(bol);await abrirItemNaTela(bol,"Boletim Individual","boletim_unico");}
+function prepararProximoPonto(){liberarVoz();st.foto=st.hashFoto=st.fotoAtivaParaEnvio="";st.tiposSel=[];["rua","ref","obs"].forEach(id=>{const e=qs(id);if(e)e.value="";});const fp=qs("fotoPreview");if(fp){fp.src="";fp.style.display="none";}setText("hashFoto","");montarTipos([]);setText("tiposTexto","Selecionados: nenhum.");limparMidiaIa();salvarRascunho();notificar("Campos do ponto limpos. Municípios, frente, clima e assinatura mantidos.");falar("Pronto para o próximo ponto de vistoria.");}
+
+function montarRelatorioConsolidado(lista,tituloOrigem="SESSÃO ATIVA"){const total=lista.length,porRisco={};[1,2,3,4].forEach(n=>{porRisco[n]=lista.filter(b=>(b.riscos||[]).includes(n)).length;});const semRisco=lista.filter(b=>!(b.riscos&&b.riscos.length)).length,contOcorr={};lista.forEach(b=>(b.tipos||[]).forEach(t=>{const tc=corrigirOrtografiaTexto(t);contOcorr[tc]=(contOcorr[tc]||0)+1;}));const resumoOcorr=Object.keys(contOcorr).length?Object.entries(contOcorr).map(([k,v])=>`• ${k}: ${v}`).join("\n"):"• Nenhuma ocorrência categorizada nos pontos registrados.",blocos=lista.map((b,idx)=>`-------------------- PONTO ${idx+1} DE ${total} --------------------\n${corrigirOrtografiaTexto(construirTextoBoletim(b))}`);return corrigirOrtografiaTexto(`==================================================\nRELATÓRIO TÉCNICO-COMUNITÁRIO CONSOLIDADO\nIniciativa : Projeto Cidadão Sensor • RARU NEXUS V11.2 PLUS\nFrente / Coletivo : ${corrigirOrtografiaTexto(st.selFrente)}\nOrigem do Consolidado: ${tituloOrigem}\nMunicípio Base : ${st.selMun.n} (Cód. Territorial: ${st.selMun.ip})\nGerado em : ${agora()}\nNatureza do Dado : Ciência Cidadã • Registro comunitário participativo (RRD) em apoio à redução de riscos de desastres e resiliência climática\n==================================================\n\n1. SÍNTESE QUANTITATIVA DO LEVANTAMENTO\n• Total de Boletins Participativos Consolidados: ${total}\n• Classificação Técnico-Comunitária (R1 a R4): R1: ${porRisco[1]} | R2: ${porRisco[2]} | R3: ${porRisco[3]} | R4: ${porRisco[4]} | Sem risco: ${semRisco}\n\n2. OCORRÊNCIAS IDENTIFICADAS\n${resumoOcorr}\n\n3. DETALHAMENTO DOS BOLETINS E EVIDÊNCIAS FOTOGRÁFICAS\n${blocos.join("\n\n")}\n\n==================================================\nENCAMINHAMENTO INSTITUCIONAL E COMUNITÁRIO\nRelatório consolidado para ciência, registro e providências cabíveis junto aos órgãos competentes e coletivos comunitários.\n==================================================`);}
+async function aplicarConsolidadoNaTela(lista,tituloOrigem,prefixoArquivo,falaMsg,rotuloPonto){const rel=montarRelatorioConsolidado(lista,tituloOrigem);if(qs("relatorio"))qs("relatorio").value=rel;setText("tipoDocAtivo",`Relatório Técnico-Comunitário Consolidado (${lista.length} ${rotuloPonto})`);const evs=lista.filter(b=>b.foto).map((b,i)=>({foto:b.foto,legenda:`${rotuloPonto==="pontos"?"Ponto":"Registro"} ${i+1} (${b.codigo||"Sem código"}) — ${b.bairro||b.mun}${b.rua?" ("+b.rua+")":""}`,hashFoto:b.hash,assinatura:b.nomeAss?`${b.nomeAss} (${b.dataHoraAss})`:"Pendente",hashAss:b.hashAss}));await exibirPdfBase64NaTela(rel,evs,prefixoArquivo,st.selMun.n,lista.find(b=>b.foto)?.foto||st.foto||"","consolidado");falar(falaMsg);}
+async function consolidarSessaoEmRelatorio(){liberarVoz();if(!st.sessaoBoletins.length){window.alert("Adicione pelo menos 1 Boletim Participativo à sessão antes de consolidar.");return;}await aplicarConsolidadoNaTela(st.sessaoBoletins,`SESSÃO DE CAMPO (${st.sessaoBoletins.length} BOLETINS)`,"Relatorio_Tecnico_Comunitario_Consolidado","Sessão consolidada em Relatório Técnico-Comunitário.","pontos");}
+async function consolidarTodosSalvos(){liberarVoz();const salvos=await obterBoletinsSalvos();if(!salvos.length){window.alert("Não há boletins salvos no aparelho para consolidar.");return;}await aplicarConsolidadoNaTela(salvos,`HISTÓRICO SALVO NO APARELHO (${salvos.length} BOLETINS)`,"Relatorio_Consolidado_Salvos","Todos os boletins salvos foram consolidados.","salvos");}
+
+const baixarArquivoDataUrl=(url,nome)=>{const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();document.body.removeChild(a);};
+const dataUrlParaArquivo=(u,nome,mime)=>{const b=dataUrlParaBytes(u);return b?new File([b],nome,{type:mime}):null;};
+function abrirWhatsAppComTexto(t){const tx=corrigirOrtografiaTexto(t),enc=encodeURIComponent(tx),url=`https://api.whatsapp.com/send?text=${enc.length>3500?encodeURIComponent("Relatório de vistoria gerado. O texto completo foi copiado para a área de transferência — use Colar na conversa."):enc}`;if(qs("linkZapFallback"))qs("linkZapFallback").href=url;if(qs("linkZapFallbackBox"))qs("linkZapFallbackBox").style.display="block";try{if(!window.open(url,"_blank","noopener,noreferrer"))window.location.assign(url);}catch(e){window.location.assign(url);}}
+
+async function copiarRelatorio(){liberarVoz();const t=corrigirOrtografiaTexto((qs("relatorio")?.value||st.relGerado||"").trim());if(!t){window.alert("Gere um Boletim ou Relatório primeiro.");return;}try{await navigator.clipboard.writeText(t);}catch(e){const ta=qs("relatorio");if(ta){ta.select();document.execCommand("copy");}}notificar("Relatório copiado para a área de transferência.");}
+async function enviarWhatsAppFotoERelatorio(){liberarVoz();const rel=corrigirOrtografiaTexto((qs("relatorio")?.value||st.relGerado||"").trim());if(!rel){window.alert("Gere um Boletim ou Relatório primeiro.");return;}try{await navigator.clipboard.writeText(rel);}catch(e){}const fRaw=st.fotoAtivaParaEnvio||st.foto||st.vistoriaIa.base64||"";if(!fRaw){notificar("Sem foto anexada: abrindo WhatsApp com o texto do relatório.");abrirWhatsAppComTexto(rel);return;}let fAlta=fRaw;try{fAlta=await comprimirImagemBase64(fRaw,1280,.82);}catch(e){}const nomeImg=`CidadaoSensor_Foto_${Date.now()}.jpg`,arq=dataUrlParaArquivo(fAlta,nomeImg,"image/jpeg");if(arq&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[arq]})){await navigator.share({title:"Projeto Cidadão Sensor — Evidência Fotográfica e Relatório",text:rel,files:[arq]});notificar("Foto e relatório enviados pelo compartilhamento.");return;}}catch(err){if(err?.name==="AbortError")return;}}baixarArquivoDataUrl(fAlta,nomeImg);notificar("Foto salva no aparelho. Abrindo WhatsApp para anexar...");abrirWhatsAppComTexto(`${rel}\n\n[Foto salva no aparelho como ${nomeImg} — anexe na conversa do WhatsApp]`);}
+function baixarPdf(){if(!st.pdfBase64Url){window.alert("Gere o Boletim ou Relatório primeiro.");return;}baixarArquivoDataUrl(st.pdfBase64Url,st.pdfNomeArquivo||"Boletim_Cidadao_Sensor.pdf");notificar("PDF baixado no aparelho.");}
+async function enviarWhatsAppPdfEFoto(){liberarVoz();const rel=corrigirOrtografiaTexto((qs("relatorio")?.value||st.relGerado||"").trim());if(!rel){window.alert("Gere um Boletim ou Relatório primeiro.");return;}if(!st.pdfBase64Url)await exibirPdfBase64NaTela(rel,st.foto?[{foto:st.foto,legenda:st.selMun.n,hashFoto:st.hashFoto,assinatura:st.nomeAss||"Pendente",hashAss:st.hashAss}]:[],"Boletim_Participativo",st.selMun.n,st.foto||"","boletim_unico");try{await navigator.clipboard.writeText(rel);}catch(e){}const fRaw=st.fotoAtivaParaEnvio||st.foto||st.vistoriaIa.base64||"";let fAlta="";if(fRaw)try{fAlta=await comprimirImagemBase64(fRaw,1280,.82);}catch(e){fAlta=fRaw;}const nomePdf=st.pdfNomeArquivo||`Boletim_Participativo_${Date.now()}.pdf`,nomeImg=`CidadaoSensor_Foto_${Date.now()}.jpg`,arquivos=[dataUrlParaArquivo(st.pdfBase64Url,nomePdf,"application/pdf"),fAlta?dataUrlParaArquivo(fAlta,nomeImg,"image/jpeg"):null].filter(Boolean);if(arquivos.length&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:arquivos})){await navigator.share({title:"Projeto Cidadão Sensor — PDF, Foto e Relatório",text:rel,files:arquivos});notificar("PDF, foto e relatório enviados.");return;}}catch(err){if(err?.name==="AbortError")return;}}baixarArquivoDataUrl(st.pdfBase64Url,nomePdf);if(fAlta)baixarArquivoDataUrl(fAlta,nomeImg);notificar("PDF e foto salvos no aparelho. Abrindo WhatsApp...");abrirWhatsAppComTexto(`${rel}\n\n[Arquivos salvos no aparelho: ${nomePdf}${fAlta?" e "+nomeImg:""} — anexe na conversa do WhatsApp]`);}
+async function enviarParaGoogleDrive(){liberarVoz();const rel=corrigirOrtografiaTexto((qs("relatorio")?.value||st.relGerado||"").trim());if(!rel||!st.pdfBase64Url){window.alert("Gere um Boletim ou Relatório com PDF antes de enviar ao Google Drive.");return;}try{await navigator.clipboard.writeText(rel);}catch(e){}const nomePdf=st.pdfNomeArquivo||`Boletim_Participativo_${Date.now()}.pdf`,arqPdf=dataUrlParaArquivo(st.pdfBase64Url,nomePdf,"application/pdf");if(arqPdf&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[arqPdf]})){await navigator.share({title:nomePdf,text:rel,files:[arqPdf]});notificar("Selecione o Google Drive para salvar o PDF.");return;}}catch(err){if(err?.name==="AbortError")return;}}baixarArquivoDataUrl(st.pdfBase64Url,nomePdf);notificar("PDF baixado e texto copiado. Abra o app Google Drive e faça o upload do arquivo.");}
+
+async function limparFormulario(){
+  if(!window.confirm("Limpar todos os campos desta vistoria e desligar a câmera?"))return;
+  desligarCamera();st.foto=st.hashFoto=st.fotoAtivaParaEnvio="";st.gps={lat:0,lon:0,acc:""};st.clima=null;st.vento=st.chuva=0;st.riscos=st.tiposSel=[];
+  ["bairro","rua","ref","obs","chuvaManual","ventoManual","relatorio"].forEach(id=>{const e=qs(id);if(e)e.value="";});
+  if(qs("fotoPreview")){qs("fotoPreview").src="";qs("fotoPreview").style.display="none";}if(qs("previewPdf")){qs("previewPdf").removeAttribute("src");qs("previewPdf").style.display="none";}if(qs("linkZapFallbackBox"))qs("linkZapFallbackBox").style.display="none";
+  st.pdfBase64Url=st.pdfNomeArquivo=st.relGerado="";atualizarBotoesEnvioVisiveis();
+  setText("hashFoto","");setText("gpsTexto","GPS: não capturado");atualizarHudGps(false);setText("climaTexto","Clima: não consultado");
+  aplicarCartaoRisco(0,0);sincronizarChipsRisco([]);montarTipos([]);setText("tiposTexto","Selecionados: nenhum.");setText("tipoDocAtivo","Aguardando geração");
+  limparAssinatura();limparMidiaIa();await VistoriaDB.salvarMidia("rascunho_foto","");await VistoriaDB.salvarMidia("rascunho_ia_midia","");
+  localStorage.removeItem(STORAGE_KEYS.rascunho);localStorage.removeItem(STORAGE_KEYS.iaRascunho);falar("Formulário limpo.");
+}
+
+function bindEventos(){
+  const on=(id,ev,fn)=>{const el=qs(id);if(el)el.addEventListener(ev,fn);};
+  on("btnAtivarVoz","click",liberarVoz);on("btnSom","click",alternarVoz);on("btnLigar","click",ligarCamera);on("btnDesligar","click",desligarCamera);
+  on("btnCapturar","click",capturarFoto);on("arqFoto","change",subirFoto);on("corScanner","change",e=>mudarCor(e.target.value));
+  on("rangeZoom","input",e=>aplicarZoom(e.target.value));on("btnMenos","click",()=>ajustarZoom(-0.2));on("btnMais","click",()=>ajustarZoom(0.2));on("btnResetZoom","click",()=>aplicarZoom(1));
+  on("btnGPS","click",pegarGPS);on("btnClima","click",pegarClima);on("btnTestarAlertas","click",testarAlertas);
+  on("btnCemaden","click",()=>{liberarVoz();SirenesEmergencia.alternar("cemaden");});on("btnRusso","click",()=>{liberarVoz();SirenesEmergencia.alternar("russo");});
+  Array.from(root.querySelectorAll(".chip.risco-comunitario")).forEach((btn,idx)=>btn.addEventListener("click",()=>definirRisco(idx)));
+  on("btn-abrir-galeria-ia","click",()=>qs("input-galeria-vistoria")?.click());on("btn-abrir-foto-ia","click",()=>qs("input-camera-foto-vistoria")?.click());on("btn-abrir-video-ia","click",()=>qs("input-camera-video-vistoria")?.click());
+  on("input-galeria-vistoria","change",e=>processarArquivoMidiaIa(e.target.files?.[0],false));on("input-camera-foto-vistoria","change",e=>processarArquivoMidiaIa(e.target.files?.[0],false));on("input-camera-video-vistoria","change",e=>processarArquivoMidiaIa(e.target.files?.[0],true));
+  on("btn-capturar-frame-video","click",capturarQuadroDoVideoParaIa);on("btn-gerar-laudo-vistoria","click",gerarLaudoVisualIa);on("btn-limpar-midia-ia","click",limparMidiaIa);
+  on("btnSincronizarFilaIa","click",()=>sincronizarFilaIa(false));on("btnLimparFilaIa","click",limparTodaFilaIa);
+  on("btn-voz-vistoria","click",alternarVozLaudo);on("btn-aplicar-obs-ia","click",aplicarLaudoNasObservacoes);on("btn-copiar-vistoria","click",copiarTextoLaudoIa);
+  on("endpoint-vistoria-worker","input",salvarRascunhoIa);on("contexto-vistoria-ia","input",salvarRascunhoIa);on("texto-boletim-vistoria","input",salvarRascunhoIa);
+  on("btnAssinar","click",assinarDocumento);on("btnLimparAss","click",limparAssinatura);on("btnLimparRasc","click",limparFormulario);
+  on("btnGerarBoletim","click",gerarBoletimParticipativo);on("btnNovoPonto","click",prepararProximoPonto);on("btnConsolidarSessao","click",consolidarSessaoEmRelatorio);on("btnConsolidarSalvos","click",consolidarTodosSalvos);
+  on("btnCopiar","click",copiarRelatorio);on("btnZapFoto","click",enviarWhatsAppFotoERelatorio);on("btnBaixarPdf","click",baixarPdf);on("btnZapPdfFoto","click",enviarWhatsAppPdfEFoto);on("btnEnviarDrive","click",enviarParaGoogleDrive);
+  ["bairro","rua","ref","obs","chuvaManual","ventoManual"].forEach(id=>on(id,"input",salvarRascunho));
+  window.addEventListener("online",async()=>{st.online=true;atualizarHudRede();notificar("Conexão restabelecida: sincronizando fila IA...");await sincronizarFilaIa(true);});
+  window.addEventListener("offline",()=>{st.online=false;atualizarHudRede();notificar("Aparelho offline: análises IA serão enfileiradas.");});
+  if("speechSynthesis" in window){window.speechSynthesis.onvoiceschanged=popularSeletorVozes;popularSeletorVozes();}
+}
+
+(async()=>{
+  montarSelects();montarTipos([]);st.online=typeof navigator!=="undefined"?navigator.onLine!==false:true;atualizarHudRede();
+  await VistoriaDB.abrir();await atualizarHudFilaIa();await carregarRascunho();await carregarRascunhoIa();await carregarSessao();await renderLista();
+  atualizarBotoesEnvioVisiveis();atualizarEstadoBotoesIa();bindEventos();
+  if(st.online&&st.filaCount>0)await sincronizarFilaIa(true);
+})();
+window.addEventListener("beforeunload",()=>{desligarCamera();SirenesEmergencia.parar("SAIDA");pararVozLaudo();});
+})();
+</script>
+</body>
+</html>
