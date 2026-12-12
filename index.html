@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RARU — Radar Meteorológico dos 92 Municípios (RJ)</title>
+<meta name="theme-color" content="#030712">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+.radar-root,.radar-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.radar-root{width:100%;min-height:100vh;padding:12px;background:#030712;color:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden;background-image:radial-gradient(circle at 50% 0%,rgba(0,242,254,.08) 0%,transparent 60%),linear-gradient(to right,rgba(0,242,254,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,242,254,.03) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px}
+.radar-root .wrap{max-width:860px;margin:0 auto;width:100%}
+.radar-root .card{position:relative;background:rgba(3,7,18,.94);border:1px solid rgba(0,242,254,.25);border-radius:16px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 28px rgba(0,0,0,.45)}
+.radar-root .card::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,rgba(0,242,254,.5),transparent);pointer-events:none}
+.radar-root label.campo-lbl{display:block;font-size:11px;font-weight:800;color:#67e8f9;letter-spacing:.7px;margin-bottom:6px;text-transform:uppercase}
+.radar-root input{width:100%;background:#050b18;color:#f8fafc;border:1px solid #26354d;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;margin:0}
+.radar-root .btn{border:1px solid transparent;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.radar-root .btn-small{padding:6px 11px;font-size:11px}
+.radar-root .btn-cyan{background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff}
+.radar-root .btn-green{background:linear-gradient(135deg,#00ff9d,#10b981);color:#020617}
+.radar-root .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.5px}
+.radar-root .badge-green{background:rgba(0,255,157,.14);color:#00ff9d;border:1px solid rgba(0,255,157,.35)}
+.radar-root .radar-map{width:100%;height:380px;border-radius:12px;border:1px solid rgba(0,242,254,.3);overflow:hidden;background:#050b18;z-index:1}
+.radar-root .range{accent-color:#00f2fe;cursor:pointer}
+.radar-root .radar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px}
+.radar-root .radar-stat{background:#050b18;border:1px solid rgba(0,242,254,.2);border-radius:10px;padding:9px}
+.radar-root .radar-stat small{display:block;font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:800}
+.radar-root .radar-stat strong{font-size:13px;color:#00f2fe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.radar-root .nota-envio{font-size:11px;color:#94a3b8;margin-top:8px;line-height:1.45}
+</style>
+</head>
+<body>
+<div id="radarRoot" class="radar-root">
+  <div class="wrap">
+    <div class="card" id="radar-92-mun-container">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <label class="campo-lbl" style="margin:0">RADAR METEOROLÓGICO DOS 92 MUNICÍPIOS — RJ (OPEN-METEO + RAINVIEWER)</label>
+        <span id="badgeRadarStatus" class="badge badge-green">92 Municípios Ativos</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:10px;align-items:center">
+        <input id="buscaMunRadar" placeholder="Filtrar município (ex.: Mesquita, Duque de Caxias, Petrópolis, Campos)..." />
+        <button type="button" id="btnRadarPlay" class="btn btn-cyan btn-small">Animar Radar</button>
+        <button type="button" id="btnAtualizarRadar" class="btn btn-green btn-small">Sincronizar Radar</button>
+      </div>
+      <div id="mapaRadar92" class="radar-map"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <span style="font-size:11px;font-weight:800;color:#67e8f9;min-width:96px" id="labelQuadroRadar">Quadro: Ao vivo</span>
+        <input type="range" id="rangeQuadroRadar" min="0" max="0" value="0" class="range" style="flex:1" />
+      </div>
+      <div class="radar-grid">
+        <div class="radar-stat"><small>Município em Foco</small><strong id="radarMunFoco">Mesquita (01/92)</strong></div>
+        <div class="radar-stat"><small>Temperatura</small><strong id="radarTemp">-- °C</strong></div>
+        <div class="radar-stat"><small>Chuva / Vento</small><strong id="radarChuvaVento">-- mm | -- km/h</strong></div>
+        <div class="radar-stat"><small>Cobertura / Radar</small><strong id="radarHoraQuadro">Aguardando</strong></div>
+      </div>
+      <div class="nota-envio">Radar de chuva por RainViewer (<a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer" style="color:#67e8f9">rainviewer.com</a>) e telemetria por Open-Meteo. Toque em um município no mapa para consultar o clima local.</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(()=>{
+const root=document.getElementById("radarRoot");
+if(!root)return;
+const qs=id=>root.querySelector("#"+id);
+const setText=(id,txt)=>{const el=qs(id);if(el)el.textContent=txt;};
+
+const MUNICIPIOS_92_RAW=[
+  {n:"Mesquita",lat:-22.7822,lon:-43.4314},{n:"Duque de Caxias",lat:-22.7856,lon:-43.3117},{n:"Angra dos Reis",lat:-23.0067,lon:-44.3181},{n:"Aperibé",lat:-21.6231,lon:-42.1031},{n:"Araruama",lat:-22.8728,lon:-42.3428},{n:"Areal",lat:-22.2306,lon:-43.1061},{n:"Armação dos Búzios",lat:-22.7469,lon:-41.8819},{n:"Arraial do Cabo",lat:-22.9661,lon:-42.0278},{n:"Barra do Piraí",lat:-22.4703,lon:-43.8258},{n:"Barra Mansa",lat:-22.5442,lon:-44.1714},{n:"Belford Roxo",lat:-22.7642,lon:-43.3997},{n:"Bom Jardim",lat:-22.1539,lon:-42.4189},{n:"Bom Jesus do Itabapoana",lat:-21.1353,lon:-41.6797},{n:"Cabo Frio",lat:-22.8783,lon:-42.0189},{n:"Cachoeiras de Macacu",lat:-22.4628,lon:-42.6531},{n:"Cambuci",lat:-21.5733,lon:-41.9089},{n:"Campos dos Goytacazes",lat:-21.7545,lon:-41.3244},{n:"Cantagalo",lat:-21.9806,lon:-42.3672},{n:"Carapebus",lat:-22.2011,lon:-41.6567},{n:"Cardoso Moreira",lat:-21.5117,lon:-41.6178},{n:"Carmo",lat:-21.9333,lon:-42.6083},{n:"Casimiro de Abreu",lat:-22.4814,lon:-42.2047},{n:"Comendador Levy Gasparian",lat:-22.0256,lon:-43.2039},{n:"Conceição de Macabu",lat:-22.0819,lon:-41.8694},{n:"Cordeiro",lat:-22.0286,lon:-42.3611},{n:"Duas Barras",lat:-22.0511,lon:-42.5219},{n:"Engenheiro Paulo de Frontin",lat:-22.5469,lon:-43.6819},{n:"Guapimirim",lat:-22.5369,lon:-42.9819},{n:"Iguaba Grande",lat:-22.8406,lon:-42.2281},{n:"Itaboraí",lat:-22.7406,lon:-42.8597},{n:"Itaguaí",lat:-22.8522,lon:-43.7756},{n:"Italva",lat:-21.4189,lon:-41.7519},{n:"Itaocara",lat:-21.6694,lon:-42.0789},{n:"Itaperuna",lat:-21.2047,lon:-41.8889},{n:"Itatiaia",lat:-22.4956,lon:-44.5625},{n:"Japeri",lat:-22.6419,lon:-43.6539},{n:"Laje do Muriaé",lat:-21.2089,lon:-42.1269},{n:"Macaé",lat:-22.3708,lon:-41.7869},{n:"Macuco",lat:-21.9939,lon:-42.4631},{n:"Magé",lat:-22.6556,lon:-43.0389},{n:"Mangaratiba",lat:-22.9597,lon:-44.0406},{n:"Maricá",lat:-22.9194,lon:-42.8186},{n:"Mendes",lat:-22.5269,lon:-43.7331},{n:"Miguel Pereira",lat:-22.4539,lon:-43.4694},{n:"Miracema",lat:-21.4119,lon:-42.1981},{n:"Natividade",lat:-21.0439,lon:-41.9739},{n:"Nilópolis",lat:-22.8083,lon:-43.4147},{n:"Niterói",lat:-22.8833,lon:-43.1036},{n:"Nova Friburgo",lat:-22.2819,lon:-42.5311},{n:"Nova Iguaçu",lat:-22.7592,lon:-43.4511},{n:"Paracambi",lat:-22.6097,lon:-43.7086},{n:"Paraíba do Sul",lat:-22.1636,lon:-43.2956},{n:"Paraty",lat:-23.2178,lon:-44.7131},{n:"Paty do Alferes",lat:-22.4297,lon:-43.4239},{n:"Petrópolis",lat:-22.5050,lon:-43.1789},{n:"Pinheiral",lat:-22.5131,lon:-44.0006},{n:"Piraí",lat:-22.6289,lon:-43.8981},{n:"Porciúncula",lat:-20.9619,lon:-42.0419},{n:"Porto Real",lat:-22.4194,lon:-44.2911},{n:"Quatis",lat:-22.4081,lon:-44.2581},{n:"Queimados",lat:-22.7161,lon:-43.5553},{n:"Quissamã",lat:-22.1083,lon:-41.4719},{n:"Resende",lat:-22.4689,lon:-44.4467},{n:"Rio Bonito",lat:-22.7031,lon:-42.6258},{n:"Rio Claro",lat:-22.7244,lon:-44.1369},{n:"Rio das Flores",lat:-22.1747,lon:-43.5831},{n:"Rio das Ostras",lat:-22.5264,lon:-41.9450},{n:"Rio de Janeiro",lat:-22.9068,lon:-43.1729},{n:"Santa Maria Madalena",lat:-21.9569,lon:-42.0081},{n:"Santo Antônio de Pádua",lat:-21.5397,lon:-42.1811},{n:"São Fidélis",lat:-21.6461,lon:-41.7469},{n:"São Francisco de Itabapoana",lat:-21.4703,lon:-41.1061},{n:"São Gonçalo",lat:-22.8269,lon:-43.0539},{n:"São João da Barra",lat:-21.6403,lon:-41.0511},{n:"São João de Meriti",lat:-22.8019,lon:-43.3722},{n:"São José de Ubá",lat:-21.3611,lon:-41.9389},{n:"São José do Vale do Rio Preto",lat:-22.1531,lon:-43.1931},{n:"São Pedro da Aldeia",lat:-22.8389,lon:-42.1011},{n:"São Sebastião do Alto",lat:-21.9589,lon:-42.1339},{n:"Sapucaia",lat:-21.9953,lon:-42.9131},{n:"Saquarema",lat:-22.9200,lon:-42.5103},{n:"Seropédica",lat:-22.7464,lon:-43.7061},{n:"Silva Jardim",lat:-22.6525,lon:-42.3842},{n:"Sumidouro",lat:-22.0472,lon:-42.6753},{n:"Tanguá",lat:-22.7311,lon:-42.7119},{n:"Teresópolis",lat:-22.4122,lon:-42.9664},{n:"Trajano de Moraes",lat:-22.0631,lon:-42.0681},{n:"Três Rios",lat:-22.1167,lon:-43.2092},{n:"Valença",lat:-22.2447,lon:-43.7008},{n:"Varre-Sai",lat:-20.9319,lon:-41.8689},{n:"Vassouras",lat:-22.4036,lon:-43.6628},{n:"Volta Redonda",lat:-22.5231,lon:-44.1042}
+];
+const MUNICIPIOS_92=MUNICIPIOS_92_RAW.map((m,i)=>({...m,seq:i+1}));
+
+let foco=MUNICIPIOS_92[0],mapa=null,camadaRadar=null,marcadores=[],quadros=[],idxQuadro=0,timerPlay=null,radarHost="https://tilecache.rainviewer.com";
+
+function atualizarFocoUI(m,temp=null,chuva=null,vento=null){
+  setText("radarMunFoco",`${m.n} (${String(m.seq).padStart(2,"0")}/92)`);
+  if(temp!==null&&temp!==undefined)setText("radarTemp",`${temp} °C`);
+  if(chuva!==null&&chuva!==undefined&&vento!==null&&vento!==undefined)setText("radarChuvaVento",`${chuva} mm | ${vento} km/h`);
+}
+
+async function consultarClimaMun(m){
+  setText("radarMunFoco",`${m.n} (${String(m.seq).padStart(2,"0")}/92)...`);
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${m.lat}&longitude=${m.lon}&current=temperature_2m,precipitation,wind_speed_10m`);
+    const j=await r.json(),cur=j.current||{};
+    atualizarFocoUI(m,cur.temperature_2m??"--",cur.precipitation??0,cur.wind_speed_10m??0);
+  }catch(e){
+    atualizarFocoUI(m,"--","--","--");
+  }
+}
+
+function aplicarQuadro(i){
+  if(!quadros.length||!mapa)return;
+  idxQuadro=((i%quadros.length)+quadros.length)%quadros.length;
+  const q=quadros[idxQuadro],url=`${radarHost}${q.path}/256/{z}/{x}/{y}/2/1_1.png`;
+  if(camadaRadar){try{mapa.removeLayer(camadaRadar);}catch(e){}}
+  if(window.L)camadaRadar=window.L.tileLayer(url,{opacity:.68,zIndex:10}).addTo(mapa);
+  if(qs("rangeQuadroRadar"))qs("rangeQuadroRadar").value=String(idxQuadro);
+  const dt=new Date((q.time||0)*1000).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  setText("labelQuadroRadar",`Quadro ${idxQuadro+1}/${quadros.length}`);
+  setText("radarHoraQuadro",`Radar ${dt}`);
+}
+
+async function carregarRadar(){
+  try{
+    const r=await fetch("https://api.rainviewer.com/public/weather-maps.json");
+    const j=await r.json();
+    radarHost=j.host||"https://tilecache.rainviewer.com";
+    quadros=[...(j?.radar?.past||[]),...(j?.radar?.nowcast||[])];
+    const sl=qs("rangeQuadroRadar");
+    if(sl){sl.max=String(Math.max(0,quadros.length-1));sl.value=String(Math.max(0,quadros.length-1));}
+    if(quadros.length){aplicarQuadro(quadros.length-1);setText("badgeRadarStatus",`${quadros.length} Quadros Radar`);}
+    else setText("radarHoraQuadro","Sem quadros");
+  }catch(e){setText("radarHoraQuadro","Radar indisponível");}
+}
+
+function renderMarcadores(filtro=""){
+  if(!mapa||!window.L)return;
+  marcadores.forEach(mk=>{try{mapa.removeLayer(mk);}catch(e){}});
+  marcadores=[];
+  const q=String(filtro||"").trim().toLowerCase();
+  MUNICIPIOS_92.forEach(m=>{
+    if(q&&!m.n.toLowerCase().includes(q))return;
+    const sel=foco.n===m.n;
+    const mk=window.L.circleMarker([m.lat,m.lon],{radius:sel?8:5,color:sel?"#00ff9d":"#00f2fe",weight:sel?3:1.5,fillColor:sel?"#00ff9d":"#0284c7",fillOpacity:.85}).addTo(mapa);
+    mk.bindTooltip(`${String(m.seq).padStart(2,"0")}. ${m.n}`,{direction:"top"});
+    mk.on("click",()=>{foco=m;renderMarcadores(qs("buscaMunRadar")?.value||"");mapa.setView([m.lat,m.lon],Math.max(mapa.getZoom(),9));consultarClimaMun(m);});
+    marcadores.push(mk);
+  });
+}
+
+function alternarAnimacao(){
+  const btn=qs("btnRadarPlay");
+  if(timerPlay){clearInterval(timerPlay);timerPlay=null;if(btn)btn.textContent="Animar Radar";return;}
+  if(!quadros.length){carregarRadar();return;}
+  if(btn)btn.textContent="Pausar Radar";
+  timerPlay=setInterval(()=>aplicarQuadro(idxQuadro+1),750);
+}
+
+if(window.L&&qs("mapaRadar92")){
+  mapa=window.L.map("mapaRadar92",{center:[foco.lat,foco.lon],zoom:8,zoomControl:true});
+  window.L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{attribution:"&copy; OpenStreetMap &copy; CARTO",maxZoom:18}).addTo(mapa);
+  renderMarcadores();
+  consultarClimaMun(foco);
+  carregarRadar();
+}
+
+qs("buscaMunRadar")?.addEventListener("input",e=>renderMarcadores(e.target.value));
+qs("btnRadarPlay")?.addEventListener("click",alternarAnimacao);
+qs("btnAtualizarRadar")?.addEventListener("click",()=>{carregarRadar();consultarClimaMun(foco);});
+qs("rangeQuadroRadar")?.addEventListener("input",e=>aplicarQuadro(parseInt(e.target.value,10)||0));
+window.addEventListener("beforeunload",()=>{if(timerPlay)clearInterval(timerPlay);});
+})();
+</script>
+</body>
+</html>
