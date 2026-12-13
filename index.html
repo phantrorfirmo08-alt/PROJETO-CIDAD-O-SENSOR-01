@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vistoria • SARAH AI NEXUS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+tailwind.config = { darkMode: "class", theme: { extend: { fontFamily: { display: ["Orbitron","sans-serif"], mono: ["JetBrains Mono","monospace"] }, colors: { void: "#030712", deepSpace: "#041125", cyberCyan: "#00F2FE" } } } };
+</script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; background: #030712; color: #E2E8F0; overflow-x: hidden; }
+</style>
+</head>
+<body class="bg-void text-slate-200 p-3 sm:p-5 flex justify-center">
+<div id="vistoria-root" class="w-full max-w-[640px]"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const _URL_SARAH = "https://sarah-envelope.phantrorfirmo08.workers.dev";
+const CHAVE_PONTOS = "raru_pontos_risco_comunidade_v1";
+
+const MUNICIPIOS_92 = [
+  ["Mesquita",-22.78,-43.43],["Angra dos Reis",-23.00,-44.31],["Aperibé",-21.62,-42.10],["Araruama",-22.87,-42.33],["Areal",-22.23,-43.11],["Armação dos Búzios",-22.75,-41.88],["Arraial do Cabo",-22.96,-42.02],["Barra do Piraí",-22.47,-43.81],["Barra Mansa",-22.54,-44.17],["Belford Roxo",-22.76,-43.39],["Bom Jardim",-22.15,-42.41],["Bom Jesus do Itabapoana",-21.14,-41.67],["Cabo Frio",-22.88,-42.01],["Cachoeiras de Macacu",-22.46,-42.65],["Cambuci",-21.56,-41.90],["Campos dos Goytacazes",-21.75,-41.32],["Cantagalo",-21.97,-42.36],["Carapebus",-22.21,-41.65],["Comendador Levy Gasparian",-22.03,-43.20],["Carmo",-21.92,-42.61],["Casimiro de Abreu",-22.48,-42.20],["Duque de Caxias",-22.78,-43.31],["Engenheiro Paulo de Frontin",-22.54,-43.68],["Guapimirim",-22.53,-42.98],["Iguaba Grande",-22.84,-42.22],["Itaboraí",-22.74,-42.85],["Itaguaí",-22.85,-43.77],["Italva",-21.42,-41.74],["Itaocara",-21.47,-42.07],["Itaperuna",-21.20,-41.88],["Itatiaia",-22.49,-44.56],["Japeri",-22.64,-43.65],["Laje do Muriaé",-21.20,-42.12],["Macaé",-22.37,-41.78],["Macuco",-21.98,-42.49],["Magé",-22.65,-43.04],["Mangaratiba",-22.95,-44.04],["Maricá",-22.91,-42.81],["Mendes",-22.52,-43.73],["Miguel Pereira",-22.45,-43.46],["Miracema",-21.41,-42.19],["Natividade",-21.04,-41.97],["Nilópolis",-22.81,-43.41],["Niterói",-22.88,-43.11],["Nova Friburgo",-22.28,-42.53],["Nova Iguaçu",-22.75,-43.45],["Paracambi",-22.61,-43.71],["Paraíba do Sul",-22.16,-43.29],["Paraty",-23.22,-44.71],["Paty do Alferes",-22.42,-43.43],["Petrópolis",-22.50,-43.17],["Pinheiral",-22.51,-44.00],["Piraí",-22.62,-43.89],["Porciúncula",-20.97,-42.04],["Porto Real",-22.41,-44.28],["Quatis",-22.41,-44.25],["Queimados",-22.71,-43.55],["Quissamã",-22.10,-41.47],["Resende",-22.47,-44.44],["Rio Bonito",-22.70,-42.62],["Rio Claro",-22.73,-44.13],["Rio das Flores",-22.17,-43.58],["Rio das Ostras",-22.52,-41.94],["Rio de Janeiro",-22.90,-43.17],["Santa Maria Madalena",-21.95,-42.00],["Santo Antônio de Pádua",-21.53,-42.18],["São Fidélis",-21.64,-41.74],["São Francisco de Itabapoana",-21.46,-41.11],["São Gonçalo",-22.82,-43.05],["São João da Barra",-21.64,-41.05],["São João de Meriti",-22.80,-43.37],["São José de Ubá",-21.35,-41.94],["São José do Vale do Rio Preto",-22.15,-43.15],["São Pedro da Aldia",-22.84,-42.10],["São Sebastião do Alto",-21.95,-42.13],["Sapucaia",-21.99,-43.13],["Saquarema",-22.91,-42.50],["Seropédica",-22.74,-43.70],["Silva Jardim",-22.65,-42.38],["Sumidouro",-22.04,-42.67],["Tanguá",-22.72,-42.70],["Teresópolis",-22.41,-42.96],["Trajano de Moraes",-22.06,-42.06],["Três Rios",-22.11,-43.21],["Valença",-22.25,-43.70],["Varre-Sai",-20.93,-41.86],["Vassouras",-22.40,-43.66],["Volta Redonda",-22.52,-44.10]
+].map(([n, lat, lon]) => ({ n, lat, lon }));
+
+const PONTOS_INICIAIS = [
+  { id: "pt-sebinho-01", municipio: "Mesquita", titulo: "Calha e via — Rua Amazonas / Sebinho", tipo: "alagamento", nivelBase: "alto", lat: -22.7825, lon: -43.4314, observacao: "Acúmulo rápido de água em chuvas intensas." },
+  { id: "pt-sebinho-02", municipio: "Mesquita", titulo: "Encosta e drenagem — Av. Dr. Álvaro Lessa", tipo: "encosta", nivelBase: "alto", lat: -22.7842, lon: -43.4295, observacao: "Monitorar infiltração e umidade prolongada." }
+];
+
+const corNivel = (n) => n === "alto" ? "#FF0055" : n === "medio" ? "#FFB703" : "#00FF9D";
+const rotuloNivel = (n) => n === "alto" ? "ALTA" : n === "medio" ? "MÉDIA" : "BAIXA";
+
+// Mecanismo oculto de interação do envelope com a vistoria
+async function despacharVistoriaOculta(payload) {
+  const corpo = JSON.stringify(payload);
+  for (const rota of ["/sarah", ""]) {
+    try {
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 7000);
+      const resp = await fetch(`${_URL_SARAH}${rota}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: corpo, signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        const texto = data.resposta || data.fala || data.texto || data.reply;
+        if (texto) return { texto, municipio: data.municipio || payload.municipio };
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+function VistoriaModule({ perfilVozId = "sarah" }) {
+  const carregarPontos = () => {
+    try { const p = JSON.parse(localStorage.getItem(CHAVE_PONTOS) || "[]"); return Array.isArray(p) && p.length ? p : PONTOS_INICIAIS; }
+    catch { return PONTOS_INICIAIS; }
+  };
+
+  const [municipio, setMunicipio] = useState("Mesquita");
+  const [filtroMun, setFiltroMun] = useState("");
+  const [pontos, setPontos] = useState(carregarPontos);
+  const [selecionado, setSelecionado] = useState(() => carregarPontos()[0] || null);
+  const [editId, setEditId] = useState(null);
+  const [form, setForm] = useState({ titulo: "", tipo: "alagamento", nivelBase: "alto", lat: "", lon: "", observacao: "" });
+
+  const [jsonAberto, setJsonAberto] = useState(false);
+  const [jsonTexto, setJsonTexto] = useState("");
+  const [jsonFeedback, setJsonFeedback] = useState("");
+
+  const [statusVoz, setStatusVoz] = useState("Pronto");
+  const [leituraVistoria, setLeituraVistoria] = useState("");
+  const [comando, setComando] = useState("");
+  const [falando, setFalando] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+
+  const recRef = useRef(null), falaTimer = useRef(null), fileRef = useRef(null), primeiraRef = useRef(true);
+  const cidRef = MUNICIPIOS_92.find(m => m.n === municipio) || MUNICIPIOS_92[0];
+
+  const salvarPontos = (lista) => {
+    setPontos(lista);
+    try { localStorage.setItem(CHAVE_PONTOS, JSON.stringify(lista)); } catch {}
+  };
+
+  const falar = useCallback((texto) => {
+    const msg = String(texto || "").trim();
+    if (!msg) return;
+    setLeituraVistoria(msg); setFalando(true);
+    if (falaTimer.current) clearTimeout(falaTimer.current);
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(msg);
+        u.lang = "pt-BR"; u.rate = 1.02; u.pitch = perfilVozId === "sarah" ? 1.08 : 1.0;
+        const voz = (window.speechSynthesis.getVoices?.() || []).find(v => /pt[-_]BR/i.test(v.lang)) || (window.speechSynthesis.getVoices?.() || []).find(v => /^pt/i.test(v.lang));
+        if (voz) u.voice = voz;
+        u.onend = u.onerror = () => { clearTimeout(falaTimer.current); setFalando(false); };
+        window.speechSynthesis.speak(u);
+        falaTimer.current = setTimeout(() => setFalando(false), Math.min(20000, Math.max(3000, msg.length * 75)));
+      } catch { setFalando(false); }
+    } else falaTimer.current = setTimeout(() => setFalando(false), 3000);
+  }, [perfilVozId]);
+
+  const pararVoz = useCallback(() => {
+    clearTimeout(falaTimer.current);
+    try { window.speechSynthesis?.cancel(); } catch {}
+    setFalando(false); setStatusVoz("Voz pausada.");
+  }, []);
+
+  const pararMic = useCallback(() => {
+    try { recRef.current?.stop(); } catch {}
+    recRef.current = null; setOuvindo(false);
+  }, []);
+
+  useEffect(() => () => { clearTimeout(falaTimer.current); pararMic(); pararVoz(); }, [pararMic, pararVoz]);
+
+  const pontosMun = pontos.filter(p => !p.municipio || p.municipio === municipio);
+  const listaVistoria = pontosMun.length ? pontosMun : pontos;
+
+  const sincronizarVistoria = useCallback(async ({ cidAlvo = municipio, pergunta = "", falarVoz = true }) => {
+    const c = MUNICIPIOS_92.find(m => m.n === cidAlvo) || MUNICIPIOS_92[0];
+    const ptsCid = pontos.filter(p => p.municipio === c.n);
+    const resumo = ptsCid.length
+      ? `Vistoria em ${c.n} (RJ): ${ptsCid.length} ponto(s) registrado(s). Principal: ${ptsCid[0].titulo} (${ptsCid[0].tipo}, prioridade ${rotuloNivel(ptsCid[0].nivelBase)}). ${ptsCid[0].observacao}`
+      : `Vistoria em ${c.n} (RJ): nenhum ponto registrado neste município até o momento.`;
+
+    const remoto = await despacharVistoriaOculta({
+      assistente: "Sarah", modulo: "vistoria", estado: "RJ", totalMunicipios: 92,
+      municipio: c.n, coordenadas: { lat: c.lat, lon: c.lon }, pergunta, pontosVistoria: ptsCid
+    });
+
+    const textoFinal = remoto?.texto || resumo;
+    if (remoto?.municipio && MUNICIPIOS_92.some(m => m.n === remoto.municipio)) {
+      setMunicipio(remoto.municipio);
+    }
+    setStatusVoz(`Vistoria • ${remoto?.municipio || c.n}`);
+    if (falarVoz) falar(textoFinal);
+    else setLeituraVistoria(textoFinal);
+  }, [municipio, pontos, falar]);
+
+  // Integração automática oculta ao alterar o seletor de município
+  useEffect(() => {
+    if (primeiraRef.current) { primeiraRef.current = false; return; }
+    sincronizarVistoria({ cidAlvo: municipio, pergunta: municipio, falarVoz: false });
+  }, [municipio, sincronizarVistoria]);
+
+  const executarComando = (txtLivre) => {
+    const bruto = String(txtLivre ?? comando ?? "").trim(), n = bruto.toLowerCase();
+    let alvo = municipio;
+    for (const c of MUNICIPIOS_92) if (n.includes(c.n.toLowerCase())) { alvo = c.n; setMunicipio(c.n); break; }
+    sincronizarVistoria({ cidAlvo: alvo, pergunta: bruto, falarVoz: true });
+  };
+
+  const alternarMic = () => {
+    if (ouvindo) { pararMic(); setStatusVoz("Microfone desligado."); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setStatusVoz("Microfone não suportado neste navegador."); return; }
+    pararVoz();
+    try {
+      const rec = new SR(); rec.lang = "pt-BR";
+      rec.onstart = () => { setOuvindo(true); setStatusVoz("Ouvindo microfone..."); };
+      rec.onresult = (ev) => { const t = String(ev?.results?.[0]?.[0]?.transcript || "").trim(); if (t) { setComando(t); executarComando(t); } };
+      rec.onerror = rec.onend = () => { setOuvindo(false); recRef.current = null; };
+      recRef.current = rec; rec.start();
+    } catch { setOuvindo(false); }
+  };
+
+  const normalizarImportacao = (bruto) => {
+    if (!Array.isArray(bruto)) return null;
+    const validos = bruto.filter(x => x && typeof x === "object" && String(x.titulo || "").trim()).map((x, i) => {
+      const ref = MUNICIPIOS_92.find(c => c.n.toLowerCase() === String(x.municipio || "").toLowerCase()) || cidRef;
+      const lat = parseFloat(x.lat), lon = parseFloat(x.lon);
+      return {
+        id: String(x.id || `vist-${Date.now()}-${i}`), municipio: ref.n, titulo: String(x.titulo).trim(),
+        tipo: ["alagamento", "encosta", "drenagem", "estrutura"].includes(String(x.tipo || "").toLowerCase()) ? String(x.tipo).toLowerCase() : "alagamento",
+        nivelBase: ["alto", "medio", "baixo"].includes(String(x.nivelBase || "").toLowerCase()) ? String(x.nivelBase).toLowerCase() : "alto",
+        lat: Number.isNaN(lat) ? ref.lat : lat, lon: Number.isNaN(lon) ? ref.lon : lon,
+        observacao: String(x.observacao || "Ponto de vistoria importado via JSON.").trim()
+      };
+    });
+    return validos.length ? validos : null;
+  };
+
+  const baixarJson = () => {
+    const s = JSON.stringify(pontos, null, 2); setJsonTexto(s);
+    try {
+      const url = URL.createObjectURL(new Blob([s], { type: "application/json;charset=utf-8" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: `vistoria-rj-${new Date().toISOString().slice(0, 10)}.json` });
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000); setJsonFeedback("JSON baixado.");
+    } catch { setJsonFeedback("Use Copiar na caixa abaixo."); }
+  };
+
+  const copiarJson = async () => {
+    const s = jsonTexto || JSON.stringify(pontos, null, 2); setJsonTexto(s);
+    try { await navigator.clipboard?.writeText(s); setJsonFeedback("JSON copiado."); } catch { setJsonFeedback("Copie manualmente na caixa."); }
+  };
+
+  const importarJson = (substituir) => {
+    try {
+      const pts = normalizarImportacao(JSON.parse(jsonTexto));
+      if (!pts) { setJsonFeedback("JSON sem pontos válidos."); return; }
+      const finalLista = substituir ? pts : [...pts, ...pontos];
+      salvarPontos(finalLista); setSelecionado(finalLista[0] || null); setJsonFeedback(`${pts.length} ponto(s) importado(s).`);
+    } catch { setJsonFeedback("Erro de sintaxe no JSON."); }
+  };
+
+  const salvarPonto = () => {
+    const titulo = String(form.titulo || "").trim();
+    if (!titulo) { setStatusVoz("Informe o local ou referência da vistoria."); return; }
+    const lat = parseFloat(form.lat), lon = parseFloat(form.lon);
+    const obs = String(form.observacao || "").trim() || "Registro de vistoria comunitária e preventiva.";
+    if (editId) {
+      salvarPontos(pontos.map(pt => pt.id !== editId ? pt : { ...pt, municipio, titulo, tipo: form.tipo, nivelBase: form.nivelBase, lat: Number.isNaN(lat) ? pt.lat : lat, lon: Number.isNaN(lon) ? pt.lon : lon, observacao: obs }));
+      setEditId(null);
+    } else {
+      const item = { id: `vist-${Date.now()}`, municipio, titulo, tipo: form.tipo, nivelBase: form.nivelBase, lat: Number.isNaN(lat) ? cidRef.lat : lat, lon: Number.isNaN(lon) ? cidRef.lon : lon, observacao: obs };
+      salvarPontos([item, ...pontos]); setSelecionado(item);
+      falar(`Ponto de vistoria ${titulo} salvo em ${municipio}.`);
+    }
+    setForm({ titulo: "", tipo: "alagamento", nivelBase: "alto", lat: "", lon: "", observacao: "" });
+  };
+
+  const cidadesFiltradas = MUNICIPIOS_92.filter(c => !filtroMun.trim() || c.n.toLowerCase().includes(filtroMun.trim().toLowerCase()));
+
+  return (
+    <div className="w-full font-mono">
+      <div className="rounded-[22px] border border-cyan-400/40 bg-[#02122A] p-4 space-y-3 shadow-[0_0_30px_rgba(0,255,255,0.15)]">
+        <div className="flex justify-between items-center gap-2">
+          <h3 className="text-[15px] font-black text-cyan-300 uppercase tracking-widest flex-1 text-center">Vistoria • 92 Municípios RJ</h3>
+          <span className="text-[9px] text-emerald-400 font-bold shrink-0">ATIVO</span>
+        </div>
+
+        <div className="bg-black/50 p-3 rounded-xl border border-emerald-400/40 space-y-2">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
+            <span className="text-[9px] font-black text-emerald-400 uppercase">{falando ? "LENDO VISTORIA..." : "LEITURA & COMANDO DE VISTORIA"}</span>
+            <span className="text-[8px] text-cyan-300">{municipio} • RJ</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => sincronizarVistoria({ cidAlvo: municipio, falarVoz: true })} className="bg-emerald-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">LER VISTORIA</button>
+            <button type="button" onClick={pararVoz} className="bg-slate-900 text-red-300 border border-red-500/60 text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">CALAR</button>
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            <input type="text" value={comando} onChange={e => setComando(e.target.value)} onKeyDown={e => { if (e.key === "Enter") executarComando(); }} placeholder="Ex: vistoria em Nova Iguaçu ou Petrópolis..." className="flex-1 min-w-[160px] bg-void text-white border border-cyan-400/40 rounded-lg px-2.5 py-1.5 text-[10px]" />
+            <button type="button" onClick={alternarMic} className={`text-[9px] font-black px-2.5 py-1.5 rounded-lg border cursor-pointer ${ouvindo ? "bg-red-600 text-white border-red-300" : "bg-void text-emerald-400 border-emerald-400"}`}>{ouvindo ? "PARAR MIC" : "MIC"}</button>
+            <button type="button" onClick={() => executarComando()} className="bg-sky-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">ENVIAR</button>
+          </div>
+          <div className="text-[8px] text-slate-400">{statusVoz}</div>
+          {leituraVistoria && <div className="text-[9px] text-slate-100 bg-void p-2 rounded-lg border-l-2 border-emerald-400">{leituraVistoria}</div>}
+        </div>
+
+        <div className="bg-black/40 p-3 rounded-xl border border-cyan-400/30 space-y-2">
+          <div className="flex justify-between items-center gap-2">
+            <label className="text-[8px] text-cyan-300 font-bold uppercase">Município (92 RJ):</label>
+            <span className="text-[8px] text-slate-400">Lat {cidRef.lat} · Lon {cidRef.lon}</span>
+          </div>
+          <select value={municipio} onChange={(e) => setMunicipio(e.target.value)} className="w-full bg-[#030712] text-white border border-cyan-400/40 rounded-xl p-2 text-xs font-bold cursor-pointer">
+            {MUNICIPIOS_92.map((m, i) => <option key={i} value={m.n}>{m.n}</option>)}
+          </select>
+          <div className="flex gap-1.5 items-center">
+            <input type="text" value={filtroMun} onChange={e => setFiltroMun(e.target.value)} placeholder="Buscar município..." className="flex-1 bg-void text-white border border-slate-800 rounded-lg px-2 py-1 text-[9px]" />
+            <span className="text-[8px] text-slate-400">{cidadesFiltradas.length}/92</span>
+          </div>
+          {filtroMun.trim() && (
+            <div className="flex gap-1 flex-wrap max-h-[90px] overflow-y-auto">
+              {cidadesFiltradas.slice(0, 12).map(c => (
+                <button key={c.n} type="button" onClick={() => { setMunicipio(c.n); setFiltroMun(""); }} className="bg-void text-cyan-300 border border-cyan-400/40 rounded px-2 py-0.5 text-[8px] font-bold cursor-pointer">{c.n}</button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-black/70 p-3 rounded-xl border border-emerald-400/40 space-y-2">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
+            <span className="text-[9px] font-black text-emerald-400 uppercase">PONTOS DE VISTORIA • {municipio} ({pontos.length} TOTAL)</span>
+            <div className="flex gap-1 flex-wrap">
+              <button type="button" onClick={() => navigator.geolocation?.getCurrentPosition(p => setForm(f => ({ ...f, lat: p.coords.latitude.toFixed(6), lon: p.coords.longitude.toFixed(6) })), () => setForm(f => ({ ...f, lat: String(cidRef.lat), lon: String(cidRef.lon) })))} className="bg-void text-cyan-300 border border-cyan-400/50 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">GPS</button>
+              <button type="button" onClick={() => { setJsonTexto(JSON.stringify(pontos, null, 2)); setJsonAberto(true); setJsonFeedback(`${pontos.length} ponto(s).`); }} className="bg-void text-emerald-400 border border-emerald-400/50 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">JSON</button>
+              <button type="button" onClick={() => fileRef.current?.click()} className="bg-void text-sky-300 border border-sky-400/50 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">ARQUIVO</button>
+              <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => {
+                const arq = e?.target?.files?.[0]; if (!arq) return;
+                const r = new FileReader();
+                r.onload = () => {
+                  const txt = String(r.result || ""); setJsonTexto(txt); setJsonAberto(true);
+                  try { const pts = normalizarImportacao(JSON.parse(txt)); if (pts) { salvarPontos(pts); setSelecionado(pts[0]); setJsonFeedback(`"${arq.name}" (${pts.length} ponto(s)).`); } }
+                  catch { setJsonFeedback("JSON inválido."); }
+                };
+                r.readAsText(arq); e.target.value = "";
+              }} className="hidden" />
+            </div>
+          </div>
+
+          {jsonAberto && (
+            <div className="bg-void border border-cyan-400/40 rounded-lg p-2 space-y-1.5">
+              <div className="flex justify-between items-center gap-1 flex-wrap">
+                <span className="text-[8px] font-bold text-cyan-300">JSON ({pontos.length} PONTOS)</span>
+                <div className="flex gap-1 flex-wrap">
+                  <button type="button" onClick={baixarJson} className="bg-emerald-400 text-void text-[8px] font-black px-2 py-0.5 rounded cursor-pointer">BAIXAR</button>
+                  <button type="button" onClick={copiarJson} className="bg-cyan-400 text-void text-[8px] font-black px-2 py-0.5 rounded cursor-pointer">COPIAR</button>
+                  <button type="button" onClick={() => importarJson(true)} className="bg-amber-400 text-void text-[8px] font-black px-2 py-0.5 rounded cursor-pointer">SUBSTITUIR</button>
+                  <button type="button" onClick={() => importarJson(false)} className="bg-slate-800 text-emerald-300 border border-emerald-400/50 text-[8px] font-bold px-2 py-0.5 rounded cursor-pointer">MESCLAR</button>
+                  <button type="button" onClick={() => setJsonAberto(false)} className="bg-slate-800 text-slate-300 text-[8px] px-2 py-0.5 rounded cursor-pointer">X</button>
+                </div>
+              </div>
+              <textarea value={jsonTexto} onChange={e => setJsonTexto(e.target.value)} rows="4" className="w-full bg-black text-slate-200 border border-slate-800 rounded p-1.5 text-[8px]" />
+              {jsonFeedback && <div className="text-[8px] text-emerald-400">{jsonFeedback}</div>}
+            </div>
+          )}
+
+          <div className="flex gap-1.5 flex-wrap">
+            <input type="text" value={form.titulo} onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))} placeholder="Rua, calha, encosta ou referência..." className="flex-1 min-w-[140px] bg-void text-white border border-slate-700 rounded-lg px-2 py-1 text-[9px]" />
+            <select value={form.tipo} onChange={e => setForm(f => ({ ...f, tipo: e.target.value }))} className="bg-void text-white border border-slate-700 rounded-lg px-1.5 py-1 text-[9px]">
+              <option value="alagamento">Alagamento</option><option value="encosta">Encosta</option><option value="drenagem">Drenagem</option><option value="estrutura">Estrutura</option>
+            </select>
+            <select value={form.nivelBase} onChange={e => setForm(f => ({ ...f, nivelBase: e.target.value }))} className="bg-void text-white border border-slate-700 rounded-lg px-1.5 py-1 text-[9px]">
+              <option value="alto">Alta</option><option value="medio">Média</option><option value="baixo">Baixa</option>
+            </select>
+            <button type="button" onClick={salvarPonto} className="bg-emerald-400 text-void text-[8px] font-black px-2.5 py-1 rounded-lg cursor-pointer">{editId ? "ATUALIZAR" : "SALVAR"}</button>
+            {editId && <button type="button" onClick={() => { setEditId(null); setForm({ titulo: "", tipo: "alagamento", nivelBase: "alto", lat: "", lon: "", observacao: "" }); }} className="bg-slate-800 text-slate-300 text-[8px] px-2 py-1 rounded-lg cursor-pointer">CANCELAR</button>}
+          </div>
+
+          <div className="flex gap-1.5 flex-wrap">
+            <input type="text" value={form.lat} onChange={e => setForm(f => ({ ...f, lat: e.target.value }))} placeholder="Lat (opcional)" className="flex-1 min-w-[85px] bg-void text-slate-300 border border-slate-800 rounded-lg px-2 py-1 text-[8px]" />
+            <input type="text" value={form.lon} onChange={e => setForm(f => ({ ...f, lon: e.target.value }))} placeholder="Lon (opcional)" className="flex-1 min-w-[85px] bg-void text-slate-300 border border-slate-800 rounded-lg px-2 py-1 text-[8px]" />
+            <input type="text" value={form.observacao} onChange={e => setForm(f => ({ ...f, observacao: e.target.value }))} placeholder="Observação da vistoria..." className="flex-[2] min-w-[140px] bg-void text-white border border-slate-800 rounded-lg px-2 py-1 text-[8px]" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {listaVistoria.map(pt => (
+              <div key={pt.id} onClick={() => { setSelecionado(pt); if (pt.municipio) setMunicipio(pt.municipio); falar(`Vistoria em ${pt.municipio}: ${pt.titulo}. ${pt.observacao}`); }} className={`rounded-lg p-2 border cursor-pointer text-[8px] ${selecionado?.id === pt.id ? "bg-cyan-950/60 border-emerald-400" : "bg-void border-slate-800"}`}>
+                <div className="flex justify-between items-start gap-1">
+                  <span className="font-bold text-white text-[9px]">{pt.titulo}</span>
+                  <div className="flex gap-1 shrink-0">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setEditId(pt.id); setForm({ titulo: pt.titulo, tipo: pt.tipo, nivelBase: pt.nivelBase, lat: String(pt.lat), lon: String(pt.lon), observacao: pt.observacao }); }} className="bg-slate-900 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded text-[7px] cursor-pointer">EDIT</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); const f = pontos.filter(x => x.id !== pt.id); salvarPontos(f); if (selecionado?.id === pt.id) setSelecionado(f[0] || null); }} className="bg-slate-900 text-red-300 border border-red-500/40 px-1.5 py-0.5 rounded text-[7px] cursor-pointer">X</button>
+                  </div>
+                </div>
+                <div className="text-cyan-300 mt-0.5">{pt.municipio} · {pt.tipo.toUpperCase()} ({Number(pt.lat).toFixed(4)}, {Number(pt.lon).toFixed(4)})</div>
+                <div className="font-bold mt-0.5" style={{ color: corNivel(pt.nivelBase) }}>PRIORIDADE: {rotuloNivel(pt.nivelBase)}</div>
+                <div className="text-slate-400 mt-0.5">{pt.observacao}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("vistoria-root")).render(<VistoriaModule perfilVozId="sarah" />);
+</script>
+</body>
+</html>
