@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#02040A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RARU NEXUS V11.2 PLUS" />
+  <title>RARU NEXUS V11.2 PLUS - Rede Automatizada de Resiliencia Urbana</title>
+
+  <!-- Manifest PWA embutido via data URI -->
+  <link id="pwa-manifest-link" rel="manifest" href='data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22RARU%20NEXUS%20V11.2%20PLUS%22%2C%22short_name%22%3A%22RARU%20NEXUS%22%2C%22description%22%3A%22Rede%20Automatizada%20de%20Resiliencia%20Urbana%20-%2092%20municipios%20do%20Rio%20de%20Janeiro%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2302040A%22%2C%22theme_color%22%3A%22%2302040A%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Bcharset%3Dutf-8%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2736%27%2520fill%3D%27%252302040A%27%2F%3E%253Ccircle%2520cx%3D%2796%27%2520cy%3D%2796%27%2520r%3D%2764%27%2520fill%3D%27none%27%2520stroke%3D%27%252300F2FE%27%2520stroke-width%3D%278%27%2F%3E%253Cpolygon%2520points%3D%2780%2C64%20132%2C96%2080%2C128%27%2520fill%3D%27%252300FF9D%27%2F%3E%253C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%27%7D%5D%7D' />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <style>
+    :root {
+      --bg-base: #02040A;
+      --bg-panel: #030712;
+      --bg-card: #081022;
+      --border-subtle: rgba(0, 242, 254, 0.22);
+      --accent-cyan: #00F2FE;
+      --accent-green: #00FF9D;
+      --accent-orange: #FF8C00;
+      --text-main: #E6F1FF;
+      --text-muted: #8FA3BF;
+      --font-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    input, textarea, select, [contenteditable="true"] {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: calc(15px * var(--font-scale));
+      line-height: 1.45;
+      overflow-x: hidden;
+      touch-action: pan-y;
+    }
+
+    .app-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .brand-title {
+      font-size: calc(18px * var(--font-scale));
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent-cyan);
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: calc(12px * var(--font-scale));
+      color: var(--text-muted);
+      margin: 2px 0 0 0;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .pill-online {
+      border-color: rgba(0, 255, 157, 0.45);
+      color: var(--accent-green);
+    }
+
+    .pill-offline {
+      border-color: rgba(255, 140, 0, 0.55);
+      color: var(--accent-orange);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: calc(13px * var(--font-scale));
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-cyan {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .btn-green {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .btn-orange {
+      border-color: var(--accent-orange);
+      color: var(--accent-orange);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1 1 140px;
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 10px;
+      font-size: calc(12.5px * var(--font-scale));
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+    }
+
+    .panel {
+      display: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 242, 254, 0.12);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: calc(15px * var(--font-scale));
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    #leaflet-map {
+      width: 100%;
+      height: 360px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: #050b18;
+      z-index: 1;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 242, 254, 0.16);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .card-title {
+      margin: 0 0 6px 0;
+      font-size: calc(14px * var(--font-scale));
+      color: var(--accent-green);
+      font-weight: 700;
+    }
+
+    .field-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .panel input, .panel select, .panel textarea {
+      width: 100%;
+      background: var(--bg-base);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: calc(13px * var(--font-scale));
+      font-family: inherit;
+    }
+
+    .field-row input, .field-row select {
+      flex: 1 1 160px;
+    }
+
+    .list-clean {
+      list-style: none;
+      margin: 8px 0 0 0;
+      padding: 0;
+    }
+
+    .list-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(2, 4, 10, 0.7);
+      border: 1px solid rgba(0, 242, 254, 0.12);
+      margin-bottom: 6px;
+      font-size: calc(13px * var(--font-scale));
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .kpi-box {
+      background: var(--bg-base);
+      border: 1px solid rgba(0, 255, 157, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .kpi-label {
+      font-size: calc(11.5px * var(--font-scale));
+      color: var(--text-muted);
+    }
+
+    .kpi-val {
+      font-size: calc(16px * var(--font-scale));
+      font-weight: 700;
+      color: var(--accent-green);
+      margin-top: 2px;
+    }
+
+    .chat-box {
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .msg {
+      padding: 7px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: calc(13px * var(--font-scale));
+    }
+
+    .msg-user {
+      background: rgba(0, 242, 254, 0.12);
+      border-left: 3px solid var(--accent-cyan);
+    }
+
+    .msg-ai {
+      background: rgba(0, 255, 157, 0.1);
+      border-left: 3px solid var(--accent-green);
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: calc(12.5px * var(--font-scale));
+    }
+
+    .svg-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      fill: currentColor;
+    }
+
+    /* Estilos da Area de Vistoria & Sarah IA */
+    .vist-modulo-root,.vist-modulo-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    .vist-modulo-root{width:100%;min-height:100%;padding:8px;background:#030712;color:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden;user-select:none;-webkit-user-select:none;border-radius:8px;background-image:radial-gradient(circle at 50% 0%,rgba(0,242,254,.08) 0%,transparent 60%),linear-gradient(to right,rgba(0,242,254,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,242,254,.03) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px}
+    .vist-modulo-root input,.vist-modulo-root select,.vist-modulo-root textarea,.vist-modulo-root [contenteditable="true"]{user-select:text;-webkit-user-select:text}
+    .vist-modulo-root .wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:12px;width:100%}
+    .vist-modulo-root .card{position:relative;background:rgba(3,7,18,.94);border:1px solid rgba(0,242,254,.25);border-radius:16px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 28px rgba(0,0,0,.45)}
+    .vist-modulo-root .card::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,rgba(0,242,254,.5),transparent);pointer-events:none}
+    .vist-modulo-root .card-destaque{border-color:rgba(0,242,254,.55);box-shadow:0 0 24px rgba(0,242,254,.12),inset 0 1px 0 rgba(0,255,157,.14)}
+    .vist-modulo-root .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .vist-modulo-root .logo{font-weight:900;font-size:15px;color:#00f2fe;letter-spacing:.7px}
+    .vist-modulo-root .logo small{display:block;font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;letter-spacing:.3px}
+    .vist-modulo-root .hud-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .vist-modulo-root .hud-pill{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;font-weight:700;color:#00ff9d;background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.25);border-radius:6px;padding:3px 7px;letter-spacing:.4px}
+    .vist-modulo-root .hud-pill.cyan{color:#00f2fe;background:rgba(0,242,254,.08);border-color:rgba(0,242,254,.28)}
+    .vist-modulo-root .carimbo{margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.15);font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:4px}
+    .vist-modulo-root label.campo-lbl{display:block;font-size:11px;font-weight:800;color:#67e8f9;letter-spacing:.7px;margin-bottom:6px;text-transform:uppercase}
+    .vist-modulo-root input,.vist-modulo-root select,.vist-modulo-root textarea{width:100%;background:#050b18;color:#f8fafc;border:1px solid #26354d;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;margin:0}
+    .vist-modulo-root .btn{border:1px solid transparent;border-radius:999px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+    .vist-modulo-root .btn-small{padding:6px 11px;font-size:11px}
+    .vist-modulo-root .btn-cyan{background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff}
+    .vist-modulo-root .btn-green{background:linear-gradient(135deg,#00ff9d,#10b981);color:#020617}
+    .vist-modulo-root .btn-amber{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#020617}
+    .vist-modulo-root .btn-pink{background:linear-gradient(135deg,#ec4899,#db2777);color:#fff}
+    .vist-modulo-root .btn-red{background:#dc2626;color:#fff}
+    .vist-modulo-root .btn-ghost{background:rgba(15,23,42,.92);color:#e2e8f0;border-color:#334155}
+    .vist-modulo-root .chip{background:rgba(15,23,42,.92);color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800;cursor:pointer;text-align:left}
+    .vist-modulo-root .chip.ativo{background:rgba(0,242,254,.16);color:#00f2fe;border-color:#00f2fe}
+    .vist-modulo-root .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.5px;background:rgba(0,242,254,.15);color:#00f2fe;border:1px solid rgba(0,242,254,.35)}
+    .vist-modulo-root .badge-green{background:rgba(0,255,157,.14);color:#00ff9d;border:1px solid rgba(0,255,157,.35)}
+    .vist-modulo-root .camera-box{position:relative;width:100%;min-height:280px;max-height:520px;background:#000;border:1px solid rgba(0,242,254,.28);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    .vist-modulo-root .camera-box video{width:100%;height:100%;object-fit:cover;transition:transform .15s ease}
+    .vist-modulo-root .scan-line{display:none;position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,#00f2fe 20%,#00f2fe 50%,#00f2fe 80%,transparent);box-shadow:0 0 12px #00f2fe;pointer-events:none;z-index:3}
+    .vist-modulo-root .hud{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}.vist-modulo-root .hud.on{display:block}
+    .vist-modulo-root .hud-corner{position:absolute;width:22px;height:22px}.vist-modulo-root .hud-centro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+    .vist-modulo-root .anel{position:absolute;width:90px;height:90px;border:1px dashed;border-radius:50%;opacity:.7}.vist-modulo-root .anel2{position:absolute;width:56px;height:56px;border:1px solid;border-radius:50%;opacity:.45}
+    .vist-modulo-root .cruz-h{position:absolute;width:120px;height:1px;background:rgba(255,255,255,.25)}.vist-modulo-root .cruz-v{position:absolute;width:1px;height:120px;background:rgba(255,255,255,.25)}
+    .vist-modulo-root .ponto{position:absolute;width:7px;height:7px;border-radius:50%}.vist-modulo-root .grade{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);background-size:32px 32px}
+    .vist-modulo-root .etq{position:absolute;background:rgba(2,6,23,.86);border:1px solid rgba(0,242,254,.35);color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;padding:4px 8px;border-radius:8px;z-index:4}
+    .vist-modulo-root .risco-hud{border:1px solid rgba(0,255,157,.45);border-radius:14px;padding:12px;background:rgba(0,255,157,.08);margin-bottom:10px}
+    .vist-modulo-root .sirene-box{background:#050b18;border:1px solid rgba(0,242,254,.25);border-radius:12px;padding:10px;margin-top:8px}
+    .vist-modulo-root .btn-sirene-duplo{width:100%;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:12px;padding:11px 14px;font-size:12px;font-weight:900;letter-spacing:.5px;cursor:pointer}
+    .vist-modulo-root .range{accent-color:#00f2fe;cursor:pointer}.vist-modulo-root .preview-pdf{width:100%;height:460px;border:1px solid #334155;border-radius:8px;margin-top:10px;background:#fff;display:none}
+    .vist-modulo-root .nota-envio{font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.45}.vist-modulo-root .vist-ia-box{background:#02040a;border:1px solid #1e293b;border-radius:12px;padding:12px;color:#f8fafc}
+    .vist-modulo-root .vist-ia-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+    .vist-modulo-root .vist-ia-btn-midia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#0f172a;padding:10px 6px;border-radius:10px;cursor:pointer;font-size:11px;font-weight:800}
+    .vist-modulo-root .toast-aviso{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#041125;color:#00f2fe;border:1px solid #00f2fe;border-radius:999px;padding:8px 16px;font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.65);display:none}
+    .vist-modulo-root .sarah-log{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:#02040a;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:10px}
+    .vist-modulo-root .sarah-msg{padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;max-width:92%}
+    .vist-modulo-root .sarah-msg.bot{background:rgba(0,242,254,.1);border:1px solid rgba(0,242,254,.28);color:#e2e8f0;align-self:flex-start}
+    .vist-modulo-root .sarah-msg.usr{background:rgba(0,255,157,.12);border:1px solid rgba(0,255,157,.3);color:#f8fafc;align-self:flex-end}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">RARU NEXUS V11.2 PLUS</h1>
+        <p class="brand-sub">Rede Automatizada de Resiliencia Urbana - 92 municipios do Rio de Janeiro</p>
+      </div>
+      <div class="status-row">
+        <span id="net-status" class="pill pill-online">
+          <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /></svg>
+          ONLINE
+        </span>
+        <span id="sw-status" class="pill">SW: INICIANDO</span>
+        <button type="button" class="btn" id="font-dec" aria-label="Diminuir fonte">A-</button>
+        <button type="button" class="btn" id="font-inc" aria-label="Aumentar fonte">A+</button>
+        <button type="button" class="btn btn-cyan" id="install-pwa-btn" style="display:none;">
+          <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="11,4 20,12 11,20 11,15 4,15 4,9 11,9" /></svg>
+          INSTALAR PWA
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Modulos do sistema">
+      <button type="button" class="tab-btn active" data-tab="mapa">MAPA &amp; RADAR (92 RJ)</button>
+      <button type="button" class="tab-btn" data-tab="vistoria">VISTORIA &amp; SARAH IA</button>
+      <button type="button" class="tab-btn" data-tab="gade">ESTACAO GADE &amp; SOS</button>
+      <button type="button" class="tab-btn" data-tab="rotas">ROTAS DE FUGA</button>
+      <button type="button" class="tab-btn" data-tab="esg">BALANCA &amp; ESG</button>
+      <button type="button" class="tab-btn" data-tab="sarah">SARAH AI VOICE</button>
+    </nav>
+
+    <!-- ABA 1: MAPA LEAFLET + TELEMETRIA OPEN-METEO -->
+    <section id="tab-mapa" class="panel active">
+      <div class="section-head">
+        <h2 class="section-title">MAPA INTERATIVO LEAFLET &amp; TELEMETRIA METEOROLOGICA</h2>
+        <div class="status-row">
+          <select id="municipio-select" aria-label="Selecionar municipio do Rio de Janeiro" style="width:auto;min-width:210px;"></select>
+          <button type="button" class="btn btn-cyan" id="btn-gps-center">
+            <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19" /></svg>
+            MEU GPS
+          </button>
+          <button type="button" class="btn" id="btn-layer-toggle">CAMADA: RUAS</button>
+        </div>
+      </div>
+
+      <div id="leaflet-map"></div>
+
+      <div class="kpi-grid" id="weather-kpis">
+        <div class="kpi-box">
+          <div class="kpi-label">TEMPERATURA</div>
+          <div class="kpi-val" id="kpi-temp">--.- C</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">PRECIPITACAO (CHUVA)</div>
+          <div class="kpi-val" id="kpi-rain">--.- mm</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">VENTO MAXIMO</div>
+          <div class="kpi-val" id="kpi-wind">--.- km/h</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">FONTE TELEMETRIA</div>
+          <div class="kpi-val" id="kpi-source">OPEN-METEO</div>
+        </div>
+      </div>
+      <p class="muted" id="weather-note" style="margin-top:8px;">
+        Selecione um municipio para consultar dados meteorologicos em tempo real (com fallback automatico em cache offline).
+      </p>
+    </section>
+
+    <!-- ABA 2: AREA DE VISTORIA SUBSTITUIDA -->
+    <section id="tab-vistoria" class="panel">
+      <div id="vistoriaRoot" class="vist-modulo-root" data-modulo="raru-nexus-vistoria">
+        <div id="toastAviso" class="toast-aviso"></div>
+        <div class="wrap">
+          <div class="card">
+            <div class="topbar">
+              <div class="logo">RARU NEXUS V11.2 PLUS — VISTORIA &amp; SARAH IA<small>REDE AUTOMATIZADA DE RESILIÊNCIA URBANA — CIÊNCIA CIDADÃ — 92 MUNICÍPIOS RJ</small></div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" id="btnAtivarVoz" class="btn btn-green btn-small">Ativar voz</button><button type="button" id="btnSom" class="btn btn-ghost btn-small">Voz: ON</button></div>
+            </div>
+            <div class="hud-strip"><span class="hud-pill cyan">HUD360 — VISTORIA ATIVA</span><span class="hud-pill">SHA-256 — FOTO ALTA NITIDEZ</span><span id="hudStatusGps" class="hud-pill cyan">GPS: PENDENTE</span><span id="hudContMun" class="hud-pill">92 MUN. RJ CONFERIDOS</span></div>
+            <div class="carimbo">
+              <div><b style="color:#00E5FF;">Iniciativa:</b> Projeto Cidadão Sensor — Grupo Comunitário A Chave da Esperança</div>
+              <div><b style="color:#00E5FF;">Natureza do Dado:</b> Ciência Cidadã — Registro comunitário participativo (RRD) em apoio à redução de riscos de desastres e resiliência climática</div>
+            </div>
+          </div>
+
+          <div class="card card-destaque" id="sarah-ia-container">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><label class="campo-lbl" style="margin:0">SARAH IA — ASSISTENTE DE CAMPO E VISTORIA</label><span id="badgeSarahVisitante" class="badge">Visitante: ainda não informado</span></div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px;align-items:center"><input id="nomeVisitanteSarah" placeholder="Como a Sarah deve chamar você? (Digite seu nome)" /><button type="button" id="btnSalvarNomeSarah" class="btn btn-green btn-small">Salvar meu nome</button></div>
+            <div id="sarahLog" class="sarah-log"></div>
+            <div style="display:flex;gap:8px;align-items:center"><input id="entradaSarah" placeholder="Pergunte à Sarah sobre o município, classificação R1-R4, ocorrências ou laudo..." /><button type="button" id="btnEnviarSarah" class="btn btn-cyan">Enviar</button></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+              <label class="campo-lbl" style="margin:0">1. EVIDÊNCIA FOTOGRÁFICA AMPLIADA, ZOOM E SCANNER</label>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <select id="camRes" style="width:auto;padding:7px 10px;font-size:12px;border-radius:999px"><option value="1280x720" selected>HD 720p (Alta Nitidez)</option><option value="1920x1080">Full HD 1080p</option><option value="3840x2160">4K UHD</option></select>
+                <select id="corScanner" style="width:auto;padding:7px 10px;font-size:12px;border-radius:999px"><option value="#FF0000">Vermelho</option><option value="#00F2FE" selected>Ciano</option><option value="#00FF9D">Verde</option><option value="#FFB703">Amarelo</option><option value="#FFFFFF">Branco</option></select>
+              </div>
+            </div>
+            <div class="camera-box">
+              <video id="video" playsinline autoplay muted style="display:none"></video>
+              <img id="fotoPreview" alt="Foto da vistoria" style="display:none;width:100%;max-height:500px;object-fit:contain" />
+              <div id="scanLine" class="scan-line"></div><div id="hud" class="hud"></div>
+              <div id="statusCam" class="etq" style="left:10px;bottom:10px">Aguardando ativação da câmera</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button type="button" id="btnLigar" class="btn btn-cyan">Ligar câmera</button><button type="button" id="btnDesligar" class="btn btn-ghost">Desligar</button><button type="button" id="btnCapturar" class="btn btn-green">Capturar foto ampliada</button>
+              <label class="btn btn-ghost" style="cursor:pointer;margin:0">Subir foto<input type="file" id="arqFoto" accept="image/*" style="display:none" /></label>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+              <span style="font-size:12px;font-weight:900;color:#67e8f9">Zoom:</span><button type="button" id="btnMenos" class="btn btn-ghost btn-small">-</button>
+              <input type="range" id="rangeZoom" min="1" max="5" step="0.1" value="1" class="range" style="flex:1" />
+              <button type="button" id="btnMais" class="btn btn-ghost btn-small">+</button><span id="valZoom" style="font-size:12px;font-weight:900;min-width:42px;text-align:right">1.0x</span><button type="button" id="btnResetZoom" class="btn btn-ghost btn-small">1x</button>
+            </div>
+            <div id="hashFoto" style="font-size:11px;color:#67e8f9;margin-top:8px;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"></div>
+            <canvas id="canvas" style="display:none"></canvas>
+          </div>
+
+          <div class="card">
+            <label class="campo-lbl">2. TERRITÓRIO, FRENTE COMUNITÁRIA E LOCAL</label>
+            <div style="margin-bottom:10px"><label class="campo-lbl" for="selMun">Município (92 RJ conferidos — Envio automático ao Worker ao alterar)</label><select id="selMun"></select></div>
+            <div style="margin-bottom:10px"><label class="campo-lbl" for="selFrente">Frente / Coletivo de Campo</label><select id="selFrente"></select></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+              <div><label class="campo-lbl" for="bairro">Bairro / Comunidade</label><input id="bairro" placeholder="Ex.: Sebinho / Rocha Sobrinho" /></div>
+              <div><label class="campo-lbl" for="rua">Rua / Logradouro</label><input id="rua" placeholder="Ex.: Rua Amazonas" /></div>
+            </div>
+            <div style="margin-bottom:10px"><label class="campo-lbl" for="ref">Ponto de referência</label><input id="ref" placeholder="Ex.: Próximo à praça ou ponte" /></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="btnGPS" class="btn btn-cyan btn-small">Pegar GPS</button><span id="gpsTexto" style="font-size:12px;color:#cbd5e1">GPS: não capturado</span></div>
+          </div>
+
+          <div class="card">
+            <label class="campo-lbl">3. CLIMA, CLASSIFICAÇÃO DE RISCO PARTICIPATIVO E SIRENE (CICLO 3-1-1)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><button type="button" id="btnClima" class="btn btn-cyan btn-small">Pegar clima agora</button><button type="button" id="btnTestarAlertas" class="btn btn-pink btn-small">Testar alertas</button><span id="climaTexto" style="font-size:12px;color:#cbd5e1">Clima: não consultado</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+              <div><label class="campo-lbl" for="chuvaManual">Chuva manual (mm)</label><input id="chuvaManual" type="number" step="0.1" placeholder="Ex.: 25" /></div>
+              <div><label class="campo-lbl" for="ventoManual">Vento manual (km/h)</label><input id="ventoManual" type="number" step="1" placeholder="Ex.: 55" /></div>
+            </div>
+            <div id="cardRisco" class="risco-hud"><div id="nivelRisco" style="font-weight:900;font-size:14px;color:#00ff9d">Índice Meteorológico Local: BAIXO</div></div>
+            <label class="campo-lbl">Classificação Técnico-Comunitária de Risco Socioambiental (R1 a R4)</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+              <button type="button" class="chip risco-comunitario ativo" aria-pressed="true">Sem risco</button><button type="button" class="chip risco-comunitario" aria-pressed="false">R1 Baixo</button><button type="button" class="chip risco-comunitario" aria-pressed="false">R2 Médio</button><button type="button" class="chip risco-comunitario" aria-pressed="false">R3 Alto</button><button type="button" class="chip risco-comunitario" aria-pressed="false">R4 Máximo</button>
+            </div>
+            <div id="riscosTexto" style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Classificação Participativa: Sem risco identificado.</div>
+            <div class="sirene-box">
+              <div style="display:flex;flex-direction:column;gap:8px"><button type="button" id="btnCemaden" class="btn-sirene-duplo">ALERTA CEMADEN OFICIAL</button><button type="button" id="btnRusso" class="btn-sirene-duplo">ALARME RUSSO OFICIAL</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px"><span id="statusSirene" style="font-size:12px;font-weight:800;color:#cbd5e1">Pronto</span><span style="font-size:11px;color:#67e8f9;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">CICLO 3-1-1 (3m / 1m / 1m)</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <label class="campo-lbl">4. TIPOS DE OCORRÊNCIA E OBSERVAÇÕES DE CAMPO</label>
+            <div id="tiposBox"></div>
+            <div id="tiposTexto" style="font-size:12px;color:#67e8f9;margin-bottom:10px">Selecionados: nenhum.</div>
+            <label class="campo-lbl" for="obs">Observações de campo</label><textarea id="obs" rows="4" placeholder="Descreva com clareza o que foi observado pela comunidade no local..."></textarea>
+          </div>
+
+          <div class="card" id="vistoria-completa-ia-container">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap"><label class="campo-lbl" style="margin:0">4B. VISTORIA VISUAL IA (SARAH ENVELOPE), LAUDO E VOZ TTS</label><span id="status-vistoria-badge" class="badge">Aguardando Mídia</span></div>
+            <input type="file" id="input-galeria-vistoria" accept="image/*,video/*" style="display:none" /><input type="file" id="input-camera-foto-vistoria" accept="image/*" capture="environment" style="display:none" /><input type="file" id="input-camera-video-vistoria" accept="video/*" capture="environment" style="display:none" />
+            <div class="vist-ia-grid3">
+              <button type="button" id="btn-abrir-galeria-ia" class="vist-ia-btn-midia" style="border:1px solid #00F2FE;color:#00F2FE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>GALERIA</span></button>
+              <button type="button" id="btn-abrir-foto-ia" class="vist-ia-btn-midia" style="border:1px solid #00FF9D;color:#00FF9D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>FOTO AGORA</span></button>
+              <button type="button" id="btn-abrir-video-ia" class="vist-ia-btn-midia" style="border:1px solid #FF8C00;color:#FF8C00"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>VÍDEO AGORA</span></button>
+            </div>
+            <div style="margin-bottom:10px"><label class="campo-lbl" for="contexto-vistoria-ia">Contexto da Visualização (Opcional — puxa território/GPS se vazio)</label><input type="text" id="contexto-vistoria-ia" placeholder="Ex.: Encosta, drenagem, trinca, alagamento ou ponto de vistoria..." /></div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+              <button type="button" id="btn-capturar-frame-video" style="display:none;width:100%;align-items:center;justify-content:center;gap:8px;background:#0f172a;border:1px solid #FF8C00;color:#FF8C00;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:11px;font-weight:800"><span>CAPTURAR QUADRO DO VÍDEO PARA IA (ALTA NITIDEZ)</span></button>
+              <button type="button" id="btn-gerar-laudo-vistoria" disabled style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#0f172a;border:1px solid #334155;color:#64748b;padding:11px 12px;border-radius:10px;cursor:not-allowed;font-size:12px;font-weight:800"><span>VISUALIZAR E GERAR BOLETIM / LAUDO IA</span></button>
+            </div>
+            <div id="preview-vistoria-box" style="display:none;background:#02040a;border:1px dashed #334155;border-radius:10px;padding:10px;margin-bottom:12px;text-align:center">
+              <img id="preview-img-vistoria" alt="Prévia da mídia de vistoria" style="display:none;width:100%;max-height:440px;object-fit:contain;border-radius:8px;margin:0 auto 8px auto" />
+              <video id="preview-video-vistoria" controls playsinline style="display:none;width:100%;max-height:360px;border-radius:8px;background:#000;margin-bottom:8px"></video>
+              <div style="text-align:left;font-size:11px;color:#94a3b8;background:#0f172a;padding:8px;border-radius:8px;word-break:break-all">
+                <div><strong style="color:#e2e8f0">Arquivo:</strong> <span id="vistoria-nome-arquivo">--</span></div><div><strong style="color:#e2e8f0">Tamanho / Tipo:</strong> <span id="vistoria-info-arquivo">--</span></div>
+                <div style="margin-top:4px"><strong style="color:#00ff9d">SHA-256:</strong> <span id="vistoria-hash-sha256" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#00f2fe">Calculando...</span></div>
+              </div>
+              <button type="button" id="btn-limpar-midia-ia" class="btn btn-red btn-small" style="margin-top:8px;width:100%;border-radius:8px">REMOVER MÍDIA</button>
+            </div>
+            <div class="vist-ia-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+                <label class="campo-lbl" for="texto-boletim-vistoria" style="margin:0;color:#00ff9d">Laudo / Análise IA Gerado</label>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button type="button" id="btn-voz-vistoria" class="btn btn-ghost btn-small" style="border-color:#00f2fe;color:#00f2fe"><span id="label-voz-vistoria">Ouvir Laudo</span></button><button type="button" id="btn-aplicar-obs-ia" class="btn btn-green btn-small">Usar nas observações</button><button type="button" id="btn-copiar-vistoria" class="btn btn-ghost btn-small">Copiar</button></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px">
+                <div><label class="campo-lbl" for="select-voz-vistoria" style="font-size:10px;margin-bottom:3px">Voz</label><select id="select-voz-vistoria" style="padding:7px 8px;font-size:11px"><option value="">Voz padrão do sistema</option></select></div>
+                <div><label class="campo-lbl" for="select-velocidade-vistoria" style="font-size:10px;margin-bottom:3px">Velocidade</label><select id="select-velocidade-vistoria" style="padding:7px 8px;font-size:11px"><option value="0.8">0.8x</option><option value="0.9">0.9x</option><option value="1" selected>1.0x</option><option value="1.15">1.15x</option><option value="1.3">1.3x</option><option value="1.5">1.5x</option></select></div>
+              </div>
+              <textarea id="texto-boletim-vistoria" rows="7" placeholder="O laudo ou análise visual gerada pelo Worker aparecerá aqui (e fica salvo no rascunho mesmo se a rede oscilar)..."></textarea>
+            </div>
+          </div>
+
+          <div class="card">
+            <label class="campo-lbl">5. ASSINATURA DIGITAL DO(A) AGENTE COMUNITÁRIO(A)</label>
+            <div style="margin-bottom:10px"><label class="campo-lbl" for="nomeResp">Nome completo</label><input id="nomeResp" placeholder="Digite o nome completo" /></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+              <div><label class="campo-lbl" for="cpfResp">CPF (opcional — não é enviado à rede)</label><input id="cpfResp" placeholder="000.000.000-00" /></div><div><label class="campo-lbl" for="matResp">Identificação / Coletivo (opcional)</label><input id="matResp" placeholder="Ex.: A Chave da Esperança" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="btnAssinar" class="btn btn-green">Assinar documento</button><button type="button" id="btnLimparAss" class="btn btn-ghost">Limpar assinatura</button><button type="button" id="btnLimparRasc" class="btn btn-red btn-small">Limpar formulário</button></div>
+            <div id="statusAss" style="font-size:12px;color:#cbd5e1;margin-top:10px">Não assinado ainda.</div>
+            <div id="hashAss" style="font-size:11px;color:#67e8f9;margin-top:4px;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"></div>
+          </div>
+
+          <div class="card card-destaque">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><label class="campo-lbl" style="margin:0">6. SESSÃO DE CAMPO: BOLETINS PARTICIPATIVOS &amp; RELATÓRIO CONSOLIDADO (PDF + FOTO AMPLIADA)</label><span id="badgeSessao" class="badge badge-green">0 boletins na sessão</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" id="btnGerarBoletim" class="btn btn-green">+ Gerar Boletim Participativo</button><button type="button" id="btnNovoPonto" class="btn btn-ghost">Preparar próximo ponto</button><button type="button" id="btnConsolidarSessao" class="btn btn-amber">Consolidar Sessão em Relatório Técnico-Comunitário</button></div>
+            <div id="boxSessao" style="margin-bottom:12px"></div>
+            <div style="border-top:1px solid #1e293b;padding-top:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+                <span id="tipoDocAtivo" class="badge">Aguardando geração</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" id="btnCopiar" class="btn btn-cyan btn-small">Copiar texto</button><button type="button" id="btnBaixarPdf" class="btn btn-pink btn-small" style="display:none">Baixar PDF</button><button type="button" id="btnZapPdfFoto" class="btn btn-green btn-small" style="display:none">WhatsApp: PDF + Foto + Relatório</button><button type="button" id="btnEnviarDrive" class="btn btn-amber btn-small" style="display:none">Enviar para Google Drive</button></div>
+              </div>
+              <textarea id="relatorio" rows="12" readonly placeholder="O Boletim de Riscos Participativo ou o Relatório Técnico-Comunitário consolidado aparecerá aqui..."></textarea>
+              <div class="nota-envio"><b>WhatsApp: PDF + Foto + Relatório:</b> Copia o texto do relatório e abre o compartilhamento com o PDF e a foto anexados. Quando o navegador bloqueia anexo direto via link, salva o PDF e a foto no aparelho e abre o WhatsApp para você anexar sem perder os arquivos.<br><b>Google Drive:</b> Abre o compartilhamento nativo para o aplicativo do <b>Google Drive</b>; caso o navegador não permita envio direto de arquivo, baixa o PDF e copia o relatório.</div>
+              <iframe id="previewPdf" class="preview-pdf" title="Pré-visualização do PDF"></iframe>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap"><label class="campo-lbl" style="margin:0">7. BOLETINS SALVOS NO APARELHO</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" id="btnConsolidarSalvos" class="btn btn-cyan btn-small">Consolidar todos os salvos</button><span id="contVistorias" style="font-size:12px;font-weight:900;color:#67e8f9">0 registros</span></div></div>
+            <div id="listaVistorias"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ESTACAO GADE -->
+    <section id="tab-gade" class="panel">
+      <div class="section-head">
+        <h2 class="section-title">ESTACAO GADE - GRUPO COMUNITARIO A CHAVE DA ESPERANCA</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title">SOS VIZINHACA &amp; COORDENADAS</h3>
+          <p class="muted">Captura coordenadas atuais do dispositivo, copia para a area de transferencia e abre o canal comunitario.</p>
+          <div class="field-row">
+            <input type="text" id="sos-coords" placeholder="Latitude, Longitude (clique em Capturar GPS)" readonly />
+          </div>
+          <div class="field-row">
+            <button type="button" class="btn btn-orange" id="btn-capture-sos">CAPTURAR GPS &amp; COPIAR</button>
+            <a class="btn btn-green" id="btn-whatsapp-gade" href="https://chat.whatsapp.com/" target="_blank" rel="noopener noreferrer">
+              <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19" /></svg>
+              GRUPO WHATSAPP GADE
+            </a>
+          </div>
+          <div id="sos-feedback" class="muted"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">CHECKLIST KIT DE SOBREVIVENCIA</h3>
+          <div class="field-row">
+            <input type="text" id="new-kit-item" placeholder="Adicionar item ao kit (ex: Lanterna, Agua potavel)" />
+            <button type="button" class="btn btn-cyan" id="btn-add-kit">ADICIONAR</button>
+          </div>
+          <ul class="list-clean" id="kit-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: ROTAS DE FUGA -->
+    <section id="tab-rotas" class="panel">
+      <div class="section-head">
+        <h2 class="section-title">PAINEL DE ROTAS DE FUGA &amp; ABRIGOS ATIVOS (LOCALSTORAGE)</h2>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <h3 class="card-title">CADASTRAR ROTA OU ABRIGO</h3>
+        <div class="field-row">
+          <input type="text" id="route-name" placeholder="Nome da rota ou abrigo (ex: Rota Escola Municipal)" />
+          <input type="text" id="route-sector" placeholder="Setor / Bairro / Referencia" />
+          <select id="route-status">
+            <option value="ATIVO">ATIVO</option>
+            <option value="ATENCAO">ATENCAO</option>
+            <option value="INTERDITADO">INTERDITADO</option>
+          </select>
+          <button type="button" class="btn btn-green" id="btn-save-route">SALVAR ROTA</button>
+        </div>
+      </div>
+      <ul class="list-clean" id="routes-list"></ul>
+    </section>
+
+    <!-- ABA 5: BALANCA & ESG -->
+    <section id="tab-esg" class="panel">
+      <div class="section-head">
+        <h2 class="section-title">BALANCA DIGITAL &amp; METRICAS ESG</h2>
+      </div>
+      <div class="card">
+        <h3 class="card-title">REGISTRAR PESAGEM DE RECICLAVEIS</h3>
+        <div class="field-row">
+          <select id="esg-material">
+            <option value="pet">PET</option>
+            <option value="aluminio">Aluminio</option>
+            <option value="ferro">Ferro</option>
+            <option value="papelao">Papelao</option>
+            <option value="vidro">Vidro</option>
+            <option value="oleo">Oleo Usado</option>
+          </select>
+          <input type="number" id="esg-kg" step="0.1" min="0.1" placeholder="Peso em kg (ou litros para oleo)" />
+          <button type="button" class="btn btn-green" id="btn-add-esg">REGISTRAR PESO</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">MASSA TOTAL (KG)</div>
+            <div class="kpi-val" id="esg-total-kg">0.0 kg</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">AGUA PRESERVADA (L)</div>
+            <div class="kpi-val" id="esg-water">0 L</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">CO2 EVITADO (KG)</div>
+            <div class="kpi-val" id="esg-co2">0.0 kg</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">BUEIROS PROTEGIDOS</div>
+            <div class="kpi-val" id="esg-drains">0 un</div>
+          </div>
+        </div>
+
+        <ul class="list-clean" id="esg-history"></ul>
+      </div>
+    </section>
+
+    <!-- ABA 6: SARAH AI VOICE -->
+    <section id="tab-sarah" class="panel">
+      <div class="section-head">
+        <h2 class="section-title">SARAH AI VOICE SUPERVISOR</h2>
+        <div class="status-row">
+          <select id="sarah-voice-select" aria-label="Selecionar voz" style="width:auto;min-width:190px;"></select>
+          <button type="button" class="btn" id="btn-test-voice">
+            <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19" /></svg>
+            TESTAR VOZ
+          </button>
+        </div>
+      </div>
+
+      <div class="chat-box" id="sarah-chat">
+        <div class="msg msg-ai">
+          <strong>SARAH AI:</strong> Sistema operacional em modo tatico. Consulte clima, rotas de fuga, kit GADE ou metricas ESG.
+        </div>
+      </div>
+
+      <div class="field-row">
+        <input type="text" id="sarah-input" placeholder="Digite uma consulta ou comando para Sarah AI..." />
+        <button type="button" class="btn btn-cyan" id="btn-send-sarah">ENVIAR</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 1. Protecao anti-copia global (preservando campos editaveis)
+      ["copy", "cut", "contextmenu", "dragstart", "selectstart"].forEach(function (evtName) {
+        document.addEventListener(evtName, function (e) {
+          var target = e.target;
+          var isEditable = target && (
+            target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable
+          );
+          if (!isEditable) {
+            e.preventDefault();
+          }
+        }, { capture: true });
+      });
+
+      // 2. Service Worker offline via Blob
+      function registerOfflineServiceWorker() {
+        var swStatusEl = document.getElementById("sw-status");
+        if (!("serviceWorker" in navigator) || !window.Blob || !window.URL) {
+          if (swStatusEl) swStatusEl.textContent = "SW: N/A";
+          return;
+        }
+
+        var swCode = [
+          "const CACHE_NAME = 'raru-nexus-v11-2-plus-cache-v1';",
+          "self.addEventListener('install', (event) => {",
+          "  event.waitUntil(",
+          "    caches.open(CACHE_NAME).then((cache) => {",
+          "      return cache.addAll([self.registration.scope]).catch(() => {});",
+          "    })",
+          "  );",
+          "  self.skipWaiting();",
+          "});",
+          "self.addEventListener('activate', (event) => {",
+          "  event.waitUntil(",
+          "    caches.keys().then((keys) => Promise.all(",
+          "      keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))",
+          "    ))",
+          "  );",
+          "  self.clients.claim();",
+          "});",
+          "self.addEventListener('fetch', (event) => {",
+          "  if (event.request.method !== 'GET') return;",
+          "  event.respondWith(",
+          "    caches.match(event.request).then((cached) => {",
+          "      if (cached) return cached;",
+          "      return fetch(event.request).then((response) => {",
+          "        if (!response || response.status !== 200 || response.type === 'opaque') {",
+          "          return response;",
+          "        }",
+          "        const copy = response.clone();",
+          "        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});",
+          "        return response;",
+          "      }).catch(() => cached || new Response('Offline - RARU NEXUS V11.2 PLUS', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));",
+          "    })",
+          "  );",
+          "});"
+        ].join("\n");
+
+        var blob = new Blob([swCode], { type: "application/javascript" });
+        var swUrl = URL.createObjectURL(blob);
+
+        navigator.serviceWorker.register(swUrl, { scope: "./" })
+          .then(function () {
+            if (swStatusEl) {
+              swStatusEl.textContent = "SW: ATIVO OFFLINE";
+              swStatusEl.classList.add("pill-online");
+            }
+          })
+          .catch(function () {
+            if (swStatusEl) {
+              swStatusEl.textContent = "SW: MODO FALLBACK";
+              swStatusEl.classList.add("pill-offline");
+            }
+          });
+      }
+
+      // Prompt de instalacao PWA
+      var deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        var btnInstall = document.getElementById("install-pwa-btn");
+        if (btnInstall) btnInstall.style.display = "inline-flex";
+      });
+
+      document.getElementById("install-pwa-btn").addEventListener("click", function () {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.finally(function () {
+          deferredPrompt = null;
+          document.getElementById("install-pwa-btn").style.display = "none";
+        });
+      });
+
+      // Status online / offline
+      function updateNetworkPill() {
+        var el = document.getElementById("net-status");
+        if (!el) return;
+        if (navigator.onLine) {
+          el.className = "pill pill-online";
+          el.innerHTML = '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /></svg>ONLINE';
+        } else {
+          el.className = "pill pill-offline";
+          el.innerHTML = '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /></svg>OFFLINE';
+        }
+      }
+      window.addEventListener("online", updateNetworkPill);
+      window.addEventListener("offline", updateNetworkPill);
+
+      // Escala de fonte A- / A+
+      var fontScale = parseFloat(localStorage.getItem("raru_font_scale") || "1");
+      function applyFontScale() {
+        fontScale = Math.min(1.25, Math.max(0.85, Number(fontScale.toFixed(2))));
+        document.documentElement.style.setProperty("--font-scale", String(fontScale));
+        localStorage.setItem("raru_font_scale", String(fontScale));
+      }
+      document.getElementById("font-dec").addEventListener("click", function () { fontScale -= 0.05; applyFontScale(); });
+      document.getElementById("font-inc").addEventListener("click", function () { fontScale += 0.05; applyFontScale(); });
+
+      // Navegacao entre abas
+      var tabButtons = document.querySelectorAll(".tab-btn");
+      var panels = document.querySelectorAll(".panel");
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var targetTab = btn.getAttribute("data-tab");
+          tabButtons.forEach(function (b) { b.classList.remove("active"); });
+          panels.forEach(function (p) { p.classList.remove("active"); });
+          btn.classList.add("active");
+          var panel = document.getElementById("tab-" + targetTab);
+          if (panel) panel.classList.add("active");
+          if (targetTab === "mapa" && leafletMap) {
+            setTimeout(function () { leafletMap.invalidateSize(); }, 80);
+          }
+        });
+      });
+
+      // 3. Municipios de referencia do RJ + mapa Leaflet
+      var RJ_MUNICIPIOS = [
+        { nome: "Mesquita", lat: -22.7825, lon: -43.4314 },
+        { nome: "Duque de Caxias", lat: -22.7856, lon: -43.3047 },
+        { nome: "Nova Iguacu", lat: -22.7592, lon: -43.4511 },
+        { nome: "Sao Joao de Meriti", lat: -22.8019, lon: -43.3722 },
+        { nome: "Belford Roxo", lat: -22.7642, lon: -43.3994 },
+        { nome: "Nilopolis", lat: -22.8083, lon: -43.4147 },
+        { nome: "Queimados", lat: -22.7161, lon: -43.5553 },
+        { nome: "Rio de Janeiro", lat: -22.9068, lon: -43.1729 },
+        { nome: "Niteroi", lat: -22.8833, lon: -43.1036 },
+        { nome: "Sao Goncalo", lat: -22.8269, lon: -43.0539 },
+        { nome: "Mage", lat: -22.6564, lon: -43.0406 },
+        { nome: "Itaborai", lat: -22.7406, lon: -42.8594 },
+        { nome: "Petropolis", lat: -22.5050, lon: -43.1789 },
+        { nome: "Teresopolis", lat: -22.4122, lon: -42.9656 },
+        { nome: "Volta Redonda", lat: -22.5231, lon: -44.1042 },
+        { nome: "Campos dos Goytacazes", lat: -21.7545, lon: -41.3244 },
+        { nome: "Macae", lat: -22.3708, lon: -41.7869 },
+        { nome: "Cabo Frio", lat: -22.8794, lon: -42.0189 }
+      ];
+
+      var selectMun = document.getElementById("municipio-select");
+      RJ_MUNICIPIOS.forEach(function (m, idx) {
+        var opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = m.nome + " (RJ)";
+        selectMun.appendChild(opt);
+      });
+
+      var leafletMap = null;
+      var activeMarker = null;
+      var streetLayer = null;
+      var satLayer = null;
+      var isSatellite = false;
+
+      function initLeafletMap() {
+        if (!window.L) return;
+        var initial = RJ_MUNICIPIOS[0];
+        leafletMap = L.map("leaflet-map", { zoomControl: true }).setView([initial.lat, initial.lon], 13);
+
+        streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        });
+
+        satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 19,
+          attribution: "&copy; Esri"
+        });
+
+        streetLayer.addTo(leafletMap);
+        activeMarker = L.circleMarker([initial.lat, initial.lon], {
+          radius: 9,
+          color: "#00F2FE",
+          fillColor: "#00FF9D",
+          fillOpacity: 0.85,
+          weight: 2
+        }).addTo(leafletMap).bindPopup(initial.nome + " - Ponto de monitoramento").openPopup();
+
+        fetchWeatherForMunicipio(initial);
+      }
+
+      function focusMunicipio(m) {
+        if (leafletMap && activeMarker) {
+          leafletMap.setView([m.lat, m.lon], 13);
+          activeMarker.setLatLng([m.lat, m.lon]).bindPopup(m.nome + " - Ponto de monitoramento").openPopup();
+        }
+        fetchWeatherForMunicipio(m);
+      }
+
+      function fetchWeatherForMunicipio(m) {
+        var cacheKey = "raru_weather_" + m.nome;
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + m.lat + "&longitude=" + m.lon +
+          "&current=temperature_2m,precipitation,wind_speed_10m&timezone=America%2FSao_Paulo";
+
+        fetch(url)
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            var cur = data && data.current ? data.current : {};
+            var payload = {
+              temp: typeof cur.temperature_2m === "number" ? cur.temperature_2m.toFixed(1) + " C" : "--.- C",
+              rain: typeof cur.precipitation === "number" ? cur.precipitation.toFixed(1) + " mm" : "--.- mm",
+              wind: typeof cur.wind_speed_10m === "number" ? cur.wind_speed_10m.toFixed(1) + " km/h" : "--.- km/h",
+              source: "OPEN-METEO LIVE",
+              note: "Atualizado em tempo real para " + m.nome + "."
+            };
+            localStorage.setItem(cacheKey, JSON.stringify(payload));
+            renderWeather(payload);
+          })
+          .catch(function () {
+            var cachedRaw = localStorage.getItem(cacheKey);
+            if (cachedRaw) {
+              var cached = JSON.parse(cachedRaw);
+              cached.source = "CACHE OFFLINE";
+              cached.note = "Sem conexao com a internet: exibindo ultima leitura salva de " + m.nome + ".";
+              renderWeather(cached);
+            } else {
+              renderWeather({
+                temp: "--.- C",
+                rain: "--.- mm",
+                wind: "--.- km/h",
+                source: "SEM SINAL",
+                note: "Sem conexao e sem leitura anterior salva para " + m.nome + "."
+              });
+            }
+          });
+      }
+
+      function renderWeather(w) {
+        document.getElementById("kpi-temp").textContent = w.temp;
+        document.getElementById("kpi-rain").textContent = w.rain;
+        document.getElementById("kpi-wind").textContent = w.wind;
+        document.getElementById("kpi-source").textContent = w.source;
+        document.getElementById("weather-note").textContent = w.note;
+      }
+
+      selectMun.addEventListener("change", function () {
+        var idx = parseInt(selectMun.value, 10) || 0;
+        focusMunicipio(RJ_MUNICIPIOS[idx]);
+      });
+
+      document.getElementById("btn-layer-toggle").addEventListener("click", function () {
+        if (!leafletMap || !streetLayer || !satLayer) return;
+        if (!isSatellite) {
+          leafletMap.removeLayer(streetLayer);
+          satLayer.addTo(leafletMap);
+          isSatellite = true;
+          this.textContent = "CAMADA: SATELITE";
+        } else {
+          leafletMap.removeLayer(satLayer);
+          streetLayer.addTo(leafletMap);
+          isSatellite = false;
+          this.textContent = "CAMADA: RUAS";
+        }
+      });
+
+      document.getElementById("btn-gps-center").addEventListener("click", function () {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var lat = pos.coords.latitude;
+          var lon = pos.coords.longitude;
+          if (leafletMap && activeMarker) {
+            leafletMap.setView([lat, lon], 15);
+            activeMarker.setLatLng([lat, lon]).bindPopup("Posicao GPS atual (" + lat.toFixed(5) + ", " + lon.toFixed(5) + ")").openPopup();
+          }
+          fetchWeatherForMunicipio({ nome: "GPS Atual", lat: lat, lon: lon });
+        });
+      });
+
+      // 4. Estacao GADE: SOS & Checklist
+      document.getElementById("btn-capture-sos").addEventListener("click", function () {
+        var coordsInput = document.getElementById("sos-coords");
+        var feedback = document.getElementById("sos-feedback");
+        if (!navigator.geolocation) {
+          feedback.textContent = "Geolocalizacao indisponivel neste dispositivo.";
+          return;
+        }
+        feedback.textContent = "Capturando coordenadas GPS...";
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            var texto = "SOS GADE - Lat: " + pos.coords.latitude.toFixed(6) + ", Lon: " + pos.coords.longitude.toFixed(6);
+            coordsInput.value = texto;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(texto).then(function () {
+                feedback.textContent = "Coordenadas copiadas para a area de transferencia.";
+              }).catch(function () {
+                feedback.textContent = "Coordenadas capturadas.";
+              });
+            } else {
+              feedback.textContent = "Coordenadas capturadas.";
+            }
+          },
+          function () {
+            feedback.textContent = "Nao foi possivel obter o GPS. Verifique a permissao de localizacao.";
+          }
+        );
+      });
+
+      var kitDefault = [
+        "Agua potavel (minimo 4L por pessoa)",
+        "Lanterna com pilhas extras",
+        "Documentos essenciais em embalagem plastica",
+        "Kit de primeiros socorros e medicamentos"
+      ];
+      var kitItems = JSON.parse(localStorage.getItem("raru_kit_items") || "null") || kitDefault;
+
+      function renderKit() {
+        var ul = document.getElementById("kit-list");
+        ul.innerHTML = "";
+        kitItems.forEach(function (item, idx) {
+          var li = document.createElement("li");
+          li.className = "list-item";
+          var label = document.createElement("span");
+          label.textContent = (item.checked ? "[OK] " : "[ ] ") + item.text;
+          if (item.checked) label.style.color = "#00FF9D";
+          var actions = document.createElement("div");
+
+          var btnToggle = document.createElement("button");
+          btnToggle.type = "button";
+          btnToggle.className = "btn";
+          btnToggle.textContent = item.checked ? "DESMARCAR" : "MARCAR";
+          btnToggle.addEventListener("click", function () {
+            kitItems[idx].checked = !kitItems[idx].checked;
+            saveKit();
+          });
+
+          var btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn btn-orange";
+          btnDel.textContent = "REMOVER";
+          btnDel.addEventListener("click", function () {
+            kitItems.splice(idx, 1);
+            saveKit();
+          });
+
+          actions.appendChild(btnToggle);
+          actions.appendChild(btnDel);
+          li.appendChild(label);
+          li.appendChild(actions);
+          ul.appendChild(li);
+        });
+      }
+
+      function saveKit() {
+        localStorage.setItem("raru_kit_items", JSON.stringify(kitItems));
+        renderKit();
+      }
+
+      if (Array.isArray(kitItems) && typeof kitItems[0] === "string") {
+        kitItems = kitItems.map(function (t) { return { text: t, checked: false }; });
+        saveKit();
+      } else {
+        renderKit();
+      }
+
+      document.getElementById("btn-add-kit").addEventListener("click", function () {
+        var inp = document.getElementById("new-kit-item");
+        var val = (inp.value || "").trim();
+        if (!val) return;
+        kitItems.push({ text: val, checked: false });
+        inp.value = "";
+        saveKit();
+      });
+
+      // 5. Rotas de fuga & abrigos (localStorage)
+      var routesData = JSON.parse(localStorage.getItem("raru_routes_v11") || "null") || [
+        { name: "Abrigo Comunitario Central", sector: "Area Alta / Ponto Seguro 01", status: "ATIVO" },
+        { name: "Rota de Evacuacao Norte", sector: "Eixo Principal Elevado", status: "ATIVO" }
+      ];
+
+      function renderRoutes() {
+        var ul = document.getElementById("routes-list");
+        ul.innerHTML = "";
+        routesData.forEach(function (r, idx) {
+          var li = document.createElement("li");
+          li.className = "list-item";
+          var info = document.createElement("div");
+          info.innerHTML = "<strong>" + escapeHtml(r.name) + "</strong> <span class='muted'>- " + escapeHtml(r.sector) + "</span>";
+
+          var right = document.createElement("div");
+          right.className = "status-row";
+
+          var badge = document.createElement("span");
+          badge.className = "pill " + (r.status === "ATIVO" ? "pill-online" : "pill-offline");
+          badge.textContent = r.status;
+
+          var btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn btn-orange";
+          btnDel.textContent = "EXCLUIR";
+          btnDel.addEventListener("click", function () {
+            routesData.splice(idx, 1);
+            localStorage.setItem("raru_routes_v11", JSON.stringify(routesData));
+            renderRoutes();
+          });
+
+          right.appendChild(badge);
+          right.appendChild(btnDel);
+          li.appendChild(info);
+          li.appendChild(right);
+          ul.appendChild(li);
+        });
+      }
+
+      document.getElementById("btn-save-route").addEventListener("click", function () {
+        var nameEl = document.getElementById("route-name");
+        var sectorEl = document.getElementById("route-sector");
+        var statusEl = document.getElementById("route-status");
+        var name = (nameEl.value || "").trim();
+        var sector = (sectorEl.value || "").trim() || "Setor nao informado";
+        if (!name) return;
+        routesData.unshift({ name: name, sector: sector, status: statusEl.value });
+        localStorage.setItem("raru_routes_v11", JSON.stringify(routesData));
+        nameEl.value = "";
+        sectorEl.value = "";
+        renderRoutes();
+      });
+      renderRoutes();
+
+      // 6. Balanca & ESG
+      var ESG_FACTORS = {
+        pet: { label: "PET", waterPerKg: 18, co2PerKg: 1.5, drainFactor: 4 },
+        aluminio: { label: "Aluminio", waterPerKg: 35, co2PerKg: 9.1, drainFactor: 5 },
+        ferro: { label: "Ferro", waterPerKg: 12, co2PerKg: 1.8, drainFactor: 2 },
+        papelao: { label: "Papelao", waterPerKg: 25, co2PerKg: 1.2, drainFactor: 3 },
+        vidro: { label: "Vidro", waterPerKg: 8, co2PerKg: 0.6, drainFactor: 2 },
+        oleo: { label: "Oleo Usado", waterPerKg: 25000, co2PerKg: 2.5, drainFactor: 10 }
+      };
+
+      var esgEntries = JSON.parse(localStorage.getItem("raru_esg_entries") || "[]");
+
+      function renderEsg() {
+        var totalKg = 0, totalWater = 0, totalCo2 = 0, totalDrains = 0;
+        var ul = document.getElementById("esg-history");
+        ul.innerHTML = "";
+
+        esgEntries.forEach(function (entry) {
+          var f = ESG_FACTORS[entry.material] || ESG_FACTORS.pet;
+          totalKg += entry.kg;
+          totalWater += entry.kg * f.waterPerKg;
+          totalCo2 += entry.kg * f.co2PerKg;
+          totalDrains += Math.max(1, Math.round(entry.kg * f.drainFactor));
+
+          var li = document.createElement("li");
+          li.className = "list-item";
+          li.textContent = f.label + " - " + entry.kg.toFixed(1) + " kg/L (" + entry.date + ")";
+          ul.appendChild(li);
+        });
+
+        document.getElementById("esg-total-kg").textContent = totalKg.toFixed(1) + " kg";
+        document.getElementById("esg-water").textContent = Math.round(totalWater).toLocaleString("pt-BR") + " L";
+        document.getElementById("esg-co2").textContent = totalCo2.toFixed(1) + " kg";
+        document.getElementById("esg-drains").textContent = totalDrains + " un";
+      }
+
+      document.getElementById("btn-add-esg").addEventListener("click", function () {
+        var mat = document.getElementById("esg-material").value;
+        var kgVal = parseFloat(document.getElementById("esg-kg").value);
+        if (!kgVal || kgVal <= 0) return;
+        esgEntries.unshift({
+          material: mat,
+          kg: kgVal,
+          date: new Date().toLocaleDateString("pt-BR")
+        });
+        localStorage.setItem("raru_esg_entries", JSON.stringify(esgEntries));
+        document.getElementById("esg-kg").value = "";
+        renderEsg();
+      });
+      renderEsg();
+
+      // 7. Sarah AI Voice Supervisor (Aba dedicada)
+      var voicesList = [];
+      function populateVoices() {
+        if (!("speechSynthesis" in window)) return;
+        voicesList = window.speechSynthesis.getVoices();
+        var sel = document.getElementById("sarah-voice-select");
+        sel.innerHTML = "";
+        voicesList.forEach(function (v, idx) {
+          var opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = v.name + " (" + v.lang + ")";
+          if (v.lang && v.lang.toLowerCase().indexOf("pt") === 0) {
+            opt.selected = true;
+          }
+          sel.appendChild(opt);
+        });
+      }
+
+      if ("speechSynthesis" in window) {
+        populateVoices();
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+      }
+
+      function speakSarah(text) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        var utter = new SpeechSynthesisUtterance(text);
+        var selIdx = parseInt(document.getElementById("sarah-voice-select").value, 10);
+        if (voicesList[selIdx]) utter.voice = voicesList[selIdx];
+        utter.lang = "pt-BR";
+        window.speechSynthesis.speak(utter);
+      }
+
+      function appendChatMessage(sender, text, isUser) {
+        var box = document.getElementById("sarah-chat");
+        var div = document.createElement("div");
+        div.className = "msg " + (isUser ? "msg-user" : "msg-ai");
+        div.innerHTML = "<strong>" + escapeHtml(sender) + ":</strong> " + escapeHtml(text);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function generateSarahReply(prompt) {
+        var q = prompt.toLowerCase();
+        if (q.indexOf("rota") !== -1 || q.indexOf("abrigo") !== -1) {
+          return "Ha " + routesData.length + " rota(s) ou abrigo(s) cadastrado(s) no painel de rotas de fuga.";
+        }
+        if (q.indexOf("esg") !== -1 || q.indexOf("balanca") !== -1 || q.indexOf("peso") !== -1) {
+          return "Total acumulado na balanca ESG: " + document.getElementById("esg-total-kg").textContent +
+            " e agua preservada: " + document.getElementById("esg-water").textContent + ".";
+        }
+        if (q.indexOf("chuva") !== -1 || q.indexOf("clima") !== -1 || q.indexOf("tempo") !== -1) {
+          return "Leitura atual no painel: temperatura " + document.getElementById("kpi-temp").textContent +
+            ", precipitacao " + document.getElementById("kpi-rain").textContent +
+            " e vento " + document.getElementById("kpi-wind").textContent + ".";
+        }
+        return "Comando recebido pela Sarah AI. Utilize as abas de Mapa, Vistoria & Sarah IA, Estacao GADE, Rotas de Fuga ou Balanca ESG para acoes diretas.";
+      }
+
+      document.getElementById("btn-send-sarah").addEventListener("click", function () {
+        var inp = document.getElementById("sarah-input");
+        var val = (inp.value || "").trim();
+        if (!val) return;
+        appendChatMessage("OPERADOR", val, true);
+        inp.value = "";
+        var reply = generateSarahReply(val);
+        appendChatMessage("SARAH AI", reply, false);
+        speakSarah(reply);
+      });
+
+      document.getElementById("btn-test-voice").addEventListener("click", function () {
+        var msg = "Sarah AI operando no RARU NEXUS V11.2 PLUS.";
+        appendChatMessage("SARAH AI", msg, false);
+        speakSarah(msg);
+      });
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Inicializacao base
+      applyFontScale();
+      updateNetworkPill();
+      registerOfflineServiceWorker();
+      initLeafletMap();
+    })();
+  </script>
+
+  <!-- 8. Modulo de Vistoria & Sarah IA -->
+  <script>
+  (()=>{
+  const root=document.getElementById("vistoriaRoot");if(!root)return;
+  const SARAH_ENDPOINT="https://sarah-envelope.phantrorfirmo08.workers.dev/vistoria-completa";
+  const MUN_RAW=[{n:"Mesquita",lat:-22.7822,lon:-43.4314},{n:"Duque de Caxias",lat:-22.7856,lon:-43.3117},{n:"Angra dos Reis",lat:-23.0067,lon:-44.3181},{n:"Aperibé",lat:-21.6231,lon:-42.1031},{n:"Araruama",lat:-22.8728,lon:-42.3428},{n:"Areal",lat:-22.2306,lon:-43.1061},{n:"Armação dos Búzios",lat:-22.7469,lon:-41.8819},{n:"Arraial do Cabo",lat:-22.9661,lon:-42.0278},{n:"Barra do Piraí",lat:-22.4703,lon:-43.8258},{n:"Barra Mansa",lat:-22.5442,lon:-44.1714},{n:"Belford Roxo",lat:-22.7642,lon:-43.3997},{n:"Bom Jardim",lat:-22.1539,lon:-42.4189},{n:"Bom Jesus do Itabapoana",lat:-21.1353,lon:-41.6797},{n:"Cabo Frio",lat:-22.8783,lon:-42.0189},{n:"Cachoeiras de Macacu",lat:-22.4628,lon:-42.6531},{n:"Cambuci",lat:-21.5733,lon:-41.9089},{n:"Campos dos Goytacazes",lat:-21.7545,lon:-41.3244},{n:"Cantagalo",lat:-21.9806,lon:-42.3672},{n:"Carapebus",lat:-22.2011,lon:-41.6567},{n:"Cardoso Moreira",lat:-21.5117,lon:-41.6178},{n:"Carmo",lat:-21.9333,lon:-42.6083},{n:"Casimiro de Abreu",lat:-22.4814,lon:-42.2047},{n:"Comendador Levy Gasparian",lat:-22.0256,lon:-43.2039},{n:"Conceição de Macabu",lat:-22.0819,lon:-41.8694},{n:"Cordeiro",lat:-22.0286,lon:-42.3611},{n:"Duas Barras",lat:-22.0511,lon:-42.5219},{n:"Engenheiro Paulo de Frontin",lat:-22.5469,lon:-43.6819},{n:"Guapimirim",lat:-22.5369,lon:-42.9819},{n:"Iguaba Grande",lat:-22.8406,lon:-42.2281},{n:"Itaboraí",lat:-22.7406,lon:-42.8597},{n:"Itaguaí",lat:-22.8522,lon:-43.7756},{n:"Italva",lat:-21.4189,lon:-41.7519},{n:"Itaocara",lat:-21.6694,lon:-42.0789},{n:"Itaperuna",lat:-21.2047,lon:-41.8889},{n:"Itatiaia",lat:-22.4956,lon:-44.5625},{n:"Japeri",lat:-22.6419,lon:-43.6539},{n:"Laje do Muriaé",lat:-21.2089,lon:-42.1269},{n:"Macaé",lat:-22.3708,lon:-41.7869},{n:"Macuco",lat:-21.9939,lon:-42.4631},{n:"Magé",lat:-22.6556,lon:-43.0389},{n:"Mangaratiba",lat:-22.9597,lon:-44.0406},{n:"Maricá",lat:-22.9194,lon:-42.8186},{n:"Mendes",lat:-22.5269,lon:-43.7331},{n:"Miguel Pereira",lat:-22.4539,lon:-43.4694},{n:"Miracema",lat:-21.4119,lon:-42.1981},{n:"Natividade",lat:-21.0439,lon:-41.9739},{n:"Nilópolis",lat:-22.8083,lon:-43.4147},{n:"Niterói",lat:-22.8833,lon:-43.1036},{n:"Nova Friburgo",lat:-22.2819,lon:-42.5311},{n:"Nova Iguaçu",lat:-22.7592,lon:-43.4511},{n:"Paracambi",lat:-22.6097,lon:-43.7086},{n:"Paraíba do Sul",lat:-22.1636,lon:-43.2956},{n:"Paraty",lat:-23.2178,lon:-44.7131},{n:"Paty do Alferes",lat:-22.4297,lon:-43.4239},{n:"Petrópolis",lat:-22.5050,lon:-43.1789},{n:"Pinheiral",lat:-22.5131,lon:-44.0006},{n:"Piraí",lat:-22.6289,lon:-43.8981},{n:"Porciúncula",lat:-20.9619,lon:-42.0419},{n:"Porto Real",lat:-22.4194,lon:-44.2911},{n:"Quatis",lat:-22.4081,lon:-44.2581},{n:"Queimados",lat:-22.7161,lon:-43.5553},{n:"Quissamã",lat:-22.1083,lon:-41.4719},{n:"Resende",lat:-22.4689,lon:-44.4467},{n:"Rio Bonito",lat:-22.7031,lon:-42.6258},{n:"Rio Claro",lat:-22.7244,lon:-44.1369},{n:"Rio das Flores",lat:-22.1747,lon:-43.5831},{n:"Rio das Ostras",lat:-22.5264,lon:-41.9450},{n:"Rio de Janeiro",lat:-22.9068,lon:-43.1729},{n:"Santa Maria Madalena",lat:-21.9569,lon:-42.0081},{n:"Santo Antônio de Pádua",lat:-21.5397,lon:-42.1811},{n:"São Fidélis",lat:-21.6461,lon:-41.7469},{n:"São Francisco de Itabapoana",lat:-21.4703,lon:-41.1061},{n:"São Gonçalo",lat:-22.8269,lon:-43.0539},{n:"São João da Barra",lat:-21.6403,lon:-41.0511},{n:"São João de Meriti",lat:-22.8019,lon:-43.3722},{n:"São José de Ubá",lat:-21.3611,lon:-41.9389},{n:"São José do Vale do Rio Preto",lat:-22.1531,lon:-43.1931},{n:"São Pedro da Aldeia",lat:-22.8389,lon:-42.1011},{n:"São Sebastião do Alto",lat:-21.9589,lon:-42.1339},{n:"Sapucaia",lat:-21.9953,lon:-42.9131},{n:"Saquarema",lat:-22.9200,lon:-42.5103},{n:"Seropédica",lat:-22.7464,lon:-43.7061},{n:"Silva Jardim",lat:-22.6525,lon:-42.3842},{n:"Sumidouro",lat:-22.0472,lon:-42.6753},{n:"Tanguá",lat:-22.7311,lon:-42.7119},{n:"Teresópolis",lat:-22.4122,lon:-42.9664},{n:"Trajano de Moraes",lat:-22.0631,lon:-42.0681},{n:"Três Rios",lat:-22.1167,lon:-43.2092},{n:"Valença",lat:-22.2447,lon:-43.7008},{n:"Varre-Sai",lat:-20.9319,lon:-41.8689},{n:"Vassouras",lat:-22.4036,lon:-43.6628},{n:"Volta Redonda",lat:-22.5231,lon:-44.1042}];
+  const MUN_92=MUN_RAW.map((m,i)=>({...m,seq:i+1,ip:`10.10.1.${i+1}`}));
+  const FRENTES=["Projeto Cidadão Sensor — Iniciativa Comunitária (Baixada Fluminense)","Grupo Comunitário A Chave da Esperança — Comunidade do Sebinho (Mesquita/RJ)","Bom Dia Comunidade — Mobilização Territorial e Prevenção","Universidades e Pesquisadores de Campo (Urbanismo, Habitação e Ciência Cidadã)","Núcleos Comunitários de Mapeamento e Resiliência Territorial (92 Municípios — RJ)","Cidadão — Participação Direta e Soberania Popular (Baixada Fluminense e RJ)"];
+  const TIPOS=[{grupo:"MANUTENÇÃO / ZELADORIA URBANA",itens:["MATO ALTO","BUEIRO ENTUPIDO","BUEIRO SEM TAMPA","PODA DE ÁRVORE","BURACOS NA VIA","DESCARTE IRREGULAR DE LIXO","ILUMINAÇÃO PÚBLICA APAGADA","DANOS AO PATRIMÔNIO PÚBLICO","EQUIPAMENTO PÚBLICO QUEBRADO / DANIFICADO"]},{grupo:"REGISTRO E DEMANDAS EM GERAL",itens:["REGISTRO E DEMANDAS EM GERAL"]},{grupo:"ALERTA / RISCO SOCIOAMBIENTAL",itens:["ALAGAMENTO — ÁGUA PARADA NA RUA OU NA CASA","ENXURRADA — ÁGUA CORRENDO COM FORÇA","INUNDAÇÃO / RIO CHEIO — RIO TRANSBORDOU","DESLIZAMENTO / ENCOSTA INSTÁVEL","RISCO DE DESABAMENTO","ÁRVORE EM RISCO DE QUEDA","EROSÃO / TALUDE","TRINCAS E UMIDADE"]}];
+  const K={rascunho:"raru_nexus_mod_vist_rascunho",lista:"raru_nexus_mod_vist_boletins",sessao:"raru_nexus_mod_vist_sessao",cor:"raru_nexus_mod_vist_cor",ia:"raru_nexus_mod_vist_ia",visitante:"raru_nexus_sarah_visitante",chat:"raru_nexus_sarah_chat"};
+  const ROT_RISCO={1:"R1 — Baixo (Monitoramento Preventivo)",2:"R2 — Médio (Atenção / Zeladoria Prioritária)",3:"R3 — Alto (Intervenção Urgente / Risco Iminente)",4:"R4 — Máximo (Crítico / Risco Severo à Integridade)"};
+  const PARES=[["Cidadao","Cidadão"],["CIDADAO","CIDADÃO"],["cidadao","cidadão"],["Comunitaria","Comunitária"],["COMUNITARIA","COMUNITÁRIA"],["comunitaria","comunitária"],["Municipio","Município"],["MUNICIPIO","MUNICÍPIO"],["municipio","município"],["Municipios","Municípios"],["MUNICIPIOS","MUNICÍPIOS"],["municipios","municípios"],["Ciencia","Ciência"],["CIENCIA","CIÊNCIA"],["ciencia","ciência"],["Resiliencia","Resiliência"],["RESILIENCIA","RESILIÊNCIA"],["resiliencia","resiliência"],["Climatica","Climática"],["CLIMATICA","CLIMÁTICA"],["climatica","climática"],["Classificacao","Classificação"],["CLASSIFICACAO","CLASSIFICAÇÃO"],["classificacao","classificação"],["Tecnico","Técnico"],["TECNICO","TÉCNICO"],["tecnico","técnico"],["Ocorrencia","Ocorrência"],["OCORRENCIA","OCORRÊNCIA"],["ocorrencia","ocorrência"],["Ocorrencias","Ocorrências"],["OCORRENCIAS","OCORRÊNCIAS"],["ocorrencias","ocorrências"],["Observacoes","Observações"],["OBSERVACOES","OBSERVAÇÕES"],["observacoes","observações"],["Sintese","Síntese"],["SINTESE","SÍNTESE"],["sintese","síntese"],["Grau Maximo","Grau Máximo"],["GRAU MAXIMO","GRAU MÁXIMO"],["grau maximo","grau máximo"],["Evidencias","Evidências"],["EVIDENCIAS","EVIDÊNCIAS"],["evidencias","evidências"],["Evidencia","Evidência"],["EVIDENCIA","EVIDÊNCIA"],["evidencia","evidência"],["Relatorio","Relatório"],["RELATORIO","RELATÓRIO"],["relatorio","relatório"]];
+
+  const orto=t=>{let s=String(t||"");for(const[a,b]of PARES)s=s.replace(new RegExp(`\\b${a}\\b`,"g"),b);return s;};
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const qs=id=>root.querySelector("#"+id);
+  const setText=(id,t)=>{const e=qs(id);if(e)e.textContent=orto(t);};
+  const setStyle=(id,css)=>{const e=qs(id);if(e)Object.assign(e.style,css);};
+  const agora=()=>new Date().toLocaleString("pt-BR");
+  const codData=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;};
+  const corRisco=(ch,ve)=>ch>=50||ve>=60?["#ff3366","#ff6b8b","rgba(255,51,102,.14)","CRÍTICO"]:ch>=20||ve>=40?["#ffb703","#ffd166","rgba(255,183,3,.14)","ALTO"]:ch>=5||ve>=20?["#00f2fe","#67e8f9","rgba(0,242,254,.12)","MODERADO"]:["#00ff9d","#00ff9d","rgba(0,255,157,.08)","BAIXO"];
+  const fmtRisco=l=>Array.isArray(l)&&l.length?l.map(n=>ROT_RISCO[n]||("R"+n)).join(" | "):"Sem risco identificado.";
+
+  let toastTimer=null;
+  function notificar(msg){const e=qs("toastAviso");if(!e)return;e.textContent=orto(msg);e.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.style.display="none";},3200);}
+  function sls(k,v){try{localStorage.setItem(k,v);return true;}catch(e){notificar("Memória local cheia: limpando histórico antigo para salvar.");try{const a=carregarLista();if(a.length>3){localStorage.setItem(K.lista,JSON.stringify(a.slice(0,3)));localStorage.setItem(k,v);return true;}}catch(e2){}return false;}}
+  function attGpsHud(ok,c=""){const p=qs("hudStatusGps");if(!p)return;p.textContent=ok&&c?"GPS: "+c:"GPS: PENDENTE";p.style.color=ok&&c?"#00ff9d":"#00f2fe";p.style.borderColor=ok&&c?"rgba(0,255,157,.45)":"rgba(0,242,254,.28)";}
+
+  async function sha256Buf(buf){try{if(globalThis.crypto?.subtle?.digest){const h=await globalThis.crypto.subtle.digest("SHA-256",buf);return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,"0")).join("");}}catch(e){}const v=new Uint8Array(buf);let h1=0xcbf29ce4,h2=0x100001b3;for(let i=0;i<v.length;i++){h1^=v[i];h1=Math.imul(h1,0x01000193)>>>0;h2^=h1;h2=Math.imul(h2,0x01000193)>>>0;}return h1.toString(16).padStart(8,"0")+h2.toString(16).padStart(8,"0")+"...(fallback)";}
+  const sha256Txt=s=>sha256Buf(new TextEncoder().encode(s));
+  function urlToBytes(u){if(!u||!u.includes(","))return null;const r=atob(u.split(",")[1]),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+  function bytesToB64(b){let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin);}
+  function comprimirImg(src,maxL=1280,q=.8){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{let w=img.naturalWidth||img.width||1200,h=img.naturalHeight||img.height||900;if(w>maxL||h>maxL){if(w>=h){h=Math.max(1,Math.round(h*maxL/w));w=maxL;}else{w=Math.max(1,Math.round(w*maxL/h));h=maxL;}}const cv=qs("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(img,0,0,w,h);res(cv.toDataURL("image/jpeg",q));};img.onerror=rej;img.src=src;});}
+  function dimImg(u){return new Promise(res=>{if(!u||u.indexOf("data:image/")!==0)return res({width:1000,height:750});const img=new Image();img.onload=()=>res({width:img.naturalWidth||img.width||1000,height:img.naturalHeight||img.height||750});img.onerror=()=>res({width:1000,height:750});img.src=u;});}
+  function caixaProp(iw,ih,mw,mh){const w=Math.max(1,Number(iw)||1000),h=Math.max(1,Number(ih)||750),e=Math.min(mw/w,mh/h);return{w:Math.max(90,Math.round(w*e)),h:Math.max(70,Math.round(h*e))};}
+
+  const ANSI={"—":0x97,"–":0x96,"“":0x93,"”":0x94,"‘":0x91,"’":0x92,"•":0x95,"Á":0xc1,"À":0xc0,"Â":0xc2,"Ã":0xc3,"Ä":0xc4,"É":0xc9,"È":0xc8,"Ê":0xca,"Ë":0xcb,"Í":0xcd,"Ì":0xcc,"Î":0xce,"Ï":0xcf,"Ó":0xd3,"Ò":0xd2,"Ô":0xd4,"Õ":0xd5,"Ö":0xd6,"Ú":0xda,"Ù":0xd9,"Û":0xdb,"Ü":0xdc,"Ç":0xc7,"Ñ":0xd1,"á":0xe1,"à":0xe0,"â":0xe2,"ã":0xe3,"ä":0xe4,"é":0xe9,"è":0xe8,"ê":0xea,"ë":0xeb,"í":0xed,"ì":0xec,"î":0xee,"ï":0xef,"ó":0xf3,"ò":0xf2,"ô":0xf4,"õ":0xf5,"ö":0xf6,"ú":0xfa,"ù":0xf9,"û":0xfb,"ü":0xfc,"ç":0xe7,"ñ":0xf1,"º":0xba,"ª":0xaa,"°":0xb0};
+  function pdfEsc(s){let o="";for(const ch of String(orto(s)||"")){if(ch==="\\"||ch==="("||ch===")"){o+="\\"+ch;continue;}const c=ch.charCodeAt(0);if(c>=0x20&&c<=0x7e){o+=ch;continue;}const w=Object.prototype.hasOwnProperty.call(ANSI,ch)?ANSI[ch]:(c>=0xa0&&c<=0xff?c:0x20);o+="\\"+w.toString(8).padStart(3,"0");}return o;}
+  const divPal=(w,m)=>{const r=[];for(let i=0;i<w.length;i+=m)r.push(w.slice(i,i+m));return r;};
+  function quebrar(txt,maxC){const out=[];String(orto(txt)||"").split("\n").forEach(ln=>{if(!ln.trim())return out.push("");let cur="";ln.split(/\s+/).flatMap(w=>w.length>maxC?divPal(w,maxC):[w]).forEach(w=>{const nx=cur?cur+" "+w:w;if(nx.length>maxC){if(cur)out.push(cur);cur=w;}else cur=nx;});if(cur)out.push(cur);});return out;}
+
+  async function construirPdfB64(rel,evs,modo="boletim_unico"){
+    const relC=orto(rel),objs=[],add=s=>{objs.push(s);return objs.length;},enc=new TextEncoder();
+    const addStream=str=>{const b=enc.encode(str),head=enc.encode(`<< /Length ${b.length} >>\nstream\n`),tail=enc.encode("\nendstream"),full=new Uint8Array(head.length+b.length+tail.length);full.set(head);full.set(b,head.length);full.set(tail,head.length+b.length);return add(full);};
+    const catId=add(""),pgsId=add(""),fntId=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),prep=[];
+    for(const ev of(evs||[])){if(!ev?.foto?.startsWith("data:image/jpeg;base64,"))continue;try{const f=await comprimirImg(ev.foto,1280,.82),b=urlToBytes(f);if(!b?.length)continue;const d=await dimImg(f);prep.push({...ev,legenda:orto(ev.legenda||"Evidência Fotográfica"),foto:f,bytes:b,w:d.width,h:d.height});}catch(e){}}
+    const imgIds=prep.map(ev=>{const h=enc.encode(`<< /Type /XObject /Subtype /Image /Width ${ev.w} /Height ${ev.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${ev.bytes.length} >>\nstream\n`),t=enc.encode("\nendstream"),full=new Uint8Array(h.length+ev.bytes.length+t.length);full.set(h);full.set(ev.bytes,h.length);full.set(t,h.length+ev.bytes.length);return add(full);});
+    const pageIds=[];
+    if(modo==="boletim_unico"&&prep.length===1){
+      const ev=prep[0],box=caixaProp(ev.w,ev.h,545,385),ix=25+Math.round((545-box.w)/2),iy=64+Math.round((385-box.h)/2),ops=["BT /F1 8 Tf 25 812 Td 10.5 TL"];
+      quebrar(relC,104).slice(0,28).forEach((ln,i)=>ops.push((i?"T* ":"")+`(${pdfEsc(ln)}) Tj`));
+      ops.push("ET",`q ${box.w} 0 0 ${box.h} ${ix} ${iy} cm /Im1 Do Q`,`BT /F1 8 Tf 25 48 Td (${pdfEsc(ev.legenda)}) Tj ET`,`BT /F1 7.5 Tf 25 36 Td (${pdfEsc(ev.hashFoto||"")}) Tj ET`,`BT /F1 7.5 Tf 25 24 Td (Assinatura: ${pdfEsc(ev.assinatura||"Pendente")}) Tj ET`);
+      const pId=add(""),cId=addStream(ops.join("\n"));objs[pId-1]=`<< /Type /Page /Parent ${pgsId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fntId} 0 R >> /XObject << /Im1 ${imgIds[0]} 0 R >> >> /Contents ${cId} 0 R >>`;pageIds.push(pId);
+    }else{
+      const lns=quebrar(relC,82),bls=[];for(let i=0;i<lns.length;i+=44)bls.push(lns.slice(i,i+44));if(!bls.length)bls.push([""]);
+      for(const bl of bls){const pId=add("");pageIds.push(pId);const ops=["BT /F1 10 Tf 40 780 Td 14 TL"];bl.forEach((ln,i)=>ops.push((i?"T* ":"")+`(${pdfEsc(ln)}) Tj`));ops.push("ET");const cId=addStream(ops.join("\n"));objs[pId-1]=`<< /Type /Page /Parent ${pgsId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fntId} 0 R >> >> /Contents ${cId} 0 R >>`;}
+      prep.forEach((ev,i)=>{if(!imgIds[i])return;const pId=add("");pageIds.push(pId);const box=caixaProp(ev.w,ev.h,545,520),ix=25+Math.round((545-box.w)/2),iy=235+Math.round((520-box.h)/2),cId=addStream([`q ${box.w} 0 0 ${box.h} ${ix} ${iy} cm /Im1 Do Q`,`BT /F1 9.5 Tf 25 210 Td (${pdfEsc(ev.legenda)}) Tj`,`0 -14 Td (${pdfEsc(ev.hashFoto||"Sem foto")}) Tj`,`0 -14 Td (Assinatura: ${pdfEsc(ev.assinatura||"Pendente")}) Tj`,`0 -14 Td (Hash Assinatura: ${pdfEsc(ev.hashAss||"-")}) Tj ET`].join("\n"));objs[pId-1]=`<< /Type /Page /Parent ${pgsId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fntId} 0 R >> /XObject << /Im1 ${imgIds[i]} 0 R >> >> /Contents ${cId} 0 R >>`;});
+    }
+    objs[pgsId-1]=`<< /Type /Pages /Kids [${pageIds.map(id=>id+" 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+    objs[catId-1]=`<< /Type /Catalog /Pages ${pgsId} 0 R >>`;
+    const chunks=[enc.encode("%PDF-1.4\n")],offsets=[0];let pos=chunks[0].length;
+    for(let i=0;i<objs.length;i++){offsets.push(pos);const h=enc.encode(`${i+1} 0 obj\n`),t=enc.encode("\nendobj\n"),b=objs[i] instanceof Uint8Array?objs[i]:enc.encode(String(objs[i]));chunks.push(h,b,t);pos+=h.length+b.length+t.length;}
+    let xref=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;for(let i=1;i<=objs.length;i++)xref+=`${String(offsets[i]).padStart(10,"0")} 00000 n \n`;
+    const xBytes=enc.encode(`${xref}trailer\n<< /Size ${objs.length+1} /Root ${catId} 0 R >>\nstartxref\n${pos}\n%%EOF`);chunks.push(xBytes);
+    const out=new Uint8Array(pos+xBytes.length);let off=0;chunks.forEach(c=>{out.set(c,off);off+=c.length;});
+    return "data:application/pdf;base64,"+bytesToB64(out);
+  }
+
+  const st={streamState:null,foto:"",hashFoto:"",gps:{lat:0,lon:0,acc:""},clima:null,umidade:null,vento:0,chuva:0,riscos:[],tiposSel:[],selMun:MUN_92[0],selFrente:FRENTES[0],vozLigada:true,nomeAss:"",cpfAss:"",matAss:"",dataHoraAss:"",hashAss:"",pdfBase64Url:"",pdfNomeArquivo:"",relGerado:"",fotoAtivaParaEnvio:"",sessaoBoletins:[],vistoriaIa:{arquivoNome:"",arquivoTipo:"",sha256:"",base64:"",contexto:"",laudo:"",endpoint:SARAH_ENDPOINT},nomeVisitanteSarah:"",sarahMensagens:[]};
+
+  function falar(t){if(!st.vozLigada||!("speechSynthesis" in window))return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(orto(t)||""));u.lang="pt-BR";window.speechSynthesis.speak(u);}catch(e){}}
+  function liberarVoz(){setText("btnAtivarVoz","Voz ativa");const b=qs("btnAtivarVoz");if(b){b.style.background="#10b981";b.style.color="#000";}if(st.vozLigada)falar("Voz da vistoria ativada.");}
+  function alternarVoz(){st.vozLigada=!st.vozLigada;if(!st.vozLigada)try{window.speechSynthesis?.cancel();}catch(e){}setText("btnSom",st.vozLigada?"Voz: ON":"Voz: OFF");if(st.vozLigada)falar("Voz ligada.");}
+
+  function montarHUD(cor="#00F2FE"){
+    const hud=qs("hud");if(!hud)return;hud.innerHTML="";
+    [["top:10px;left:10px",`border-top:3px solid ${cor};border-left:3px solid ${cor}`],["top:10px;right:10px",`border-top:3px solid ${cor};border-right:3px solid ${cor}`],["bottom:10px;left:10px",`border-bottom:3px solid ${cor};border-left:3px solid ${cor}`],["bottom:10px;right:10px",`border-bottom:3px solid ${cor};border-right:3px solid ${cor}`]].forEach(([p,b])=>{const d=document.createElement("div");d.className="hud-corner";d.style.cssText=`${p};${b}`;hud.appendChild(d);});
+    hud.innerHTML+=`<div class="hud-centro"><div class="anel" style="border-color:${cor}"></div><div class="anel2" style="border-color:${cor}"></div><div class="cruz-h"></div><div class="cruz-v"></div><div class="ponto" style="background:${cor};box-shadow:0 0 10px ${cor}"></div></div><div class="grade"></div>`;
+  }
+  function mudarCor(c){if(!/^#[0-9A-Fa-f]{3,8}$/.test(c))return;sls(K.cor,c);if(qs("scanLine"))qs("scanLine").style.background=`linear-gradient(90deg,transparent,${c} 20%,${c} 50%,${c} 80%,transparent)`;montarHUD(c);falar("Cor do scanner alterada.");}
+
+  function salvarRascunho(){sls(K.rascunho,JSON.stringify({mun:st.selMun.n,frente:orto(st.selFrente),bairro:orto(qs("bairro")?.value||""),rua:orto(qs("rua")?.value||""),ref:orto(qs("ref")?.value||""),obs:orto(qs("obs")?.value||""),foto:st.foto,hash:st.hashFoto,gps:st.gps,clima:st.clima,umidade:st.umidade,vento:st.vento,chuva:st.chuva,riscos:st.riscos,tiposSel:st.tiposSel,nomeAss:st.nomeAss,cpfAss:st.cpfAss,matAss:st.matAss,dataHoraAss:st.dataHoraAss,hashAss:st.hashAss}));}
+  function salvarRascunhoIa(){sls(K.ia,JSON.stringify({endpoint:SARAH_ENDPOINT,contexto:orto(qs("contexto-vistoria-ia")?.value||""),laudo:orto(qs("texto-boletim-vistoria")?.value||""),arquivoNome:st.vistoriaIa.arquivoNome||"",arquivoTipo:st.vistoriaIa.arquivoTipo||"",sha256:st.vistoriaIa.sha256||""}));}
+  function carregarRascunhoIa(){try{const d=JSON.parse(localStorage.getItem(K.ia)||"null");if(!d)return;if(d.contexto&&qs("contexto-vistoria-ia"))qs("contexto-vistoria-ia").value=orto(d.contexto);if(d.laudo&&qs("texto-boletim-vistoria")){const l=orto(d.laudo);qs("texto-boletim-vistoria").value=l;st.vistoriaIa.laudo=l;setText("status-vistoria-badge","Rascunho Salvo");}["arquivoNome","arquivoTipo","sha256"].forEach(k=>{if(d[k])st.vistoriaIa[k]=d[k];});}catch(e){}}
+  function salvarSessao(){sls(K.sessao,JSON.stringify(st.sessaoBoletins));renderSessao();}
+  function carregarSessao(){try{const a=JSON.parse(localStorage.getItem(K.sessao)||"[]");st.sessaoBoletins=Array.isArray(a)?a.map(x=>({...x,frente:orto(x.frente),texto:orto(x.texto)})):[];}catch(e){st.sessaoBoletins=[];}renderSessao();}
+  function carregarLista(){try{const a=JSON.parse(localStorage.getItem(K.lista)||"[]");return Array.isArray(a)?a.map(x=>({...x,frente:orto(x.frente),texto:orto(x.texto||x.rel||"")})):[];}catch(e){return[];}}
+
+  function construirEnvelope(evento,extra={}){
+    const m=st.selMun||MUN_92[0],idx=MUN_92.findIndex(x=>x.n===m.n),seq=(idx>=0?idx:0)+1,seq2=String(seq).padStart(2,"0"),temGps=Boolean(st.gps?.lat&&st.gps?.lon);
+    return {schema:"sarah-envelope.vistoria.v1",sistema:"RARU NEXUS V11.2 PLUS",modulo:"vistoria",evento:evento||"municipio_selecionado",enviadoEm:new Date().toISOString(),visitante:orto(st.nomeVisitanteSarah||""),municipio:{seq,indice92:`${seq2}/92`,nome:m.n,uf:"RJ",codigoTerritorial:m.ip,coordenadas:{lat:m.lat,lon:m.lon}},territorio:{frente:orto(st.selFrente),bairro:orto((qs("bairro")?.value||"").trim()),rua:orto((qs("rua")?.value||"").trim()),referencia:orto((qs("ref")?.value||"").trim()),gps:{capturado:temGps,lat:temGps?Number(st.gps.lat):null,lon:temGps?Number(st.gps.lon):null,precisaoM:st.gps?.acc||null}},vistoria:{clima:{temperaturaC:st.clima??null,umidadePct:st.umidade??null,chuvaMm:Number(st.chuva)||0,ventoKmh:Number(st.vento)||0,indiceLocal:corRisco(Number(st.chuva)||0,Number(st.vento)||0)[3]},classificacaoRisco:{niveis:Array.isArray(st.riscos)?[...st.riscos]:[],descricao:fmtRisco(st.riscos)},ocorrencias:Array.isArray(st.tiposSel)?st.tiposSel.map(orto):[],observacoes:orto((qs("obs")?.value||"").trim()),contexto:montarContextoIa(),sha256:st.vistoriaIa.sha256||st.hashFoto||""},...extra};
+  }
+  async function dispararMun(){
+    const m=st.selMun||MUN_92[0],idx=MUN_92.findIndex(x=>x.n===m.n),seq2=String((idx>=0?idx:0)+1).padStart(2,"0"),ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),12000);
+    try{const r=await fetch(SARAH_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,body:JSON.stringify(construirEnvelope("municipio_selecionado"))});const txt=await r.text();let d=null;try{d=JSON.parse(txt);}catch(e){}if(r.ok){aplicarSugestoesIa(d);notificar(orto((d&&(d.mensagem||d.status||d.resumo))||`Sarah envelope atualizado: ${m.n} (${seq2}/92).`));}else notificar(`Município ${m.n} (${seq2}/92) enviado (HTTP ${r.status}).`);}
+    catch(e){notificar(`Município ${m.n} (${seq2}/92) selecionado (${e?.name==="AbortError"?"tempo esgotado":"modo local"}).`);}finally{clearTimeout(t);}
+  }
+
+  function attBadgeSarah(){const b=qs("badgeSarahVisitante");if(b)b.textContent=st.nomeVisitanteSarah?`Conversando com: ${st.nomeVisitanteSarah}`:"Visitante: ainda não informado";}
+  function renderSarah(){
+    const box=qs("sarahLog");if(!box)return;
+    if(!st.sarahMensagens.length)st.sarahMensagens=[{autor:"bot",texto:st.nomeVisitanteSarah?`Olá, ${st.nomeVisitanteSarah}! Sou a Sarah IA do RARU Nexus. Posso informar o clima de ${st.selMun.n}, resumir a vistoria ou orientar a classificação R1–R4.`:`Olá! Sou a Sarah IA do RARU Nexus. Como posso chamar você? Digite seu nome acima ou pergunte sobre o clima, o município ou ocorrências em campo.`}];
+    box.innerHTML="";st.sarahMensagens.forEach(m=>{const d=document.createElement("div");d.className=`sarah-msg ${m.autor==="usr"?"usr":"bot"}`;d.textContent=orto(m.texto);box.appendChild(d);});box.scrollTop=box.scrollHeight;
+  }
+  function carregarSarah(){try{st.nomeVisitanteSarah=orto(localStorage.getItem(K.visitante)||"");}catch(e){}try{const h=JSON.parse(localStorage.getItem(K.chat)||"[]");if(Array.isArray(h))st.sarahMensagens=h;}catch(e){}if(st.nomeVisitanteSarah&&qs("nomeVisitanteSarah"))qs("nomeVisitanteSarah").value=st.nomeVisitanteSarah;attBadgeSarah();renderSarah();}
+  function salvarNomeSarah(){liberarVoz();const n=orto((qs("nomeVisitanteSarah")?.value||"").trim());if(!n)return notificar("Digite um nome para a Sarah lembrar.");st.nomeVisitanteSarah=n;sls(K.visitante,n);attBadgeSarah();const msg=`Prazer, ${n}! A partir de agora chamo você de ${n}. Como posso ajudar na vistoria em ${st.selMun.n}?`;st.sarahMensagens.push({autor:"bot",texto:msg});sls(K.chat,JSON.stringify(st.sarahMensagens.slice(-40)));renderSarah();falar(msg);}
+  function respSarah(pRaw){
+    const p=pRaw.toLowerCase(),tr=st.nomeVisitanteSarah?`${st.nomeVisitanteSarah}, `:"",bai=(qs("bairro")?.value||"").trim()||"não informado",rua=(qs("rua")?.value||"").trim()||"não informado",rr=st.riscos.length?st.riscos.map(n=>"R"+n).join(", "):"Sem risco",tt=st.tiposSel.length?st.tiposSel.join(", "):"nenhuma ocorrência selecionada";
+    if(!st.nomeVisitanteSarah&&(p.includes("meu nome é")||p.includes("me chamo "))){const m=pRaw.match(/(?:meu nome [ée]|me chamo)\s+([a-zà-ú\s]{2,40})/i);if(m?.[1]){st.nomeVisitanteSarah=orto(m[1].trim());if(qs("nomeVisitanteSarah"))qs("nomeVisitanteSarah").value=st.nomeVisitanteSarah;sls(K.visitante,st.nomeVisitanteSarah);attBadgeSarah();return `Combinado, ${st.nomeVisitanteSarah}! Guardei seu nome aqui. O que você quer consultar agora?`;}}
+    if(p.includes("clima")||p.includes("chuva")||p.includes("vento"))return `${tr}em ${st.selMun.n} (Cód. ${st.selMun.ip}) o registro atual indica ${st.clima??"temperatura não consultada"} °C, chuva de ${st.chuva||0} mm e vento de ${st.vento||0} km/h. Se quiser atualizar agora, toque em "Pegar clima agora".`;
+    if(p.includes("r1")||p.includes("r2")||p.includes("r3")||p.includes("r4")||p.includes("risco"))return `${tr}a classificação participativa atual é ${fmtRisco(st.riscos)}. R1 é monitoramento preventivo, R2 atenção/zeladoria, R3 intervenção urgente e R4 risco severo à integridade.`;
+    if(p.includes("vistoria")||p.includes("boletim")||p.includes("ocorr")||p.includes("resumo"))return `${tr}a vistoria atual está em ${st.selMun.n}, bairro ${bai}, rua ${rua}, com classificação ${rr}, ocorrências: ${tt}, e ${st.sessaoBoletins.length} boletim(ns) na sessão.`;
+    return `${tr}estou acompanhando o território de ${st.selMun.n} (${bai}, ${rua}), classificação ${rr} e ${st.sessaoBoletins.length} boletim(ns) na sessão. Posso detalhar o clima, os níveis R1–R4 ou o resumo da vistoria.`;
+  }
+  function enviarSarah(){liberarVoz();const inp=qs("entradaSarah"),txt=orto((inp?.value||"").trim());if(!txt)return;if(inp)inp.value="";st.sarahMensagens.push({autor:"usr",texto:txt},{autor:"bot",texto:respSarah(txt)});sls(K.chat,JSON.stringify(st.sarahMensagens.slice(-40)));renderSarah();falar(st.sarahMensagens[st.sarahMensagens.length-1].texto);}
+
+  function attEnvio(){const t=Boolean(st.pdfBase64Url);["btnBaixarPdf","btnZapPdfFoto","btnEnviarDrive"].forEach(id=>setStyle(id,{display:t?"inline-flex":"none"}));}
+  async function exibirPdf(rel,evs,pref,mun="RJ",fotoZap="",modo="boletim_unico"){const r=orto(rel);st.relGerado=r;st.pdfBase64Url=await construirPdfB64(r,evs,modo);st.pdfNomeArquivo=`${pref}_${String(mun||"RJ").replace(/\s+/g,"_")}_${Date.now()}.pdf`;st.fotoAtivaParaEnvio=fotoZap||st.foto||st.vistoriaIa.base64||"";const f=qs("previewPdf");if(f){f.style.display="block";f.removeAttribute("src");f.src=st.pdfBase64Url;}attEnvio();}
+  async function abrirItem(it,pref,modo="boletim_unico"){const tx=orto(construirTextoBoletim(it));st.relGerado=tx;if(qs("relatorio"))qs("relatorio").value=tx;setText("tipoDocAtivo",`${pref}: ${it.codigo||"Registro"}`);await exibirPdf(tx,it.foto?[{foto:it.foto,legenda:`${it.codigo||pref} — ${it.bairro||it.mun}${it.rua?" ("+it.rua+")":""}`,hashFoto:it.hash,assinatura:it.nomeAss?`${it.nomeAss} (${it.dataHoraAss})`:"Pendente",hashAss:it.hashAss}]:[],`Boletim_Participativo_${it.codigo||"Registro"}`,it.mun||"RJ",it.foto||"",modo);qs("previewPdf")?.scrollIntoView({behavior:"smooth",block:"nearest"});falar(`Boletim ${it.codigo||""} e PDF exibidos na tela.`);}
+
+  function renderSessao(){
+    const box=qs("boxSessao"),qtd=st.sessaoBoletins.length;setText("badgeSessao",`${qtd} ${qtd===1?"boletim na sessão":"boletins na sessão"}`);if(!box)return;box.innerHTML="";
+    if(!qtd){box.innerHTML='<div style="font-size:12px;color:#94a3b8;background:#050b18;border:1px dashed #334155;border-radius:10px;padding:10px">Nenhum Boletim Participativo adicionado nesta sessão ainda. Preencha o ponto acima e clique em <b>+ Gerar Boletim Participativo</b>.</div>';return;}
+    st.sessaoBoletins.forEach((b,idx)=>{
+      const item=document.createElement("div");item.style.cssText="background:#050b18;border:1px solid rgba(0,242,254,.25);border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
+      item.innerHTML=`<div style="min-width:200px;flex:1"><div style="font-size:12px;font-weight:900;color:#00ff9d">${esc(orto(b.codigo))} — ${esc(orto(b.bairro||b.mun))} (${b.riscos?.length?b.riscos.map(x=>"R"+x).join(", "):"Sem risco"})</div><div style="font-size:11px;color:#cbd5e1;margin-top:2px">${esc(orto(b.rua||"Logradouro não informado"))} — ${esc(b.data)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-cyan btn-small" data-sessao="ver" data-i="${idx}">Ver / PDF na tela</button><button type="button" class="btn btn-red btn-small" data-sessao="remover" data-i="${idx}">Remover</button></div>`;
+      box.appendChild(item);
+    });
+    const rod=document.createElement("div");rod.style.cssText="display:flex;justify-content:flex-end;margin-top:4px";rod.innerHTML='<button type="button" id="btnEncerrarSessao" class="btn btn-ghost btn-small">Limpar sessão atual</button>';box.appendChild(rod);
+    box.querySelectorAll("button[data-sessao]").forEach(btn=>{btn.onclick=async()=>{const i=parseInt(btn.getAttribute("data-i"),10),ac=btn.getAttribute("data-sessao"),bol=st.sessaoBoletins[i];if(!bol)return;if(ac==="ver"){bol.texto=orto(construirTextoBoletim(bol));await abrirItem(bol,"Boletim Individual","boletim_unico");}else if(ac==="remover"){st.sessaoBoletins.splice(i,1);salvarSessao();notificar("Boletim removido da sessão.");}};});
+    const bEnc=qs("btnEncerrarSessao");if(bEnc)bEnc.onclick=()=>{if(window.confirm("Limpar os boletins da sessão atual?")){st.sessaoBoletins=[];salvarSessao();notificar("Sessão limpa.");}};
+  }
+  function renderLista(){
+    const box=qs("listaVistorias");if(!box)return;const lista=carregarLista();box.innerHTML="";setText("contVistorias",`${lista.length} ${lista.length===1?"registro":"registros"}`);
+    if(!lista.length){box.innerHTML='<div style="font-size:12px;color:#94a3b8">Nenhum boletim salvo ainda.</div>';return;}
+    lista.forEach((it,idx)=>{
+      const d=document.createElement("div");d.style.cssText="background:#050b18;border:1px solid rgba(0,242,254,.22);border-radius:12px;padding:12px;margin-bottom:10px";
+      d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#00E5FF;font-size:13px">${esc(it.codigo?it.codigo+" — ":"")}${esc(orto(it.mun||""))} — ${esc(orto(it.bairro||""))}</b><span style="font-size:11px;color:#94a3b8">${esc(it.data||"")}</span></div><div style="font-size:12px;color:#e2e8f0;margin-top:4px">${esc(orto(it.rua||""))}${it.tipos?.length?" — "+it.tipos.map(orto).map(esc).join(", "):""}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-cyan btn-small" data-acao="abrir" data-i="${idx}">Ver / PDF na tela</button><button type="button" class="btn btn-red btn-small" data-acao="apagar" data-i="${idx}">Apagar</button></div>`;
+      box.appendChild(d);
+    });
+    box.querySelectorAll("button").forEach(b=>{b.onclick=async()=>{const i=parseInt(b.getAttribute("data-i"),10),ac=b.getAttribute("data-acao"),arr=carregarLista(),it=arr[i];if(!it)return;if(ac==="abrir")await abrirItem(it,"Boletim Salvo","boletim_unico");else if(ac==="apagar"&&window.confirm("Apagar este boletim salvo?")){arr.splice(i,1);sls(K.lista,JSON.stringify(arr));renderLista();}};});
+  }
+  function salvarAparelho(b){const arr=carregarLista();arr.unshift(b);if(!sls(K.lista,JSON.stringify(arr.slice(0,15))))if(sls(K.lista,JSON.stringify(arr.slice(0,8).map((item,idx)=>idx===0?item:{...item,foto:""}))))notificar("Memória cheia: fotos de registros antigos foram removidas (texto e hashes mantidos).");renderLista();}
+
+  function attStatusCam(s){if(!s)return setText("statusCam","Aguardando ativação da câmera");const c=s.track?.getSettings?s.track.getSettings():{};setText("statusCam",`Câmera ativa — ${c.width||0}x${c.height||0} — zoom ${Number(s.zoom||1).toFixed(1)}x`);}
+  function aplicarZoom(val){const zoom=parseFloat(val)||1,s=st.streamState;if(qs("rangeZoom"))qs("rangeZoom").value=zoom;setText("valZoom",`${zoom.toFixed(1)}x`);const v=qs("video");let hasZoom=false,maxZoom=5;try{if(s?.track?.getCapabilities){const caps=s.track.getCapabilities();if(caps?.zoom){hasZoom=true;maxZoom=Math.min(caps.zoom.max||5,10);}}}catch(e){}const cl=Math.max(1,Math.min(maxZoom,zoom));try{if(hasZoom&&s?.track?.applyConstraints){s.track.applyConstraints({advanced:[{zoom:cl}]});if(v)v.style.transform="scale(1)";}else if(v)v.style.transform=`scale(${cl})`;}catch(e){if(v)v.style.transform=`scale(${cl})`;}if(s){st.streamState={...s,zoom:cl};attStatusCam(st.streamState);}}
+  const ajustarZoom=d=>aplicarZoom(Math.max(1,Math.min(5,(st.streamState?.zoom||1)+d)));
+
+  async function ligarCamera(){liberarVoz();try{if(st.streamState?.stream)st.streamState.stream.getTracks().forEach(t=>t.stop());const res=(qs("camRes")?.value||"1280x720").split("x"),s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:parseInt(res[0],10)||1280},height:{ideal:parseInt(res[1],10)||720}},audio:false}),v=qs("video");if(v){v.srcObject=s;v.style.display="block";v.style.transform="scale(1)";}st.streamState={stream:s,track:s.getVideoTracks()[0]||null,zoom:1};setStyle("fotoPreview",{display:"none"});setStyle("scanLine",{display:"block"});qs("hud")?.classList.add("on");attStatusCam(st.streamState);falar("Câmera e scanner ativados.");}catch(e){setText("statusCam",`Não foi possível abrir a câmera: ${e.message}`);falar("Erro ao abrir câmera.");}}
+  function desligarCamera(){if(st.streamState?.stream)st.streamState.stream.getTracks().forEach(t=>t.stop());st.streamState=null;const v=qs("video");if(v){v.style.display="none";v.style.transform="scale(1)";}setStyle("scanLine",{display:"none"});qs("hud")?.classList.remove("on");setText("statusCam","Câmera desligada");}
+  async function aplicarFoto(u,ow,oh){const b=urlToBytes(u),h=b?await sha256Buf(b.buffer):await sha256Txt(u),kb=b?Math.round(b.length/1024):0;st.foto=u;st.fotoAtivaParaEnvio=u;st.vistoriaIa.base64=u;st.hashFoto=`Hash SHA-256: ${h} (${ow}x${oh}px — ${kb} KB)`;const p=qs("fotoPreview");if(p){p.src=u;p.style.display="block";}setStyle("video",{display:"none"});setStyle("scanLine",{display:"none"});qs("hud")?.classList.remove("on");setText("hashFoto",st.hashFoto);salvarRascunho();}
+  async function capturarFoto(){liberarVoz();const v=qs("video"),s=st.streamState;if(!s?.stream||!v?.videoWidth)return window.alert("Ligue a câmera primeiro.");const cv=qs("canvas"),z=s.zoom||1;let sw=v.videoWidth,sh=v.videoHeight,sx=0,sy=0;if(z>1){sw=Math.round(v.videoWidth/z);sh=Math.round(v.videoHeight/z);sx=Math.round((v.videoWidth-sw)/2);sy=Math.round((v.videoHeight-sh)/2);}const maxL=1280;let ow=sw,oh=sh;if(ow>maxL||oh>maxL){if(ow>=oh){oh=Math.max(1,Math.round(oh*maxL/ow));ow=maxL;}else{ow=Math.max(1,Math.round(ow*maxL/oh));oh=maxL;}}cv.width=ow;cv.height=oh;const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(v,sx,sy,sw,sh,0,0,ow,oh);await aplicarFoto(cv.toDataURL("image/jpeg",.8),ow,oh);falar("Foto ampliada capturada e hash gerado.");}
+  function subirFoto(ev){liberarVoz();const inp=ev.target,f=inp?.files?.[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const u=await comprimirImg(String(r.result||""),1280,.8),d=await dimImg(u);await aplicarFoto(u,d.width,d.height);inp.value="";falar("Foto carregada com alta nitidez e hash gerado.");}catch(e){}};r.readAsDataURL(f);}
+
+  function pegarGPS(){liberarVoz();setText("gpsTexto","GPS: buscando localização...");if(!navigator.geolocation)return setText("gpsTexto","GPS: não suportado neste aparelho.");navigator.geolocation.getCurrentPosition(p=>{st.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy)};setText("gpsTexto",`GPS: ${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc} m)`);attGpsHud(true,`${st.gps.lat.toFixed(4)}, ${st.gps.lon.toFixed(4)}`);salvarRascunho();falar("GPS capturado.");},e=>{setText("gpsTexto",`GPS erro: ${e.message}`);attGpsHud(false);falar("Erro ao pegar GPS.");},{enableHighAccuracy:true,timeout:15000});}
+  function aplicarCardRisco(ch,ve){const[cor,ct,cc,niv]=corRisco(ch,ve);setText("nivelRisco",`Índice Meteorológico Local: ${niv}`);setStyle("nivelRisco",{color:ct});const c=qs("cardRisco");if(c){c.style.borderColor=cor;c.style.background=cc;}return niv;}
+
+  const SirenesEmergencia=(()=>{
+    let atual=null,fase="standby",ini=0,ctx=null,osc=null,gain=null,varT=null,faseT=null,tickT=null,freq=600,sub=true;
+    const fmt=s=>{const n=Math.max(0,Math.ceil(s));return `${Math.floor(n/60)}:${String(n%60).padStart(2,"0")}`;};
+    function stTxt(lbl=""){if(lbl)return setText("statusSirene",lbl);if(!atual)return setText("statusSirene","STANDBY");const nome=atual==="russo"?"ALARME RUSSO":"SIRENE CEMADEN",dec=(Date.now()-ini)/1000,tot=Math.max(0,300-dec);setText("statusSirene",fase==="tocar1"?`ATIVO (${nome}) • 1º BLOCO 3m (${fmt(Math.max(0,180-dec))}) • Total ${fmt(tot)}`:fase==="pausa"?`PAUSA 1m (${nome}) • Retoma em ${fmt(Math.max(0,240-dec))} • Total ${fmt(tot)}`:`ATIVO (${nome}) • BLOCO FINAL 1m (${fmt(Math.max(0,300-dec))}) • Total ${fmt(tot)}`);}
+    function pararAudio(){if(varT){clearInterval(varT);varT=null;}try{if(osc){osc.stop();osc.disconnect();osc=null;}if(gain){gain.disconnect();gain=null;}if(ctx&&ctx.state!=="closed"){ctx.close();ctx=null;}}catch(e){}}
+    function iniciarAudio(tipo){pararAudio();try{const rus=tipo==="russo",AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==="suspended")ctx.resume();freq=rus?450:600;sub=true;osc=ctx.createOscillator();gain=ctx.createGain();osc.type=rus?"sawtooth":"sine";osc.frequency.setValueAtTime(freq,ctx.currentTime);gain.gain.setValueAtTime(.15,ctx.currentTime);osc.connect(gain);gain.connect(ctx.destination);osc.start();varT=setInterval(()=>{if(!osc||!ctx)return;if(sub){freq+=30;if(freq>=950)sub=false;}else{freq-=30;if(freq<=400)sub=true;}osc.frequency.setTargetAtTime(freq,ctx.currentTime,.08);},80);}catch(e){}}
+    function parar(orig=""){atual=null;fase="standby";ini=0;if(faseT){clearTimeout(faseT);faseT=null;}if(tickT){clearInterval(tickT);tickT=null;}pararAudio();stTxt(orig?`Sirene interrompida (${orig}) / STANDBY`:"STANDBY");}
+    function disparar(tipo){const n=tipo==="russo"||tipo==="russo-militar"?"russo":"cemaden";parar();atual=n;fase="tocar1";ini=Date.now();iniciarAudio(n);stTxt();tickT=setInterval(()=>stTxt(),1000);faseT=setTimeout(()=>{if(!atual)return;fase="pausa";pararAudio();stTxt();faseT=setTimeout(()=>{if(!atual)return;fase="tocar2";iniciarAudio(n);stTxt();faseT=setTimeout(()=>parar("CICLO 3-1-1 CONCLUÍDO (5m)"),60000);},60000);},180000);}
+    return{disparar,parar,alternar:t=>{const n=t==="russo"||t==="russo-militar"?"russo":"cemaden";atual===n?parar("MANUAL"):disparar(n);}};
+  })();
+
+  async function pegarClima(){
+    liberarVoz();const mun=st.selMun;setText("climaTexto",`Clima: buscando dados para ${mun.n}...`);
+    try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${mun.lat}&longitude=${mun.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m`),j=await r.json(),cur=j.current||{},cm=parseFloat(qs("chuvaManual")?.value)||0,vm=parseFloat(qs("ventoManual")?.value)||0,ch=Math.max(cm,cur.precipitation||0),ve=Math.max(vm,cur.wind_speed_10m||0);st.clima=cur.temperature_2m??null;st.umidade=cur.relative_humidity_2m??null;st.chuva=ch;st.vento=ve;setText("climaTexto",`Clima (${mun.n}): ${st.clima??"-"} °C — umidade ${st.umidade??"-"}% — vento ${ve} km/h — chuva ${ch} mm`);const niv=aplicarCardRisco(ch,ve);salvarRascunho();falar(`Clima atualizado para ${mun.n}. Índice ${niv}.`);}
+    catch(e){const cm=parseFloat(qs("chuvaManual")?.value)||0,vm=parseFloat(qs("ventoManual")?.value)||0;st.chuva=cm;st.vento=vm;const niv=aplicarCardRisco(cm,vm);setText("climaTexto",`Clima (${mun.n}): manual — vento ${vm} km/h — chuva ${cm} mm`);salvarRascunho();falar(`Índice climático ${niv} aplicado.`);}
+  }
+  function testarAlertas(){liberarVoz();if(qs("chuvaManual"))qs("chuvaManual").value="25";if(qs("ventoManual"))qs("ventoManual").value="55";st.chuva=25;st.vento=55;const niv=aplicarCardRisco(25,55);setText("climaTexto",`Clima (TESTE): 25 mm / 55 km/h — Índice ${niv}`);notificar("Simulação de alerta: 25 mm e 55 km/h.");falar("Alerta de simulação: chuva forte e ventos intensos.");}
+
+  function syncRisco(l){Array.from(root.querySelectorAll(".chip.risco-comunitario")).forEach((b,i)=>{const a=i===0?l.length===0:l.includes(i);b.classList.toggle("ativo",a);b.setAttribute("aria-pressed",a?"true":"false");});setText("riscosTexto","Classificação Participativa: "+fmtRisco(l));}
+  function definirRisco(n){liberarVoz();st.riscos=n===0?[]:st.riscos.includes(n)?st.riscos.filter(x=>x!==n):[...st.riscos,n].sort((a,b)=>a-b);syncRisco(st.riscos);salvarRascunho();}
+  function montarTipos(sel=[]){
+    const box=qs("tiposBox");if(!box)return;box.innerHTML="";
+    TIPOS.forEach(g=>{
+      const t=document.createElement("div");t.style.cssText="font-size:10px;font-weight:900;color:#67e8f9;margin:8px 0 4px;letter-spacing:1px";t.textContent=orto(g.grupo);box.appendChild(t);
+      const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px";
+      g.itens.forEach(item=>{const b=document.createElement("button");b.type="button";b.className="chip"+(sel.includes(item)?" ativo":"");b.textContent=orto(item);b.onclick=()=>{liberarVoz();st.tiposSel=st.tiposSel.includes(item)?st.tiposSel.filter(x=>x!==item):[...st.tiposSel,item];b.classList.toggle("ativo",st.tiposSel.includes(item));setText("tiposTexto","Selecionados: "+(st.tiposSel.length?st.tiposSel.map(orto).join(", "):"nenhum."));salvarRascunho();};grid.appendChild(b);});
+      box.appendChild(grid);
+    });
+  }
+  function montarSelects(){
+    const s=qs("selMun");if(s){s.innerHTML="";MUN_92.forEach((m,i)=>{const o=document.createElement("option");o.value=m.n;o.textContent=`${String(i+1).padStart(2,"0")}. ${m.n} (Cód. ${m.ip})`;s.appendChild(o);});s.value=st.selMun.n;s.onchange=()=>{st.selMun=MUN_92.find(x=>x.n===s.value)||MUN_92[0];salvarRascunho();dispararMun();pegarClima();};}
+    setText("hudContMun",`${MUN_92.length} MUN. RJ CONFERIDOS`);
+    const sf=qs("selFrente");if(sf){sf.innerHTML="";FRENTES.forEach(f=>{const o=document.createElement("option");o.value=f;o.textContent=orto(f);sf.appendChild(o);});sf.value=orto(st.selFrente);sf.onchange=()=>{st.selFrente=orto(sf.value);salvarRascunho();};}
+  }
+
+  function normRisco(v){if(v==null)return null;if(typeof v==="number"&&[1,2,3,4].includes(v))return v;const s=String(v).trim().toLowerCase(),m=s.match(/\br\s*([1-4])\b/)||s.match(/^([1-4])$/);return m?parseInt(m[1],10):/máx|max|crít|crit/.test(s)?4:s.includes("alto")?3:/méd|med|moder/.test(s)?2:s.includes("baix")?1:null;}
+  function normOcorr(it){const b=orto(String(it||"")).trim();if(!b)return null;const todos=TIPOS.flatMap(g=>g.itens),up=b.toUpperCase();return todos.find(t=>t.toUpperCase()===up)||todos.find(t=>t.toUpperCase().includes(up)||up.includes(t.split("—")[0].trim().toUpperCase()))||null;}
+  function aplicarSugestoesIa(d){
+    if(!d||typeof d!=="object")return{riscoAplicado:false,qtdOcorr:0};
+    const niv=normRisco(d.riscoSugerido),raw=Array.isArray(d.ocorrenciasSugeridas)?d.ocorrenciasSugeridas:(typeof d.ocorrenciasSugeridas==="string"?d.ocorrenciasSugeridas.split(","):[]),map=raw.map(normOcorr).filter(Boolean);
+    if(!niv&&!map.length)return{riscoAplicado:false,qtdOcorr:0};
+    const desc=[];if(niv)desc.push(`risco R${niv} (substituindo sua classificação atual: ${fmtRisco(st.riscos)})`);if(map.length)desc.push(`${map.length} ocorrência(s): ${map.join(", ")}`);
+    if(!window.confirm(`A IA sugeriu:\n\n• ${desc.join("\n• ")}\n\nAplicar estas sugestões à sua vistoria? (Sua classificação manual só muda se você confirmar.)`)){notificar("Sugestões da IA registradas como aviso — sua classificação manual foi mantida.");return{riscoAplicado:false,qtdOcorr:0};}
+    let riscoAplicado=false;if(niv){st.riscos=[niv];syncRisco(st.riscos);riscoAplicado=true;}if(map.length){st.tiposSel=Array.from(new Set([...st.tiposSel,...map]));montarTipos(st.tiposSel);setText("tiposTexto","Selecionados: "+st.tiposSel.map(orto).join(", ")+".");}
+    if(riscoAplicado||map.length)salvarRascunho();return{riscoAplicado,qtdOcorr:map.length};
+  }
+
+  function carregarRascunho(){
+    let cor="#00F2FE";try{const c=localStorage.getItem(K.cor);if(c&&/^#[0-9A-Fa-f]{3,8}$/.test(c)){cor=c;if(qs("corScanner"))qs("corScanner").value=c;}}catch(e){}
+    if(qs("scanLine"))qs("scanLine").style.background=`linear-gradient(90deg,transparent,${cor} 20%,${cor} 50%,${cor} 80%,transparent)`;
+    montarHUD(cor);
+    try{
+      const d=JSON.parse(localStorage.getItem(K.rascunho)||"null");if(!d)return;
+      if(d.mun&&qs("selMun")){qs("selMun").value=d.mun;st.selMun=MUN_92.find(x=>x.n===d.mun)||MUN_92[0];}
+      if(d.frente&&qs("selFrente")){const fc=orto(d.frente);qs("selFrente").value=fc;st.selFrente=fc;}
+      ["bairro","rua","ref","obs"].forEach(id=>{if(d[id]&&qs(id))qs(id).value=orto(d[id]);});
+      if(d.foto){st.foto=d.foto;st.fotoAtivaParaEnvio=d.foto;st.vistoriaIa.base64=d.foto;const p=qs("fotoPreview");if(p){p.src=d.foto;p.style.display="block";}}
+      if(d.hash){st.hashFoto=orto(d.hash);setText("hashFoto",st.hashFoto);}
+      if(d.gps?.lat){st.gps=d.gps;setText("gpsTexto",`GPS: ${Number(d.gps.lat).toFixed(6)}, ${Number(d.gps.lon).toFixed(6)} (±${d.gps.acc||"-"} m)`);attGpsHud(true,`${Number(d.gps.lat).toFixed(4)}, ${Number(d.gps.lon).toFixed(4)}`);}
+      if(d.clima!=null){st.clima=d.clima;st.umidade=d.umidade??null;st.chuva=d.chuva||0;st.vento=d.vento||0;setText("climaTexto",`Clima (${st.selMun.n}): ${st.clima} °C — umidade ${st.umidade??"-"}% — vento ${st.vento} km/h — chuva ${st.chuva} mm`);aplicarCardRisco(st.chuva,st.vento);}
+      st.riscos=Array.isArray(d.riscos)?d.riscos:[];syncRisco(st.riscos);
+      st.tiposSel=Array.isArray(d.tiposSel)?d.tiposSel.map(orto):[];montarTipos(st.tiposSel);setText("tiposTexto","Selecionados: "+(st.tiposSel.length?st.tiposSel.join(", "):"nenhum."));
+      if(d.nomeAss){st.nomeAss=orto(d.nomeAss);st.cpfAss=d.cpfAss||"";st.matAss=orto(d.matAss||"");st.dataHoraAss=d.dataHoraAss||"";st.hashAss=d.hashAss||"";if(qs("nomeResp"))qs("nomeResp").value=st.nomeAss;if(qs("cpfResp"))qs("cpfResp").value=st.cpfAss;if(qs("matResp"))qs("matResp").value=st.matAss;setText("statusAss",`Assinado por: ${st.nomeAss} — ${st.dataHoraAss}`);if(st.hashAss)setText("hashAss",`Hash SHA-256: ${st.hashAss}`);}
+    }catch(e){}
+  }
+
+  function attBotoesIa(){const tem=Boolean(st.vistoriaIa.base64),btn=qs("btn-gerar-laudo-vistoria"),vid=qs("preview-video-vistoria"),bCap=qs("btn-capturar-frame-video");if(btn){btn.disabled=!tem;btn.style.cursor=tem?"pointer":"not-allowed";btn.style.color=tem?"#00ff9d":"#64748b";btn.style.borderColor=tem?"#00ff9d":"#334155";}if(bCap)bCap.style.display=(vid&&vid.style.display!=="none"&&vid.src)?"flex":"none";}
+  function montarContextoIa(){const c=qs("contexto-vistoria-ia")?.value.trim(),mun=st.selMun?.n||"Mesquita",ip=st.selMun?.ip||"10.10.1.1",bai=qs("bairro")?.value.trim()||"Sebinho / Rocha Sobrinho",rua=qs("rua")?.value.trim()||"Logradouro não informado",ref=qs("ref")?.value.trim()||"Referência não informada",obs=qs("obs")?.value.trim()||"Sem observações prévias",rr=st.riscos.length?st.riscos.map(n=>"R"+n).join(", "):"Sem risco",tt=st.tiposSel.length?st.tiposSel.join(", "):"Não informado",gps=st.gps.lat?`${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc||"-"} m)`:"Não capturado";return c?`${c} | Território: ${mun} (${ip}) - ${bai}, ${rua} (Ref.: ${ref}) | GPS: ${gps} | Risco: ${rr} | Tipos: ${tt}`:`Território: ${mun} (Cód. ${ip}) - ${bai}, ${rua} (Ref.: ${ref}) | GPS: ${gps} | Clima: ${st.clima??"-"}°C, chuva ${st.chuva}mm, vento ${st.vento}km/h | Classificação: ${rr} | Ocorrências: ${tt} | Obs.: ${obs}`;}
+  async function exibirMidia(dataUrl,nome,tipo,ehVideo=false){
+    const box=qs("preview-vistoria-box"),img=qs("preview-img-vistoria"),vid=qs("preview-video-vistoria");
+    st.vistoriaIa={...st.vistoriaIa,arquivoNome:nome||"midia_vistoria",arquivoTipo:tipo||(ehVideo?"video/mp4":"image/jpeg"),base64:dataUrl||"",sha256:""};
+    if(box)box.style.display="block";
+    if(ehVideo){if(img){img.style.display="none";img.removeAttribute("src");}if(vid){vid.style.display="block";vid.src=dataUrl;}}
+    else{if(vid){vid.style.display="none";vid.pause();vid.removeAttribute("src");}if(img){img.style.display="block";img.src=dataUrl;}st.foto=dataUrl;st.fotoAtivaParaEnvio=dataUrl;const fp=qs("fotoPreview");if(fp){fp.src=dataUrl;fp.style.display="block";}setStyle("video",{display:"none"});setStyle("scanLine",{display:"none"});qs("hud")?.classList.remove("on");}
+    setText("vistoria-nome-arquivo",st.vistoriaIa.arquivoNome);setText("vistoria-info-arquivo",st.vistoriaIa.arquivoTipo);setText("vistoria-hash-sha256","Calculando...");setText("status-vistoria-badge",ehVideo?"Vídeo Carregado":"Imagem Pronta");
+    const b=urlToBytes(dataUrl),h=b?await sha256Buf(b.buffer):await sha256Txt(dataUrl);
+    st.vistoriaIa.sha256=h;setText("vistoria-hash-sha256",h);if(!ehVideo){st.hashFoto=`Hash SHA-256: ${h}`;setText("hashFoto",st.hashFoto);}
+    attBotoesIa();salvarRascunho();salvarRascunhoIa();
+  }
+  async function procMidiaIa(file,forcarVideo=false){if(!file)return;const ehVid=forcarVideo||/^video\//i.test(file.type)||/\.(mp4|mov|webm|3gp|mkv)$/i.test(file.name||"");if(ehVid){await exibirMidia(URL.createObjectURL(file),file.name||"video_vistoria.mp4",file.type||"video/mp4",true);notificar("Vídeo carregado. Toque em CAPTURAR QUADRO DO VÍDEO PARA IA antes de gerar o laudo.");}else{const r=new FileReader();r.onload=async()=>{try{await exibirMidia(await comprimirImg(String(r.result||""),1280,.8),file.name||"foto_vistoria.jpg","image/jpeg",false);notificar("Imagem carregada com alta nitidez e hash SHA-256.");}catch(e){notificar("Erro ao processar imagem.");}};r.readAsDataURL(file);}}
+  async function capturarQuadroVideo(){const vid=qs("preview-video-vistoria");if(!vid?.src)return notificar("Nenhum vídeo carregado.");try{if(vid.readyState<2)await new Promise(res=>{vid.onloadeddata=res;setTimeout(res,800);});const cv=qs("canvas"),w=vid.videoWidth||1280,h=vid.videoHeight||720;cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(vid,0,0,w,h);const q=cv.toDataURL("image/jpeg",.8);st.vistoriaIa.base64=q;st.vistoriaIa.arquivoTipo="image/jpeg";st.foto=q;st.fotoAtivaParaEnvio=q;const img=qs("preview-img-vistoria"),fp=qs("fotoPreview");if(img){img.src=q;img.style.display="block";}if(fp){fp.src=q;fp.style.display="block";}const b=urlToBytes(q),hash=b?await sha256Buf(b.buffer):await sha256Txt(q);st.vistoriaIa.sha256=hash;st.hashFoto=`Hash SHA-256: ${hash}`;setText("vistoria-hash-sha256",hash);setText("hashFoto",st.hashFoto);setText("status-vistoria-badge","Quadro Capturado");salvarRascunho();salvarRascunhoIa();notificar("Quadro do vídeo capturado em alta nitidez para a IA.");}catch(e){notificar("Falha ao capturar quadro do vídeo.");}}
+  function limparMidiaIa(){const vid=qs("preview-video-vistoria"),img=qs("preview-img-vistoria"),box=qs("preview-vistoria-box");if(vid){vid.pause();if(vid.src?.startsWith("blob:"))URL.revokeObjectURL(vid.src);vid.removeAttribute("src");vid.style.display="none";}if(img){img.removeAttribute("src");img.style.display="none";}if(box)box.style.display="none";["input-galeria-vistoria","input-camera-foto-vistoria","input-camera-video-vistoria"].forEach(id=>{const e=qs(id);if(e)e.value="";});st.vistoriaIa={...st.vistoriaIa,arquivoNome:"",arquivoTipo:"",sha256:"",base64:""};setText("status-vistoria-badge","Aguardando Mídia");attBotoesIa();salvarRascunhoIa();}
+
+  async function gerarLaudoIa(){
+    liberarVoz();if(!st.vistoriaIa.base64)return notificar("Selecione ou capture uma foto/vídeo antes.");
+    if(/^blob:|^data:video\//i.test(st.vistoriaIa.base64))return notificar("Capture um quadro do vídeo antes de enviar para a IA.");
+    const ctxTxt=montarContextoIa(),ta=qs("texto-boletim-vistoria"),btn=qs("btn-gerar-laudo-vistoria");
+    st.vistoriaIa.contexto=ctxTxt;setText("status-vistoria-badge","Analisando com IA...");if(btn){btn.disabled=true;btn.style.opacity=".65";}if(ta)ta.value="Consultando IA e processando evidência visual...\nAguarde...";
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),25000);
+    try{
+      let imgEnvio=st.vistoriaIa.base64;if(imgEnvio.startsWith("data:image/"))imgEnvio=await comprimirImg(imgEnvio,1280,.78);
+      const resp=await fetch(SARAH_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctrl.signal,body:JSON.stringify(construirEnvelope("laudo_visual_ia",{midia:{arquivoNome:st.vistoriaIa.arquivoNome||"evidencia.jpg",mimeType:"image/jpeg",sha256:st.vistoriaIa.sha256||st.hashFoto||"",imageBase64:imgEnvio}}))});
+      const txtBruto=await resp.text();let d=null;try{d=JSON.parse(txtBruto);}catch(e){}
+      if(!resp.ok)throw new Error(d?.error||d?.message||`HTTP ${resp.status}`);
+      const laudoFinal=orto(d?.laudo||d?.boletim||d?.analise||d?.resposta||d?.text||d?.result||d?.data?.laudo||txtBruto||"");
+      st.vistoriaIa.laudo=laudoFinal;if(ta)ta.value=laudoFinal;setText("status-vistoria-badge","Laudo IA Gerado");salvarRascunhoIa();
+      const sug=aplicarSugestoesIa(d);if(sug.riscoAplicado||sug.qtdOcorr>0){const p=[];if(sug.riscoAplicado)p.push(`risco R${st.riscos[0]}`);if(sug.qtdOcorr>0)p.push(`${sug.qtdOcorr} ocorrência(s)`);notificar(`Sugestões da IA confirmadas e aplicadas: ${p.join(" e ")}.`);}
+      falar("Laudo visual gerado pela inteligência artificial.");
+    }catch(err){
+      const mot=err?.name==="AbortError"?"Tempo esgotado (25s)":(err?.message||"Falha de rede");
+      const off=orto(`REGISTRO DE EVIDÊNCIA VISUAL (MODO CONTINGÊNCIA)\n--------------------------------------------------\nIniciativa: Projeto Cidadão Sensor — RARU NEXUS V11.2 PLUS\nContexto: ${ctxTxt}\nArquivo: ${st.vistoriaIa.arquivoNome||"evidencia.jpg"} (${st.vistoriaIa.arquivoTipo||"image/jpeg"})\nHash SHA-256: ${st.vistoriaIa.sha256||"pendente"}\nDiagnóstico preliminar: Evidência anexada para conferência participativa e encaminhamento técnico.\nDetalhe da conexão: ${mot}`);
+      st.vistoriaIa.laudo=off;if(ta)ta.value=off;setText("status-vistoria-badge","Contingência Local");salvarRascunhoIa();notificar("Sem resposta do Worker: laudo de contingência salvo.");
+    }finally{clearTimeout(timer);if(btn)btn.style.opacity="1";attBotoesIa();}
+  }
+
+  let vozes=[];
+  function popVozes(){if(!("speechSynthesis" in window))return;const sel=qs("select-voz-vistoria");if(!sel)return;try{vozes=window.speechSynthesis.getVoices()||[];}catch(e){vozes=[];}const cur=sel.value;sel.innerHTML='<option value="">Voz padrão do sistema</option>';const pt=vozes.filter(v=>/pt/i.test(v.lang)),lst=pt.length?pt:vozes;lst.forEach((v,i)=>{const o=document.createElement("option");o.value=v.name;o.textContent=`${v.name} (${v.lang||"pt-BR"})`+(i===0&&pt.length?" [PT]":"");sel.appendChild(o);});if(cur)sel.value=cur;}
+  function pararVozLaudo(){try{if("speechSynthesis" in window)window.speechSynthesis.cancel();}catch(e){}setText("label-voz-vistoria","Ouvir Laudo");}
+  function altVozLaudo(){
+    const tx=orto((qs("texto-boletim-vistoria")?.value||"").trim());
+    if(!("speechSynthesis" in window))return notificar("Síntese de voz não suportada neste navegador.");
+    if(window.speechSynthesis.speaking)return pararVozLaudo();
+    if(!tx)return notificar("Não há laudo para ler em voz alta.");
+    popVozes();const u=new SpeechSynthesisUtterance(tx),nv=qs("select-voz-vistoria")?.value||"",rate=parseFloat(qs("select-velocidade-vistoria")?.value||"1")||1,voz=(nv&&vozes.find(v=>v.name===nv))||vozes.find(v=>/^pt[-_]BR/i.test(v.lang))||vozes.find(v=>/pt/i.test(v.lang))||null;
+    if(voz)u.voice=voz;u.lang=voz?.lang||"pt-BR";u.rate=rate;u.pitch=1;u.onstart=()=>setText("label-voz-vistoria","Parar Voz");u.onend=u.onerror=pararVozLaudo;
+    try{window.speechSynthesis.cancel();window.speechSynthesis.speak(u);setText("label-voz-vistoria","Parar Voz");}catch(e){pararVozLaudo();notificar("Não foi possível iniciar a leitura por voz.");}
+  }
+  function aplicarObsIa(){const l=orto((qs("texto-boletim-vistoria")?.value||"").trim());if(!l)return notificar("Gere ou escreva um laudo primeiro.");const o=qs("obs");if(o)o.value=orto(o.value.trim()?`${o.value.trim()}\n\n[Laudo IA]: ${l}`:`[Laudo IA]: ${l}`);salvarRascunho();notificar("Laudo IA copiado para as observações de campo.");}
+  async function copiarLaudoIa(){const t=orto((qs("texto-boletim-vistoria")?.value||"").trim());if(!t)return notificar("Nada para copiar.");try{await navigator.clipboard.writeText(t);}catch(e){const ta=qs("texto-boletim-vistoria");if(ta){ta.select();document.execCommand("copy");}}notificar("Laudo IA copiado.");}
+
+  async function assinarDoc(){liberarVoz();const nome=orto((qs("nomeResp")?.value||"").trim());if(!nome)return window.alert("Digite o nome completo do(a) agente comunitário(a) para assinar.");const cpf=(qs("cpfResp")?.value||"").trim(),mat=orto((qs("matResp")?.value||"").trim()),dh=agora(),h=await sha256Txt(`${nome}|${cpf}|${mat}|${dh}|${st.hashFoto}|${st.selMun.n}|${qs("bairro")?.value||""}`);Object.assign(st,{nomeAss:nome,cpfAss:cpf,matAss:mat,dataHoraAss:dh,hashAss:h});setText("statusAss",`Assinado por: ${nome} — ${dh}`);setText("hashAss",`Hash SHA-256: ${h}`);salvarRascunho();falar("Documento assinado digitalmente.");}
+  function limparAss(){Object.assign(st,{nomeAss:"",cpfAss:"",matAss:"",dataHoraAss:"",hashAss:""});["nomeResp","cpfResp","matResp"].forEach(id=>{const e=qs(id);if(e)e.value="";});setText("statusAss","Não assinado ainda.");setText("hashAss","");salvarRascunho();}
+
+  function construirTextoBoletim(b){
+    const gps=b.gps?.lat?`${Number(b.gps.lat).toFixed(6)}, ${Number(b.gps.lon).toFixed(6)} (±${b.gps.acc||"-"} m)`:"não capturado",cl=b.clima!=null?`${b.clima} °C — vento ${b.vento} km/h — chuva ${b.chuva} mm`:`vento ${b.vento} km/h — chuva ${b.chuva} mm`,ass=b.nomeAss?`Responsável: ${b.nomeAss}${b.cpfAss?" | CPF: "+b.cpfAss:""}${b.matAss?" | Identificação/Coletivo: "+b.matAss:""}\nAssinado em: ${b.dataHoraAss}\nHash Assinatura: ${b.hashAss}`:"Pendente de assinatura digital",fC=orto(b.frente||st.selFrente),mC=orto(b.mun||st.selMun.n),baC=orto(b.bairro||"-"),ruC=orto(b.rua||"-"),reC=orto(b.ref||"-"),obC=orto(b.obs||"-"),hCurto=String(b.hash||"").replace(/^Hash SHA-256:\s*/i,"").slice(0,16)||"sem-hash";
+    return orto(`==================================================\nCARIMBO DE REGISTRO • BOLETIM DE RISCOS PARTICIPATIVO\nCódigo do Boletim : ${b.codigo}\nIniciativa : Projeto Cidadão Sensor • RARU NEXUS V11.2 PLUS\nNatureza do Dado : Ciência Cidadã • Registro comunitário participativo (RRD) em apoio à redução de riscos de desastres e resiliência climática\nTerritório : ${baC} • ${mC} - RJ\nRegistro / Hash : ${b.data} • GPS [${gps}] • SHA-256 [${hCurto}...]\n==================================================\n\nFrente / Coletivo : ${fC}\nMunicípio : ${mC} (Cód. Territorial: ${b.ip||st.selMun.ip})\nBairro / Comunidade: ${baC}\nRua / Logradouro : ${ruC}\nPonto de Referência: ${reC}\nCoordenadas GPS : ${gps}\nCondição Climática: ${cl} (Índice Local: ${corRisco(b.chuva||0,b.vento||0)[3]})\nClassificação Técnico-Comunitária de Risco Socioambiental: ${fmtRisco(b.riscos)}\nTipos de Ocorrência: ${b.tipos?.length?b.tipos.map(orto).join(", "):"não informado"}\nObservações de Campo: ${obC}\nIntegridade da Foto: ${b.hash||"não capturada"}\nEncaminhamento: Registro destinado às providências cabíveis para melhoria do quadro.\n\n--------------------------------------------------\nASSINATURA DO(A) AGENTE COMUNITÁRIO(A):\n${ass}`);
+  }
+  function montarBolAtual(){const r=st.sessaoBoletins.length+1,codigo=`BRP-${codData()}-${String(r).padStart(2,"0")}`,laudoAtual=orto((qs("texto-boletim-vistoria")?.value||st.vistoriaIa.laudo||"").trim()),obj={codigo,data:agora(),mun:st.selMun.n,ip:st.selMun.ip,frente:orto(st.selFrente),bairro:orto((qs("bairro")?.value||"").trim()),rua:orto((qs("rua")?.value||"").trim()),ref:orto((qs("ref")?.value||"").trim()),obs:orto((qs("obs")?.value||"").trim()),laudoIa:laudoAtual,foto:st.foto||st.vistoriaIa.base64||"",hash:st.hashFoto||(st.vistoriaIa.sha256?`Hash SHA-256: ${st.vistoriaIa.sha256}`:""),gps:st.gps,clima:st.clima,vento:st.vento,chuva:st.chuva,riscos:[...st.riscos],tipos:[...st.tiposSel].map(orto),nomeAss:orto(st.nomeAss),cpfAss:st.cpfAss,matAss:orto(st.matAss),dataHoraAss:st.dataHoraAss,hashAss:st.hashAss};obj.texto=construirTextoBoletim(obj);return obj;}
+
+  async function gerarBol(){liberarVoz();const b=montarBolAtual();st.sessaoBoletins.push(b);salvarSessao();salvarAparelho(b);await abrirItem(b,"Boletim Individual","boletim_unico");}
+  function proxPonto(){liberarVoz();st.foto="";st.hashFoto="";st.fotoAtivaParaEnvio="";st.tiposSel=[];["rua","ref","obs"].forEach(id=>{const e=qs(id);if(e)e.value="";});const fp=qs("fotoPreview");if(fp){fp.src="";fp.style.display="none";}setText("hashFoto","");montarTipos([]);setText("tiposTexto","Selecionados: nenhum.");salvarRascunho();notificar("Campos do ponto limpos. Municípios, frente, clima e assinatura mantidos.");falar("Pronto para o próximo ponto de vistoria.");}
+
+  function montarConsolidado(lista,orig){
+    const porR={};[1,2,3,4].forEach(n=>porR[n]=lista.filter(b=>(b.riscos||[]).includes(n)).length);
+    const semR=lista.filter(b=>!b.riscos?.length).length,contO={};lista.forEach(b=>(b.tipos||[]).forEach(t=>{const tc=orto(t);contO[tc]=(contO[tc]||0)+1;}));
+    const resO=Object.keys(contO).length?Object.entries(contO).map(([k,v])=>`• ${k}: ${v}`).join("\n"):"• Nenhuma ocorrência categorizada nos pontos registrados.";
+    return orto(`==================================================\nRELATÓRIO TÉCNICO-COMUNITÁRIO CONSOLIDADO\nIniciativa : Projeto Cidadão Sensor • RARU NEXUS V11.2 PLUS\nFrente / Coletivo : ${orto(st.selFrente)}\nOrigem do Consolidado: ${orig}\nMunicípio Base : ${st.selMun.n} (Cód. Territorial: ${st.selMun.ip})\nGerado em : ${agora()}\nNatureza do Dado : Ciência Cidadã • Registro comunitário participativo (RRD) em apoio à redução de riscos de desastres e resiliência climática\n==================================================\n\n1. SÍNTESE QUANTITATIVA DO LEVANTAMENTO\n• Total de Boletins Participativos Consolidados: ${lista.length}\n• Classificação Técnico-Comunitária (R1 a R4): R1: ${porR[1]} | R2: ${porR[2]} | R3: ${porR[3]} | R4: ${porR[4]} | Sem risco: ${semR}\n\n2. OCORRÊNCIAS IDENTIFICADAS\n${resO}\n\n3. DETALHAMENTO DOS BOLETINS E EVIDÊNCIAS FOTOGRÁFICAS\n${lista.map((b,i)=>`-------------------- PONTO ${i+1} DE ${lista.length} --------------------\n${orto(construirTextoBoletim(b))}`).join("\n\n")}\n\n==================================================\nENCAMINHAMENTO INSTITUCIONAL E COMUNITÁRIO\nRelatório consolidado para ciência, registro e providências cabíveis junto aos órgãos competentes e coletivos comunitários.\n==================================================`);
+  }
+  async function aplicarCons(lista,orig,pref,falaMsg,rot){const rel=montarConsolidado(lista,orig);if(qs("relatorio"))qs("relatorio").value=rel;setText("tipoDocAtivo",`Relatório Técnico-Comunitário Consolidado (${lista.length} ${rot})`);const evs=lista.filter(b=>b.foto).map((b,i)=>({foto:b.foto,legenda:`${rot==="pontos"?"Ponto":"Registro"} ${i+1} (${b.codigo||"Sem código"}) — ${b.bairro||b.mun}${b.rua?" ("+b.rua+")":""}`,hashFoto:b.hash,assinatura:b.nomeAss?`${b.nomeAss} (${b.dataHoraAss})`:"Pendente",hashAss:b.hashAss}));await exibirPdf(rel,evs,pref,st.selMun.n,lista.find(b=>b.foto)?.foto||st.foto||"","consolidado");falar(falaMsg);}
+  async function consSessao(){liberarVoz();if(!st.sessaoBoletins.length)return window.alert("Adicione pelo menos 1 Boletim Participativo à sessão antes de consolidar.");await aplicarCons(st.sessaoBoletins,`SESSÃO DE CAMPO (${st.sessaoBoletins.length} BOLETINS)`,"Relatorio_Tecnico_Comunitario_Consolidado","Sessão consolidada em Relatório Técnico-Comunitário.","pontos");}
+  async function consSalvos(){liberarVoz();const s=carregarLista();if(!s.length)return window.alert("Não há boletins salvos no aparelho para consolidar.");await aplicarCons(s,`HISTÓRICO SALVO NO APARELHO (${s.length} BOLETINS)`,"Relatorio_Consolidado_Salvos","Todos os boletins salvos foram consolidados.","salvos");}
+
+  function baixarUrl(url,nome){const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();document.body.removeChild(a);}
+  const urlToFile=(u,nome,mime)=>{const b=urlToBytes(u);return b?new File([b],nome,{type:mime}):null;};
+  function abrirZapTexto(t){const tx=orto(t),enc=encodeURIComponent(tx),url=`https://api.whatsapp.com/send?text=${enc.length>3500?encodeURIComponent("Relatório de vistoria gerado. O texto completo foi copiado para a área de transferência — use Colar na conversa."):enc}`;try{const w=window.open(url,"_blank","noopener,noreferrer");if(!w)window.location.href=url;}catch(e){window.location.href=url;}}
+  async function copiarRel(){liberarVoz();const t=orto((qs("relatorio")?.value||st.relGerado||"").trim());if(!t)return window.alert("Gere um Boletim ou Relatório primeiro.");try{await navigator.clipboard.writeText(t);}catch(e){const ta=qs("relatorio");if(ta){ta.select();document.execCommand("copy");}}notificar("Relatório copiado para a área de transferência.");}
+  function baixarPdf(){if(!st.pdfBase64Url)return window.alert("Gere o Boletim ou Relatório primeiro.");baixarUrl(st.pdfBase64Url,st.pdfNomeArquivo||"Boletim_Cidadao_Sensor.pdf");notificar("PDF baixado no aparelho.");}
+  async function zapPdfFoto(){liberarVoz();const rel=orto((qs("relatorio")?.value||st.relGerado||"").trim());if(!rel)return window.alert("Gere um Boletim ou Relatório primeiro.");if(!st.pdfBase64Url)await exibirPdf(rel,st.foto?[{foto:st.foto,legenda:st.selMun.n,hashFoto:st.hashFoto,assinatura:st.nomeAss||"Pendente",hashAss:st.hashAss}]:[],"Boletim_Participativo",st.selMun.n,st.foto||"","boletim_unico");try{await navigator.clipboard.writeText(rel);}catch(e){}const fRaw=st.fotoAtivaParaEnvio||st.foto||st.vistoriaIa.base64||"";let fAlta="";if(fRaw&&!fRaw.startsWith("blob:")){try{fAlta=await comprimirImg(fRaw,1280,.82);}catch(e){fAlta=fRaw;}}const nomePdf=st.pdfNomeArquivo||`Boletim_Participativo_${Date.now()}.pdf`,nomeImg=`CidadaoSensor_Foto_${Date.now()}.jpg`,arqs=[urlToFile(st.pdfBase64Url,nomePdf,"application/pdf"),fAlta?urlToFile(fAlta,nomeImg,"image/jpeg"):null].filter(Boolean);if(arqs.length&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:arqs})){await navigator.share({title:"Projeto Cidadão Sensor — PDF, Foto e Relatório",text:rel,files:arqs});return notificar("PDF, foto e relatório enviados.");}}catch(e){if(e?.name==="AbortError")return;}}baixarUrl(st.pdfBase64Url,nomePdf);if(fAlta)baixarUrl(fAlta,nomeImg);notificar("PDF e foto salvos no aparelho. Abrindo WhatsApp...");setTimeout(()=>abrirZapTexto(`${rel}\n\n[Arquivos salvos no aparelho: ${nomePdf}${fAlta?" e "+nomeImg:""} — anexe na conversa do WhatsApp]`),400);}
+  async function enviarDrive(){liberarVoz();const rel=orto((qs("relatorio")?.value||st.relGerado||"").trim());if(!rel||!st.pdfBase64Url)return window.alert("Gere um Boletim ou Relatório com PDF antes de enviar ao Google Drive.");try{await navigator.clipboard.writeText(rel);}catch(e){}const nomePdf=st.pdfNomeArquivo||`Boletim_Participativo_${Date.now()}.pdf`,arq=urlToFile(st.pdfBase64Url,nomePdf,"application/pdf");if(arq&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[arq]})){await navigator.share({title:nomePdf,text:rel,files:[arq]});return notificar("Selecione o Google Drive para salvar o PDF.");}}catch(e){if(e?.name==="AbortError")return;}}baixarUrl(st.pdfBase64Url,nomePdf);notificar("PDF baixado e texto copiado. Abra o app Google Drive e faça o upload do arquivo.");}
+
+  function limparForm(){
+    if(!window.confirm("Limpar todos os campos desta vistoria e desligar a câmera?"))return;
+    desligarCamera();Object.assign(st,{foto:"",hashFoto:"",fotoAtivaParaEnvio:"",gps:{lat:0,lon:0,acc:""},clima:null,umidade:null,vento:0,chuva:0,riscos:[],tiposSel:[],pdfBase64Url:"",pdfNomeArquivo:"",relGerado:""});
+    ["bairro","rua","ref","obs","chuvaManual","ventoManual","relatorio"].forEach(id=>{const e=qs(id);if(e)e.value="";});
+    const fp=qs("fotoPreview");if(fp){fp.src="";fp.style.display="none";}const pv=qs("previewPdf");if(pv){pv.removeAttribute("src");pv.style.display="none";}
+    attEnvio();setText("hashFoto","");setText("gpsTexto","GPS: não capturado");attGpsHud(false);setText("climaTexto","Clima: não consultado");
+    aplicarCardRisco(0,0);syncRisco([]);montarTipos([]);setText("tiposTexto","Selecionados: nenhum.");setText("tipoDocAtivo","Aguardando geração");
+    limparAss();limparMidiaIa();localStorage.removeItem(K.rascunho);localStorage.removeItem(K.ia);falar("Formulário limpo.");
+  }
+
+  function bindEventos(){
+    const on=(id,ev,fn)=>{const e=qs(id);if(e)e.addEventListener(ev,fn);};
+    on("btnAtivarVoz","click",liberarVoz);on("btnSom","click",alternarVoz);on("btnLigar","click",ligarCamera);on("btnDesligar","click",desligarCamera);
+    on("btnCapturar","click",capturarFoto);on("arqFoto","change",subirFoto);on("corScanner","change",e=>mudarCor(e.target.value));
+    on("rangeZoom","input",e=>aplicarZoom(e.target.value));on("btnMenos","click",()=>ajustarZoom(-.2));on("btnMais","click",()=>ajustarZoom(.2));on("btnResetZoom","click",()=>aplicarZoom(1));
+    on("btnGPS","click",pegarGPS);on("btnClima","click",pegarClima);on("btnTestarAlertas","click",testarAlertas);
+    on("btnCemaden","click",()=>{liberarVoz();SirenesEmergencia.alternar("cemaden");});on("btnRusso","click",()=>{liberarVoz();SirenesEmergencia.alternar("russo");});
+    root.querySelectorAll(".chip.risco-comunitario").forEach((btn,idx)=>btn.addEventListener("click",()=>definirRisco(idx)));
+    on("btn-abrir-galeria-ia","click",()=>qs("input-galeria-vistoria")?.click());on("btn-abrir-foto-ia","click",()=>qs("input-camera-foto-vistoria")?.click());on("btn-abrir-video-ia","click",()=>qs("input-camera-video-vistoria")?.click());
+    on("input-galeria-vistoria","change",e=>procMidiaIa(e.target.files?.[0],false));on("input-camera-foto-vistoria","change",e=>procMidiaIa(e.target.files?.[0],false));on("input-camera-video-vistoria","change",e=>procMidiaIa(e.target.files?.[0],true));
+    on("btn-capturar-frame-video","click",capturarQuadroVideo);on("btn-gerar-laudo-vistoria","click",gerarLaudoIa);on("btn-limpar-midia-ia","click",limparMidiaIa);
+    on("btn-voz-vistoria","click",altVozLaudo);on("btn-aplicar-obs-ia","click",aplicarObsIa);on("btn-copiar-vistoria","click",copiarLaudoIa);
+    on("contexto-vistoria-ia","input",salvarRascunhoIa);on("texto-boletim-vistoria","input",salvarRascunhoIa);
+    on("btnAssinar","click",assinarDoc);on("btnLimparAss","click",limparAss);on("btnLimparRasc","click",limparForm);
+    on("btnGerarBoletim","click",gerarBol);on("btnNovoPonto","click",proxPonto);on("btnConsolidarSessao","click",consSessao);on("btnConsolidarSalvos","click",consSalvos);
+    on("btnCopiar","click",copiarRel);on("btnBaixarPdf","click",baixarPdf);on("btnZapPdfFoto","click",zapPdfFoto);on("btnEnviarDrive","click",enviarDrive);
+    on("btnSalvarNomeSarah","click",salvarNomeSarah);on("btnEnviarSarah","click",enviarSarah);on("entradaSarah","keydown",e=>{if(e.key==="Enter")enviarSarah();});
+    ["bairro","rua","ref","obs","chuvaManual","ventoManual"].forEach(id=>on(id,"input",salvarRascunho));
+    if("speechSynthesis" in window){window.speechSynthesis.onvoiceschanged=popVozes;popVozes();}
+  }
+
+  montarSelects();montarTipos([]);carregarRascunho();carregarRascunhoIa();carregarSessao();carregarSarah();renderLista();attEnvio();attBotoesIa();bindEventos();
+  window.addEventListener("beforeunload",()=>{desligarCamera();SirenesEmergencia.parar("SAIDA");pararVozLaudo();});
+  })();
+  </script>
+</body>
+</html>
