@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Radar Meteorológico • SARAH AI NEXUS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+tailwind.config = { darkMode: "class", theme: { extend: { fontFamily: { display: ['Orbitron', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }, colors: { void: "#030712", deepSpace: "#041125", cyberCyan: "#00F2FE" } } } };
+</script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<style>
+@keyframes radarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.animate-radar-sweep { animation: radarSpin 4s linear infinite; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; background: #030712; color: #E2E8F0; overflow-x: hidden; }
+.cyber-button { background: linear-gradient(135deg, rgba(0,242,254,.15), rgba(56,189,248,.25)); border: 1px solid #00F2FE; color: #00F2FE !important; font-family: 'Orbitron', sans-serif; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; border-radius: 12px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: .2s; box-shadow: 0 0 15px rgba(0,242,254,.2); }
+.cyber-button:hover { background: linear-gradient(135deg, #00F2FE, #38BDF8); color: #030712 !important; }
+</style>
+</head>
+<body class="bg-void text-slate-200 p-3 sm:p-5 flex justify-center">
+<div id="radar-root" class="w-full max-w-[640px]"></div>
+
+<script>
+(function (global) {
+  "use strict";
+  const CIDADES_92_NOMES = ["Angra dos Reis","Aperibé","Araruama","Areal","Armação dos Búzios","Arraial do Cabo","Barra do Piraí","Barra Mansa","Belford Roxo","Bom Jardim","Bom Jesus do Itabapoana","Cabo Frio","Cachoeiras de Macacu","Cambuci","Campos dos Goytacazes","Cantagalo","Carapebus","Cardoso Moreira","Carmo","Casimiro de Abreu","Comendador Levy Gasparian","Conceição de Macabu","Cordeiro","Duas Barras","Duque de Caxias","Engenheiro Paulo de Frontin","Guapimirim","Iguaba Grande","Itaboraí","Itaguaí","Italva","Itaocara","Itaperuna","Itatiaia","Japeri","Laje do Muriaé","Macaé","Macuco","Magé","Mangaratiba","Maricá","Mendes","Mesquita","Miguel Pereira","Miracema","Natividade","Nilópolis","Niterói","Nova Friburgo","Nova Iguaçu","Paracambi","Paraíba do Sul","Paraty","Paty do Alferes","Petrópolis","Pinheiral","Piraí","Porciúncula","Porto Real","Quatis","Queimados","Quissamã","Resende","Rio Bonito","Rio Claro","Rio das Flores","Rio das Ostras","Rio de Janeiro","Santa Maria Madalena","Santo Antônio de Pádua","São Fidélis","São Francisco de Itabapoana","São Gonçalo","São João da Barra","São João de Meriti","São José de Ubá","São José do Vale do Rio Preto","São Pedro da Aldeia","São Sebastião do Alto","Sapucaia","Saquarema","Seropédica","Silva Jardim","Sumidouro","Tanguá","Teresópolis","Trajano de Moraes","Três Rios","Valença","Varre-Sai","Vassouras","Volta Redonda"].sort((a, b) => b.length - a.length);
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  const numVal = (v) => { const n = parseFloat(String(v || "0").replace(",", ".").replace(/[^\d.-]/g, "")); return Number.isNaN(n) ? 0 : n; };
+
+  function detectarModoEMunicipio(ctx = {}) {
+    const q = norm(ctx.pergunta);
+    let modo = ctx.modoVisualizacao === "goes" ? "goes" : (ctx.modoVisualizacao === "waze" ? "waze" : "radar"), municipio = ctx.municipio ? String(ctx.municipio).trim() : "Mesquita";
+    if (/\b(waze|transito|trânsito|rota|via|interdicao|interdição)\b/.test(q)) modo = "waze";
+    else if (/\b(goes|satelite|nuvem|nuvens|infravermelho)\b/.test(q)) modo = "goes";
+    else if (/\b(radar|chuva|chuvas|rainviewer|vento)\b/.test(q)) modo = "radar";
+    for (const cid of CIDADES_92_NOMES) { if (q.includes(norm(cid))) { municipio = cid; break; } }
+    return { modo, municipio };
+  }
+
+  function montarRespostaPontosOuChuvaForte(ctx, modo, municipio) {
+    const q = norm(ctx.pergunta), pediuPontos = /\b(ponto|pontos|critico|criticos|mapeado|sensivel|sensiveis)\b/.test(q), pediuChuva = /\b(chuva forte|temporal|temporais|pancada|pancadas|aguaceiro|alagamento|enchente|encosta)\b/.test(q);
+    if (!pediuPontos && !pediuChuva) return null;
+    const tel = ctx.telemetria || null, mm = tel ? numVal(tel.chuva) : 0, prob = tel ? numVal(tel.probChuva) : 0, risco = (tel && tel.risco) || "sem telemetria carregada";
+    const camada = modo === "goes" ? "Satélite GOES-19" : (modo === "waze" ? "Waze viário e rotas" : "Radar tático e chuva"), forte = mm >= 10 || prob >= 70, instavel = mm > 0 || prob >= 40;
+    const lista = Array.isArray(ctx.pontosCriticos) ? ctx.pontosCriticos : [], doMun = lista.filter(p => !p.municipio || norm(p.municipio) === norm(municipio));
+    const citar = (doMun.length ? doMun : lista).slice(0, 4).map(p => `${p.titulo || p.nome || "Ponto"} (${p.municipio || municipio}${p.statusComposto ? `, ${p.statusComposto}` : ""})`).join("; ");
+    const sufixo = citar ? ` Pontos sensíveis pré-mapeados: ${citar}.` : "";
+    if (pediuPontos && pediuChuva) {
+      if (forte) return `Atenção em ${municipio} (${camada}): chuva forte ou alerta elevado com ${mm.toFixed(1)} mm e chance de ${prob}% (${risco}). Acompanhe os pontos sensíveis pré-mapeados sem exposição na rua.${sufixo}`;
+      if (instavel) return `Em ${municipio} (${camada}): instabilidade com ${mm.toFixed(1)} mm e chance de ${prob}% (${risco}), abaixo do limiar de chuva forte.${sufixo}`;
+      return `Em ${municipio} (${camada}): sem chuva forte nem alerta alto agora (${mm.toFixed(1)} mm, chance de ${prob}%, ${risco}). Pontos sensíveis prontos para cruzamento automático.${sufixo}`;
+    }
+    if (pediuPontos) return `Pontos críticos em ${municipio} (${camada}): ${mm.toFixed(1)} mm de chuva e ${prob}% de chance (${risco}). ${(forte || instavel) ? "Priorize drenagem, alagamento e encosta." : "Mapeamento prévio em tempo seco pronto."}${sufixo}`;
+    if (forte) return `Alerta de chuva forte em ${municipio} (${camada}): ${mm.toFixed(1)} mm e chance de ${prob}% (${risco}).${sufixo}`;
+    if (instavel) return `Em ${municipio} (${camada}): chuva de ${mm.toFixed(1)} mm e chance de ${prob}% (${risco}), sem chuva forte confirmada agora.${sufixo}`;
+    return `Sem chuva forte registrada em ${municipio} (${camada}) no momento: ${mm.toFixed(1)} mm, chance de ${prob}% e status ${risco}.${sufixo}`;
+  }
+
+  function gerarRespostaLocal(ctx = {}) {
+    const { modo, municipio } = detectarModoEMunicipio(ctx), esp = montarRespostaPontosOuChuvaForte(ctx, modo, municipio);
+    if (esp) return { resposta: esp, modo, municipio, origem: "mecanismo-local-especifico" };
+    const camada = modo === "goes" ? "Satélite GOES-19" : (modo === "waze" ? "Waze viário e rotas" : "Radar tático e chuva"), tel = municipio === ctx.municipio ? ctx.telemetria : null;
+    if (!tel) return { resposta: `Aqui é a Sarah. Ajustando para ${municipio} em ${camada}. Sincronizando dados meteorológicos desse município.`, modo, municipio, origem: "mecanismo-local-sem-telemetria" };
+    const acum7d = (Array.isArray(tel.forecast7d) ? tel.forecast7d : []).reduce((s, d) => s + (Number(d && d.chuvaTotalMm) || 0), 0).toFixed(1);
+    if (ctx.acao === "comparar") return { resposta: `Comparando ${municipio} e ${ctx.municipioComparacao || "Nova Iguaçu"} em ${camada}. Em ${municipio}: ${tel.temp || "--"}, chuva ${tel.chuva || "--"}, chance ${tel.probChuva || "--"} e risco ${tel.risco || "--"}. Acumulado 7 dias: ${acum7d} mm.`, modo, municipio, origem: "mecanismo-local-comparacao" };
+    const base = `Em ${municipio}, camada ${camada}: temperatura ${tel.temp || "--"}, umidade ${tel.umi || "--"}, chuva ${tel.chuva || "--"} (${tel.probChuva || "--"}), vento ${tel.vento || "--"} e risco ${tel.risco || "--"}. Acumulado de 7 dias: ${acum7d} mm.`;
+    return { resposta: ctx.pergunta && String(ctx.pergunta).trim() ? `Sobre "${String(ctx.pergunta).trim()}": ${base}` : base, modo, municipio, origem: "mecanismo-local-resumo" };
+  }
+
+  async function resolverComWorkerOuLocal(endpointUrl, payloadObj, fallbackLocalFn) {
+    const det = detectarModoEMunicipio(payloadObj), localBase = typeof fallbackLocalFn === "function" ? fallbackLocalFn(payloadObj, det) : gerarRespostaLocal(payloadObj), baseUrl = String(endpointUrl || "").trim().replace(/\/+$/, "");
+    if (!baseUrl) return localBase;
+    const corpo = JSON.stringify(payloadObj);
+    for (const rota of ["/sarah", ""]) {
+      try {
+        const resp = await fetch(`${baseUrl}${rota}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: corpo });
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({})), temEsp = Boolean(montarRespostaPontosOuChuvaForte(payloadObj, det.modo, det.municipio));
+          return { resposta: temEsp ? localBase.resposta : (data.resposta || data.fala || data.texto || data.reply || localBase.resposta), modo: data.modo === "goes" || data.modo === "radar" || data.modo === "waze" ? data.modo : det.modo, municipio: data.municipio || det.municipio, origem: "sarah-ia" };
+        }
+      } catch (e) {}
+    }
+    return localBase;
+  }
+
+  global.MecanismoSarahRadarLocal = { nome: "MecanismoSarahRadarLocal", normalizarTexto: norm, extrairNumero: numVal, detectarModoEMunicipio, montarRespostaPontosOuChuvaForte, gerarRespostaLocal, resolverComWorkerOuLocal };
+})(typeof window !== "undefined" ? window : this);
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+const _E = atob("aHR0cHM6Ly9zYXJhaC1lbnZlbG9wZS5waGFudHJvcmZpcm1vMDgud29ya2Vycy5kZXY="), CHAVE_PONTOS_RISCO = "raru_pontos_risco_comunidade_v1", INTERVALO_10_MIN_MS = 600000;
+
+const MUNICIPIOS_92 = [
+  ["Mesquita",-22.78,-43.43],["Angra dos Reis",-23.00,-44.31],["Aperibé",-21.62,-42.10],["Araruama",-22.87,-42.33],["Areal",-22.23,-43.11],["Armação dos Búzios",-22.75,-41.88],["Arraial do Cabo",-22.96,-42.02],["Barra do Piraí",-22.47,-43.81],["Barra Mansa",-22.54,-44.17],["Belford Roxo",-22.76,-43.39],["Bom Jardim",-22.15,-42.41],["Bom Jesus do Itabapoana",-21.14,-41.67],["Cabo Frio",-22.88,-42.01],["Cachoeiras de Macacu",-22.46,-42.65],["Cambuci",-21.56,-41.90],["Campos dos Goytacazes",-21.75,-41.32],["Cantagalo",-21.97,-42.36],["Carapebus",-22.21,-41.65],["Comendador Levy Gasparian",-22.03,-43.20],["Carmo",-21.92,-42.61],["Casimiro de Abreu",-22.48,-42.20],["Duque de Caxias",-22.78,-43.31],["Engenheiro Paulo de Frontin",-22.54,-43.68],["Guapimirim",-22.53,-42.98],["Iguaba Grande",-22.84,-42.22],["Itaboraí",-22.74,-42.85],["Itaguaí",-22.85,-43.77],["Italva",-21.42,-41.74],["Itaocara",-21.47,-42.07],["Itaperuna",-21.20,-41.88],["Itatiaia",-22.49,-44.56],["Japeri",-22.64,-43.65],["Laje do Muriaé",-21.20,-42.12],["Macaé",-22.37,-41.78],["Macuco",-21.98,-42.49],["Magé",-22.65,-43.04],["Mangaratiba",-22.95,-44.04],["Maricá",-22.91,-42.81],["Mendes",-22.52,-43.73],["Miguel Pereira",-22.45,-43.46],["Miracema",-21.41,-42.19],["Natividade",-21.04,-41.97],["Nilópolis",-22.81,-43.41],["Niterói",-22.88,-43.11],["Nova Friburgo",-22.28,-42.53],["Nova Iguaçu",-22.75,-43.45],["Paracambi",-22.61,-43.71],["Paraíba do Sul",-22.16,-43.29],["Paraty",-23.22,-44.71],["Paty do Alferes",-22.42,-43.43],["Petrópolis",-22.50,-43.17],["Pinheiral",-22.51,-44.00],["Piraí",-22.62,-43.89],["Porciúncula",-20.97,-42.04],["Porto Real",-22.41,-44.28],["Quatis",-22.41,-44.25],["Queimados",-22.71,-43.55],["Quissamã",-22.10,-41.47],["Resende",-22.47,-44.44],["Rio Bonito",-22.70,-42.62],["Rio Claro",-22.73,-44.13],["Rio das Flores",-22.52,-43.70],["Rio das Ostras",-22.52,-41.94],["Rio de Janeiro",-22.90,-43.17],["Santa Maria Madalena",-21.95,-42.00],["Santo Antônio de Pádua",-21.53,-42.18],["São Fidélis",-21.64,-41.74],["São Francisco de Itabapoana",-21.46,-41.11],["São Gonçalo",-22.82,-43.05],["São João da Barra",-21.64,-41.05],["São João de Meriti",-22.80,-43.37],["São José de Ubá",-21.35,-41.94],["São José do Vale do Rio Preto",-22.15,-43.15],["São Pedro da Aldeia",-22.84,-42.10],["São Sebastião do Alto",-21.95,-42.13],["Sapucaia",-21.99,-43.13],["Saquarema",-22.91,-42.50],["Seropédica",-22.74,-43.70],["Silva Jardim",-22.65,-42.38],["Sumidouro",-22.04,-42.67],["Tanguá",-22.72,-42.70],["Teresópolis",-22.41,-42.96],["Trajano de Moraes",-22.06,-42.06],["Três Rios",-22.11,-43.21],["Valença",-22.25,-43.70],["Varre-Sai",-20.93,-41.86],["Vassouras",-22.40,-43.66],["Volta Redonda",-22.52,-44.10]
+].map(([n, lat, lon]) => ({ n, lat, lon }));
+
+const PONTOS_BACIAS = [
+  { rh: 'RH I', nome: 'Angra dos Reis', lat: -23.05, lon: -44.35 },{ rh: 'RH II', nome: 'Mesquita', lat: -22.65, lon: -43.70 },{ rh: 'RH III', nome: 'Volta Redonda', lat: -22.45, lon: -44.15 },
+  { rh: 'RH IV', nome: 'Petrópolis', lat: -22.35, lon: -43.05 },{ rh: 'RH V', nome: 'Rio de Janeiro', lat: -22.75, lon: -43.15 },{ rh: 'RH VI', nome: 'Cabo Frio', lat: -22.85, lon: -42.30 },
+  { rh: 'RH VII', nome: 'Nova Friburgo', lat: -22.00, lon: -42.35 },{ rh: 'RH VIII', nome: 'Macaé', lat: -22.30, lon: -41.95 },{ rh: 'RH IX', nome: 'Campos dos Goytacazes', lat: -21.55, lon: -41.45 }
+];
+
+const PONTOS_RISCO_INICIAIS = [
+  { id: "pt-sebinho-01", municipio: "Mesquita", titulo: "Calha e via — Rua Amazonas / Sebinho", tipo: "alagamento", nivelBase: "alto", lat: -22.7825, lon: -43.4314, observacao: "Acúmulo rápido de água em chuvas intensas." },
+  { id: "pt-sebinho-02", municipio: "Mesquita", titulo: "Encosta e drenagem — Av. Dr. Álvaro Lessa", tipo: "encosta", nivelBase: "alto", lat: -22.7842, lon: -43.4295, observacao: "Monitorar infiltração, escoamento e umidade prolongada." }
+];
+
+const normalizarForecast7d = (m) => (m && Array.isArray(m.forecast7d) && m.forecast7d.length > 0) ? m.forecast7d.slice(0, 7) : Array.from({ length: 7 }, (_, i) => ({
+  data: new Date(Date.now() + i * 86400000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+  tMin: m?.tMin ?? 21, tMax: m?.tMax ?? 30, chuvaTotalMm: (i === 0 && m?.chuvaNum != null) ? Number(m.chuvaNum).toFixed(1) : "0.0",
+  probMaxPct: (i === 0 && (m?.probNum ?? m?.chuva) != null) ? (m.probNum ?? m.chuva) : 15, rajadaMaxKmh: m?.rajadaNum ?? 18
+}));
+
+function RadarMeteorologicoModule({ perfilVozId = "sarah" }) {
+  const obterCanal = () => {
+    try {
+      const g = (typeof window !== "undefined" && window.SARAH_PROXY_URL) ? String(window.SARAH_PROXY_URL).trim() : "";
+      if (g) return /^https?:\/\//i.test(g) ? g.replace(/\/+$/, "") : `https://${g.replace(/^\/+|\/+$/g, "")}`;
+    } catch {}
+    return _E;
+  };
+  const carregarPontos = () => { try { const p = JSON.parse(localStorage.getItem(CHAVE_PONTOS_RISCO) || "[]"); if (Array.isArray(p) && p.length) return p; } catch {} return PONTOS_RISCO_INICIAIS; };
+
+  const [dados, setDados] = useState({}), [status, setStatus] = useState('Conectando Open-Meteo & GOES-19 (ciclo 10 min)...'), [ultimaSync, setUltimaSync] = useState('--:--:--'), [cidadeSel1, setCidadeSel1] = useState('Mesquita'), [cidadeSel2, setCidadeSel2] = useState('Nova Iguaçu'), [filtroMunicipio, setFiltroMunicipio] = useState(''), [modo, setModo] = useState('radar'), [iframeKey, setIframeKey] = useState(0), [aviso, setAviso] = useState('');
+  const [sarahStatus, setSarahStatus] = useState('Sarah pronta · Sincronização integrada ao radar'), [sarahUltimaFala, setSarahUltimaFala] = useState(''), [comandoSarah, setComandoSarah] = useState(''), [sarahFalando, setSarahFalando] = useState(false), [ouvindoMic, setOuvindoMic] = useState(false), [alertaAutoAtivo, setAlertaAutoAtivo] = useState(true);
+  const [pontosRisco, setPontosRisco] = useState(carregarPontos), [pontoSelecionado, setPontoSelecionado] = useState(() => carregarPontos()[0] || null), [editandoPontoId, setEditandoPontoId] = useState(null);
+  const [novoPontoTitulo, setNovoPontoTitulo] = useState(''), [novoPontoTipo, setNovoPontoTipo] = useState('alagamento'), [novoPontoNivel, setNovoPontoNivel] = useState('alto'), [novoPontoObs, setNovoPontoObs] = useState(''), [novoPontoLat, setNovoPontoLat] = useState(''), [novoPontoLon, setNovoPontoLon] = useState('');
+  const [jsonPainelAberto, setJsonPainelAberto] = useState(false), [jsonTexto, setJsonTexto] = useState(''), [jsonFeedback, setJsonFeedback] = useState('');
+
+  const chartTempRef = useRef(null), chartRainRef = useRef(null), recognitionRef = useRef(null), ultimoAlertaFaladoRef = useRef(''), fileInputRef = useRef(null), cidadeSel1Ref = useRef(cidadeSel1), cidadeSel2Ref = useRef(cidadeSel2), modoRef = useRef(modo), dadosRef = useRef(dados);
+  cidadeSel1Ref.current = cidadeSel1; cidadeSel2Ref.current = cidadeSel2; modoRef.current = modo; dadosRef.current = dados;
+
+  const notificar = (msg) => { setAviso(msg); setTimeout(() => setAviso(''), 3000); };
+  const segTexto = (v, p = '--') => (v !== undefined && v !== null && String(v).trim() !== '' ? String(v) : p);
+  const corPorChuva = (p) => p >= 70 ? '#7C4DFF' : p >= 40 ? '#FF0055' : p >= 20 ? '#FFB703' : '#00FF9D';
+  const textoPorChuva = (p) => p >= 70 ? 'Muito forte' : p >= 40 ? 'Forte' : p >= 20 ? 'Moderada' : 'Fraca / Estável';
+  const cidadeTemAlertaChuva = (d) => Boolean(d && ((Number(d.chuvaNum) || 0) > 0 || (Number(d.probNum ?? d.chuva) || 0) >= 40));
+  const cidadeTemAlertaAltoChuva = (d) => Boolean(d && ((Number(d.chuvaNum) || 0) >= 10 || (Number(d.probNum ?? d.chuva) || 0) >= 70));
+  const posRadar = ({ lon, lat }) => ({ x: 7 + ((lon + 44.75) / 3.75) * 86, y: 7 + ((-20.9 - lat) / 2.35) * 86 });
+
+  const obterCoordenadasAlvoWaze = () => {
+    if (pontoSelecionado && (!pontoSelecionado.municipio || pontoSelecionado.municipio === cidadeSel1) && pontoSelecionado.lat != null && pontoSelecionado.lon != null) {
+      return { lat: Number(pontoSelecionado.lat), lon: Number(pontoSelecionado.lon), rotulo: pontoSelecionado.titulo || cidadeSel1 };
+    }
+    const ref = MUNICIPIOS_92.find(c => c.n === cidadeSel1) || MUNICIPIOS_92[0];
+    return { lat: ref.lat, lon: ref.lon, rotulo: ref.n };
+  };
+  const montarUrlWazeEmbed = () => { const { lat, lon } = obterCoordenadasAlvoWaze(); return `https://embed.waze.com/iframe?zoom=14&lat=${lat}&lon=${lon}&ct=livemap`; };
+  const montarUrlWazeApp = () => { const { lat, lon } = obterCoordenadasAlvoWaze(); return `https://www.waze.com/ul?ll=${lat}%2C${lon}&navigate=yes&zoom=16`; };
+
+  const falarTextoSarah = (texto) => {
+    const msg = String(texto || '').trim(); if (!msg) return;
+    setSarahUltimaFala(msg); setSarahFalando(true);
+    try { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) { const ctx = new Ctx(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); setTimeout(() => { try { ctx.close(); } catch {} }, 250); } } catch {}
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(msg); u.lang = 'pt-BR'; u.rate = 1.02; u.pitch = perfilVozId === 'sarah' ? 1.08 : 1.0;
+        const pt = (window.speechSynthesis.getVoices?.() || []).find(v => /pt[-_]BR/i.test(v.lang)) || (window.speechSynthesis.getVoices?.() || []).find(v => /^pt/i.test(v.lang));
+        if (pt) u.voice = pt;
+        u.onstart = () => setSarahFalando(true); u.onend = u.onerror = () => setSarahFalando(false);
+        window.speechSynthesis.speak(u); setTimeout(() => setSarahFalando(false), Math.min(18000, Math.max(3000, msg.length * 75)));
+      } catch { setSarahFalando(false); }
+    } else setTimeout(() => setSarahFalando(false), 3000);
+  };
+
+  const falar = (cNome) => { const d = dados[cNome]; if (!d) return; const prob = d.probNum ?? d.chuva ?? 0, mm = d.chuvaNum != null ? `${Number(d.chuvaNum).toFixed(1)} milímetros, ` : ''; falarTextoSarah(`Em ${cNome}, agora está ${d.temp} graus. ${mm}Chance de chuva ${prob} por cento. Vento ${d.vento} quilômetros por hora.`); };
+  const pararVozSarah = () => { try { window.speechSynthesis?.cancel(); } catch {} setSarahFalando(false); setSarahStatus('Voz da Sarah interrompida.'); };
+  const pararMicrofone = () => { try { recognitionRef.current?.stop(); } catch {} recognitionRef.current = null; setOuvindoMic(false); };
+  const salvarListaPontosRisco = (lista) => { setPontosRisco(lista); try { localStorage.setItem(CHAVE_PONTOS_RISCO, JSON.stringify(lista)); } catch {} };
+
+  const calcularRiscoCompostoPonto = (ponto, dadoCidade) => {
+    const c = Number(dadoCidade?.chuvaNum) || 0, p = Number(dadoCidade?.probNum ?? dadoCidade?.chuva) || 0, base = String(ponto.nivelBase || 'medio').toLowerCase();
+    if (c >= 10 || p >= 70 || (base === 'alto' && (c > 0 || p >= 40))) return { rotulo: 'CRÍTICO (PONTO + CHUVA)', cor: '#FF0055' };
+    if (base === 'alto' || p >= 40 || c > 0) return { rotulo: 'ELEVADO', cor: '#FFB703' };
+    return { rotulo: 'OBSERVAÇÃO', cor: '#00FF9D' };
+  };
+
+  const obterPontosCriticosEstado = (alvoCidade = cidadeSel1, exigirAltoOutros = true, mapaRef = dados) => {
+    const infoFoco = mapaRef[alvoCidade] || null;
+    return (pontosRisco || []).filter(pt => {
+      const mun = pt.municipio || alvoCidade, info = mapaRef[mun] || (mun === alvoCidade ? infoFoco : null), comp = calcularRiscoCompostoPonto(pt, info);
+      if (!(comp.rotulo.startsWith('CRÍTICO') || comp.rotulo === 'ELEVADO' || String(pt.nivelBase).toLowerCase() === 'alto')) return false;
+      return mun === alvoCidade ? true : (exigirAltoOutros ? cidadeTemAlertaAltoChuva(info) : cidadeTemAlertaChuva(info));
+    }).sort((a, b) => ((a.municipio || alvoCidade) === alvoCidade ? -1 : 1) - ((b.municipio || alvoCidade) === alvoCidade ? -1 : 1));
+  };
+
+  const montarFalaPontosCriticosEstado = (alvoCidade = cidadeSel1, forcar = false, mapaRef = dados) => {
+    const infoFoco = mapaRef[alvoCidade] || null, criticos = obterPontosCriticosEstado(alvoCidade, true, mapaRef);
+    const outrosAlto = Array.from(new Set(criticos.map(pt => pt.municipio || alvoCidade).filter(m => m !== alvoCidade && cidadeTemAlertaAltoChuva(mapaRef[m]))));
+    if (!cidadeTemAlertaChuva(infoFoco) && !outrosAlto.length && !forcar) return null;
+    if (!criticos.length) return `Monitoramento ativo em ${alvoCidade}. Nenhum ponto crítico em alerta ou com alerta alto de chuva em outros municípios no momento.`;
+    const resumo = criticos.map((pt, i) => { const mun = pt.municipio || alvoCidade, inf = mapaRef[mun] || infoFoco, comp = calcularRiscoCompostoPonto(pt, inf); return `${i + 1}: município de ${mun}, ${pt.titulo}, categoria ${pt.tipo}, status ${comp.rotulo}, chuva de ${inf?.chuvaNum != null ? `${Number(inf.chuvaNum).toFixed(1)} mm` : '0.0 mm'} e chance de ${inf?.probNum ?? inf?.chuva ?? 0}%. ${pt.observacao}`; }).join(' ');
+    return `${outrosAlto.length ? `Alerta alto de chuva detectado em ${outrosAlto.join(', ')}, além do monitoramento em ${alvoCidade}.` : `Alerta de chuva em ${alvoCidade}.`} Pontos críticos monitorados: ${resumo}`;
+  };
+
+  const lerPontosCriticosEstadoAgora = (forcar = true) => { const texto = montarFalaPontosCriticosEstado(cidadeSel1, forcar); if (!texto) { setSarahStatus('Sem alerta alto em outros municípios nem alerta ativo na cidade selecionada.'); return; } setSarahStatus('Sarah lendo pontos críticos em alerta...'); falarTextoSarah(texto); };
+
+  const simularAlertaAltoCidade = () => {
+    ultimoAlertaFaladoRef.current = '';
+    const baseAtual = dados[cidadeSel1] || {};
+    const proxDados = { ...dados, [cidadeSel1]: { ...baseAtual, temp: baseAtual.temp ?? 25, umi: baseAtual.umi ?? 92, vento: baseAtual.vento ?? 24, rajada: 42, chuva: 85, probNum: 85, chuvaNum: 18.4, risco: 'ALERTA ALTO (CHUVA/ALAGAMENTO)' } };
+    setDados(proxDados);
+    setStatus(`SIMULAÇÃO ATIVA em ${cidadeSel1} (18.4 mm · 85%)`);
+    setSarahStatus(`Simulação de alerta alto aplicada em ${cidadeSel1}.`);
+    notificar(`Alerta alto simulado em ${cidadeSel1}`);
+    sincronizarRadarComSarah({ acao: 'alerta_simulado', cidadeAlvo: cidadeSel1, falarResposta: !alertaAutoAtivo, mapaOverride: proxDados, forcarFalaCriticos: !alertaAutoAtivo });
+  };
+
+  const montarResumoLocalSarah = (alvoCidade, dadoAlvo, acao) => {
+    const camada = modo === 'satelite' ? 'Satélite GOES-19 (HD)' : (modo === 'waze' ? 'Waze viário e rotas' : 'Radar tático e previsão horária');
+    if (!dadoAlvo) return `Sarah conectada em ${alvoCidade} na camada ${camada}. Atualizando telemetria dos 92 municípios do Rio de Janeiro.`;
+    const acum7d = normalizarForecast7d(dadoAlvo).reduce((s, d) => s + (Number(d.chuvaTotalMm) || 0), 0).toFixed(1), prob = dadoAlvo.probNum ?? dadoAlvo.chuva ?? '--', mm = dadoAlvo.chuvaNum != null ? `${Number(dadoAlvo.chuvaNum).toFixed(1)} mm` : '0.0 mm';
+    if (acao === 'comparar' && dados[cidadeSel2]) { const mComp = dados[cidadeSel2]; return `Comparando ${alvoCidade} e ${cidadeSel2} em ${camada}. Em ${alvoCidade}: ${dadoAlvo.temp}°C, chuva ${mm} (${prob}%), vento ${dadoAlvo.vento} km/h. Em ${cidadeSel2}: ${mComp.temp}°C, chance ${mComp.probNum ?? mComp.chuva ?? '--'}%, vento ${mComp.vento} km/h.`; }
+    return `Aqui é a Sarah. Em ${alvoCidade}, na camada ${camada}: temperatura de ${dadoAlvo.temp}°C, umidade de ${dadoAlvo.umi}%, chuva de ${mm} com chance de ${prob}%, vento de ${dadoAlvo.vento} km/h e ${dadoAlvo.risco || 'monitoramento normal'}. Acumulado 7 dias: ${acum7d} mm.`;
+  };
+
+  const sincronizarRadarComSarah = async ({ acao = 'resumo', cidadeAlvo = cidadeSel1, pergunta = '', falarResposta = true, mapaOverride = null, modoOverride = null, forcarFalaCriticos = false }) => {
+    const mapaAtual = mapaOverride || dadosRef.current || dados;
+    const modoAtual = modoOverride || modoRef.current || modo;
+    const mAlvo = mapaAtual[cidadeAlvo] || null;
+    const baseUrl = obterCanal();
+    const pontosCriticosFiltrados = obterPontosCriticosEstado(cidadeAlvo, true, mapaAtual).slice(0, 6).map(pt => {
+      const munPt = pt.municipio || cidadeAlvo, infoPt = mapaAtual[munPt] || mAlvo;
+      return { id: pt.id, municipio: munPt, titulo: pt.titulo, tipo: pt.tipo, nivelBase: pt.nivelBase, statusComposto: calcularRiscoCompostoPonto(pt, infoPt).rotulo, observacao: pt.observacao };
+    });
+    const payloadObj = {
+      assistente: 'Sarah',
+      acao,
+      pergunta,
+      municipio: cidadeAlvo,
+      municipioComparacao: cidadeSel2Ref.current || cidadeSel2,
+      modoVisualizacao: modoAtual === 'satelite' ? 'goes' : (modoAtual === 'waze' ? 'waze' : 'radar'),
+      pontosCriticos: pontosCriticosFiltrados,
+      telemetria: mAlvo ? { temp: `${mAlvo.temp}°C`, umi: `${mAlvo.umi}%`, chuva: `${(Number(mAlvo.chuvaNum) || 0).toFixed(1)} mm`, probChuva: `${mAlvo.probNum ?? mAlvo.chuva ?? 0}%`, vento: `${mAlvo.vento} km/h`, risco: mAlvo.risco || 'MONITORAMENTO NORMAL', forecast7d: normalizarForecast7d(mAlvo) } : null
+    };
+    setSarahStatus(`Sarah sincronizada · ${cidadeAlvo}`);
+    const mec = window.MecanismoSarahRadarLocal;
+    if (mec?.resolverComWorkerOuLocal) {
+      const res = await mec.resolverComWorkerOuLocal(baseUrl, payloadObj, (ctx, det) => ({ resposta: montarResumoLocalSarah(det.municipio, mapaAtual[det.municipio] || mAlvo, acao), modo: det.modo, municipio: det.municipio, origem: 'sarah-ia' }));
+      if (!modoOverride && (res.modo === 'goes' || res.modo === 'radar' || res.modo === 'waze')) {
+        const proxModo = res.modo === 'goes' ? 'satelite' : res.modo;
+        if (proxModo !== modoAtual) { setModo(proxModo); setIframeKey(k => k + 1); }
+      }
+      if (res.municipio && mapaAtual[res.municipio]) {
+        if (res.municipio !== cidadeAlvo) setCidadeSel1(res.municipio);
+        if (mapaAtual[res.municipio]?.hourly) desenharGraficos(mapaAtual[res.municipio].hourly);
+      }
+      setSarahStatus(`Sarah ativa · ${res.municipio}`);
+      if (forcarFalaCriticos) {
+        const txtCrit = montarFalaPontosCriticosEstado(cidadeAlvo, true, mapaAtual);
+        if (txtCrit && falarResposta) falarTextoSarah(txtCrit);
+      } else if (falarResposta) {
+        falarTextoSarah(res.resposta);
+      }
+      return;
+    }
+    setSarahStatus(`Sarah ativa · ${cidadeAlvo}`);
+    if (falarResposta) falarTextoSarah(montarResumoLocalSarah(cidadeAlvo, mAlvo, acao));
+  };
+
+  const consultarEFalarSarah = (opts = {}) => sincronizarRadarComSarah({ ...opts, falarResposta: true });
+
+  const executarComandoSarah = (textoLivre) => {
+    const bruto = String(textoLivre || comandoSarah || '').trim(), n = bruto.toLowerCase(); let cidEncontrada = cidadeSel1;
+    for (const c of MUNICIPIOS_92) { if (n.includes(c.n.toLowerCase())) { cidEncontrada = c.n; setCidadeSel1(c.n); if (dados[c.n]?.hourly) desenharGraficos(dados[c.n].hourly); break; } }
+    let modoForcado = null;
+    if (/\b(waze|transito|trânsito|rota)\b/.test(n)) { modoForcado = 'waze'; setModo('waze'); setIframeKey(k => k + 1); }
+    else if (/\b(goes|satelite|satélite|nuvem)\b/.test(n)) { modoForcado = 'satelite'; setModo('satelite'); setIframeKey(k => k + 1); }
+    else if (/\b(radar|chuva)\b/.test(n)) { modoForcado = 'radar'; setModo('radar'); }
+    if (/\b(ponto|critico|crítico)\b/.test(n)) { lerPontosCriticosEstadoAgora(true); return; }
+    consultarEFalarSarah({ acao: (n.includes('compar') || n.includes('entre ')) ? 'comparar' : 'resumo', cidadeAlvo: cidEncontrada, pergunta: bruto, modoOverride: modoForcado });
+  };
+
+  const alternarMicrofoneSarah = () => {
+    if (ouvindoMic) { pararMicrofone(); setSarahStatus('Microfone desligado.'); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setSarahStatus('Reconhecimento de voz não suportado neste navegador — use o campo de texto.'); return; }
+    pararVozSarah();
+    try {
+      const rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.onstart = () => { setOuvindoMic(true); setSarahStatus('Ouvindo microfone... fale seu comando para a Sarah.'); };
+      rec.onresult = (ev) => { const txt = ev?.results?.[0]?.[0]?.transcript ? String(ev.results[0][0].transcript).trim() : ''; if (txt) { setComandoSarah(txt); setSarahStatus(`Você disse: "${txt}"`); executarComandoSarah(txt); } else setSarahStatus('Não foi possível entender a fala. Tente novamente.'); };
+      rec.onerror = (ev) => { const cod = ev?.error || 'erro_microfone'; setOuvindoMic(false); setSarahStatus(cod === 'not-allowed' || cod === 'service-not-allowed' ? 'Permissão de microfone negada.' : (cod === 'no-speech' ? 'Nenhuma fala detectada.' : `Falha no microfone (${cod}).`)); };
+      rec.onend = () => { setOuvindoMic(false); recognitionRef.current = null; };
+      recognitionRef.current = rec; rec.start();
+    } catch { setOuvindoMic(false); setSarahStatus('Não foi possível iniciar o microfone neste aparelho.'); }
+  };
+
+  const normalizarListaPontosImportada = (brutoLista) => {
+    if (!Array.isArray(brutoLista)) return null;
+    const validos = brutoLista.filter(item => item && typeof item === 'object' && String(item.titulo || '').trim()).map((item, idx) => {
+      const mun = String(item.municipio || cidadeSel1 || 'Mesquita').trim(), cidRef = MUNICIPIOS_92.find(c => c.n.toLowerCase() === mun.toLowerCase()) || MUNICIPIOS_92.find(c => c.n === cidadeSel1) || MUNICIPIOS_92[0];
+      const latNum = parseFloat(item.lat), lonNum = parseFloat(item.lon);
+      return { id: String(item.id || `pt-imp-${Date.now()}-${idx}`), municipio: cidRef ? cidRef.n : mun, titulo: String(item.titulo).trim(), tipo: ['alagamento', 'encosta', 'drenagem', 'estrutura'].includes(String(item.tipo || '').toLowerCase()) ? String(item.tipo).toLowerCase() : 'alagamento', nivelBase: ['alto', 'medio', 'baixo'].includes(String(item.nivelBase || '').toLowerCase()) ? String(item.nivelBase).toLowerCase() : 'alto', lat: !Number.isNaN(latNum) ? latNum : cidRef.lat, lon: !Number.isNaN(lonNum) ? lonNum : cidRef.lon, observacao: String(item.observacao || 'Ponto sensível importado via JSON.').trim(), atualizadoEm: new Date().toLocaleDateString('pt-BR') };
+    });
+    return validos.length ? validos : null;
+  };
+
+  const abrirPainelJsonExportar = () => { setJsonTexto(JSON.stringify(pontosRisco, null, 2)); setJsonPainelAberto(true); setJsonFeedback(`JSON pronto (${pontosRisco.length} ponto${pontosRisco.length === 1 ? '' : 's'}).`); };
+  const baixarArquivoJsonPontos = () => {
+    const s = JSON.stringify(pontosRisco, null, 2); setJsonTexto(s);
+    try { const url = URL.createObjectURL(new Blob([s], { type: 'application/json;charset=utf-8' })), a = document.createElement('a'); a.href = url; a.download = `raru-pontos-sensiveis-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000); setJsonFeedback('Arquivo JSON baixado.'); } catch { setJsonFeedback('Não foi possível baixar o arquivo — use Copiar JSON abaixo.'); }
+  };
+  const copiarJsonPontos = async () => { const s = jsonTexto || JSON.stringify(pontosRisco, null, 2); setJsonTexto(s); try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(s); setJsonFeedback('JSON copiado para a área de transferência.'); return; } } catch {} setJsonFeedback('Selecione e copie o JSON manualmente na caixa abaixo.'); };
+  const importarJsonPontosTexto = (substituir = true) => {
+    try { const normPts = normalizarListaPontosImportada(JSON.parse(jsonTexto)); if (!normPts) { setJsonFeedback('JSON inválido ou sem pontos com título.'); return; } const finalLista = substituir ? normPts : [...normPts, ...pontosRisco]; salvarListaPontosRisco(finalLista); setPontoSelecionado(finalLista[0] || null); setJsonFeedback(`${normPts.length} ponto(s) importado(s) com sucesso.`); setSarahStatus(`Pontos sensíveis atualizados via JSON (${finalLista.length} no total).`); } catch { setJsonFeedback('Erro ao ler JSON: verifique as aspas e vírgulas.'); }
+  };
+  const handleArquivoJsonSelecionado = (e) => {
+    const arq = e?.target?.files?.[0]; if (!arq) return; const leitor = new FileReader();
+    leitor.onload = () => { const conteudo = String(leitor.result || ''); setJsonTexto(conteudo); setJsonPainelAberto(true); try { const normPts = normalizarListaPontosImportada(JSON.parse(conteudo)); if (normPts) { salvarListaPontosRisco(normPts); setPontoSelecionado(normPts[0] || null); setJsonFeedback(`Arquivo "${arq.name}" importado (${normPts.length} ponto(s)).`); } else setJsonFeedback(`Arquivo "${arq.name}" carregado, mas sem pontos válidos.`); } catch { setJsonFeedback(`Arquivo "${arq.name}" carregado com erro de sintaxe JSON.`); } };
+    leitor.readAsText(arq); e.target.value = '';
+  };
+
+  const capturarGpsParaNovoPonto = () => {
+    if (!navigator.geolocation) { setSarahStatus('GPS indisponível — coordenadas da cidade serão usadas se não preenchidas.'); return; }
+    setSarahStatus('Capturando localização GPS do ponto sensível...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setNovoPontoLat(pos.coords.latitude.toFixed(6)); setNovoPontoLon(pos.coords.longitude.toFixed(6)); setSarahStatus(`GPS capturado: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`); },
+      () => { const ref = MUNICIPIOS_92.find(c => c.n === cidadeSel1) || MUNICIPIOS_92[0]; setNovoPontoLat(String(ref.lat)); setNovoPontoLon(String(ref.lon)); setSarahStatus(`GPS não liberado — coordenadas base de ${ref.n} preenchidas.`); },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const iniciarEdicaoPonto = (ponto, e) => { e?.stopPropagation?.(); setEditandoPontoId(ponto.id); setNovoPontoTitulo(ponto.titulo || ''); setNovoPontoTipo(ponto.tipo || 'alagamento'); setNovoPontoNivel(ponto.nivelBase || 'alto'); setNovoPontoLat(ponto.lat != null ? String(ponto.lat) : ''); setNovoPontoLon(ponto.lon != null ? String(ponto.lon) : ''); setNovoPontoObs(ponto.observacao || ''); setSarahStatus(`Editando ponto pré-mapeado: ${ponto.titulo}`); };
+  const cancelarEdicaoPonto = () => { setEditandoPontoId(null); setNovoPontoTitulo(''); setNovoPontoObs(''); setNovoPontoLat(''); setNovoPontoLon(''); };
+  const removerPontoRisco = (pontoId, e) => { e?.stopPropagation?.(); const filtrada = pontosRisco.filter(p => p.id !== pontoId); salvarListaPontosRisco(filtrada); if (pontoSelecionado?.id === pontoId) setPontoSelecionado(filtrada[0] || null); if (editandoPontoId === pontoId) cancelarEdicaoPonto(); setSarahStatus('Ponto sensível removido da lista comunitária.'); };
+
+  const salvarPontoRiscoComunidade = () => {
+    const tituloLimpo = String(novoPontoTitulo || '').trim();
+    if (!tituloLimpo) { setSarahStatus('Informe a rua, calha ou referência do ponto sensível antes de salvar.'); return; }
+    const refCid = MUNICIPIOS_92.find(c => c.n === cidadeSel1) || MUNICIPIOS_92[0], latNum = parseFloat(novoPontoLat), lonNum = parseFloat(novoPontoLon), obsFinal = String(novoPontoObs || '').trim() || 'Ponto sensível pré-mapeado pela comunidade para cruzamento automático com chuva e satélite.';
+    if (editandoPontoId) {
+      const atualizada = pontosRisco.map(pt => pt.id !== editandoPontoId ? pt : { ...pt, municipio: cidadeSel1, titulo: tituloLimpo, tipo: novoPontoTipo, nivelBase: novoPontoNivel, lat: !Number.isNaN(latNum) ? latNum : pt.lat, lon: !Number.isNaN(lonNum) ? lonNum : pt.lon, observacao: obsFinal, atualizadoEm: new Date().toLocaleDateString('pt-BR') });
+      salvarListaPontosRisco(atualizada); setPontoSelecionado(atualizada.find(p => p.id === editandoPontoId) || pontoSelecionado); cancelarEdicaoPonto();
+      setSarahStatus(`Ponto pré-mapeado atualizado em ${cidadeSel1}: ${tituloLimpo}`); falarTextoSarah(`Ponto sensível ${tituloLimpo} atualizado em ${cidadeSel1}.`); return;
+    }
+    const novoItem = { id: `pt-${Date.now()}`, municipio: cidadeSel1, titulo: tituloLimpo, tipo: novoPontoTipo, nivelBase: novoPontoNivel, lat: !Number.isNaN(latNum) ? latNum : refCid.lat, lon: !Number.isNaN(lonNum) ? lonNum : refCid.lon, observacao: obsFinal, registradoEm: new Date().toLocaleDateString('pt-BR') };
+    salvarListaPontosRisco([novoItem, ...pontosRisco]); setPontoSelecionado(novoItem); cancelarEdicaoPonto();
+    setSarahStatus(`Ponto sensível pré-mapeado em ${cidadeSel1}: ${tituloLimpo}`); falarTextoSarah(`Ponto sensível ${tituloLimpo} cadastrado em ${cidadeSel1}. Quando houver alerta de chuva, a leitura será automática.`);
+  };
+
+  const focarPontoNoMapa = (ponto) => {
+    setPontoSelecionado(ponto);
+    const proxCid = (ponto.municipio && dados[ponto.municipio]) ? ponto.municipio : cidadeSel1;
+    if (proxCid !== cidadeSel1) setCidadeSel1(proxCid);
+    if (dados[proxCid]?.hourly) desenharGraficos(dados[proxCid].hourly);
+    if (modo === 'waze') setIframeKey(k => k + 1);
+    const infoCid = dados[ponto.municipio] || dados[proxCid] || null, comp = calcularRiscoCompostoPonto(ponto, infoCid), msg = `Ponto ${ponto.titulo} em ${ponto.municipio}: tipo ${ponto.tipo}, status ${comp.rotulo}. Chance de chuva na cidade: ${infoCid ? (infoCid.probNum ?? infoCid.chuva ?? 0) : 0} por cento.`;
+    setSarahStatus(msg);
+    sincronizarRadarComSarah({ acao: 'foco_ponto', cidadeAlvo: proxCid, pergunta: `Ponto crítico ${ponto.titulo} em ${ponto.municipio}`, falarResposta: false });
+    falarTextoSarah(msg);
+  };
+
+  const desenharCanvas = (ref, valores, [c1, c2], sufixo) => {
+    const cv = ref.current; if (!cv) return;
+    const ctx = cv.getContext('2d'), W = cv.width = 340, H = cv.height = 140; ctx.clearRect(0, 0, W, H);
+    const max = Math.max(...valores, 1), step = W / valores.length, hora = new Date().getHours();
+    valores.forEach((v, i) => {
+      const h = (v / max) * (H - 35), x = i * step + 4, grad = ctx.createLinearGradient(0, H - h, 0, H);
+      grad.addColorStop(0, c1); grad.addColorStop(1, c2); ctx.fillStyle = grad; ctx.fillRect(x, H - h - 20, step - 6, h);
+      ctx.fillStyle = '#FFF'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText(v + sufixo, x + step / 2, H - h - 23);
+      ctx.fillStyle = '#00F2FE'; ctx.font = '600 8px monospace'; ctx.fillText(`${String((hora + i) % 24).padStart(2, '0')}h`, x + step / 2, H - 6);
+    });
+  };
+
+  const desenharGraficos = (hourly) => {
+    if (!hourly) return;
+    const h = new Date().getHours(), temps = [], chuvas = [];
+    for (let i = 0; i < 12; i++) { const idx = (h + i) % 24; temps.push(Math.round(hourly.temperature_2m[idx] ?? 25)); chuvas.push(hourly.precipitation_probability[idx] ?? 0); }
+    setTimeout(() => { desenharCanvas(chartTempRef, temps, ['#ff5252', '#ffca28'], '°C'); desenharCanvas(chartRainRef, chuvas, ['#7c4dff', '#29b6f6'], '%'); }, 80);
+  };
+
+  const selecionarAlvo1 = (nome) => {
+    setCidadeSel1(nome);
+    if (modo === 'waze') setIframeKey(k => k + 1);
+    falar(nome);
+    if (dados[nome]?.hourly) desenharGraficos(dados[nome].hourly);
+    sincronizarRadarComSarah({ acao: 'selecao_radar', cidadeAlvo: nome, pergunta: `Radar atualizado para ${nome}`, falarResposta: false });
+  };
+
+  const mudarModoCamada = (novoModo) => {
+    setModo(novoModo);
+    if (novoModo === 'satelite' || novoModo === 'waze') setIframeKey(k => k + 1);
+    sincronizarRadarComSarah({ acao: 'modo_camada', cidadeAlvo: cidadeSel1, pergunta: `Camada ${novoModo} em ${cidadeSel1}`, falarResposta: false, modoOverride: novoModo });
+  };
+
+  const executarCiclo10Minutos = async (forcarGoes = false) => {
+    const cidAtiva = cidadeSel1Ref.current || 'Mesquita';
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${MUNICIPIOS_92.map(c => c.lat).join(',')}&longitude=${MUNICIPIOS_92.map(c => c.lon).join(',')}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max&timezone=America%2FSao_Paulo&forecast_days=7`);
+      const arr = [].concat(await r.json()), mapa = {}, hora = new Date().getHours();
+      arr.forEach((item, i) => {
+        const c = MUNICIPIOS_92[i];
+        if (c && item?.current) {
+          const chuvaNum = Number(item.current.precipitation ?? 0), probNum = Number(item.hourly?.precipitation_probability?.[hora] ?? 0), daily = item.daily || {};
+          mapa[c.n] = {
+            temp: item.current.temperature_2m, umi: item.current.relative_humidity_2m, vento: item.current.wind_speed_10m,
+            rajada: item.current.wind_gusts_10m != null ? Math.round(item.current.wind_gusts_10m) : '--', chuva: probNum, probNum, chuvaNum,
+            risco: chuvaNum >= 10 || probNum >= 70 ? 'ALERTA ALTO (CHUVA/ALAGAMENTO)' : (chuvaNum > 0 || probNum >= 40 ? 'ATENÇÃO (INSTABILIDADE)' : 'MONITORAMENTO NORMAL'),
+            hourly: item.hourly,
+            forecast7d: (daily.time || []).map((dtStr, dIdx) => { const p = String(dtStr).split('-'); return { data: p.length === 3 ? `${p[2]}/${p[1]}` : dtStr, tMin: daily.temperature_2m_min?.[dIdx] != null ? Math.round(daily.temperature_2m_min[dIdx]) : '--', tMax: daily.temperature_2m_max?.[dIdx] != null ? Math.round(daily.temperature_2m_max[dIdx]) : '--', chuvaTotalMm: daily.precipitation_sum?.[dIdx] != null ? Number(daily.precipitation_sum[dIdx]).toFixed(1) : '0.0', probMaxPct: daily.precipitation_probability_max?.[dIdx] ?? 0, rajadaMaxKmh: daily.wind_gusts_10m_max?.[dIdx] != null ? Math.round(daily.wind_gusts_10m_max[dIdx]) : 0 }; })
+          };
+        }
+      });
+      setDados(mapa);
+      const agoraStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setUltimaSync(agoraStr);
+      if (mapa[cidAtiva]?.hourly) desenharGraficos(mapa[cidAtiva].hourly);
+      if (forcarGoes || modoRef.current === 'satelite') setIframeKey(k => k + 1);
+      setStatus(`Open-Meteo + GOES-19 sincronizados às ${agoraStr} (ciclo 10 min)`);
+      sincronizarRadarComSarah({ acao: 'ciclo_10min', cidadeAlvo: cidAtiva, pergunta: `Sincronização automática 10 min em ${cidAtiva}`, falarResposta: false, mapaOverride: mapa });
+    } catch {
+      setStatus('Sem conexão · Nova tentativa em 10 min');
+    }
+  };
+
+  useEffect(() => {
+    executarCiclo10Minutos(false);
+    const t = setInterval(() => executarCiclo10Minutos(true), INTERVALO_10_MIN_MS);
+    return () => { clearInterval(t); pararMicrofone(); pararVozSarah(); };
+  }, []);
+
+  useEffect(() => {
+    if (dados[cidadeSel1]?.hourly) desenharGraficos(dados[cidadeSel1].hourly);
+  }, [cidadeSel1]);
+
+  useEffect(() => {
+    if (!alertaAutoAtivo || sarahFalando || ouvindoMic) return;
+    const infoFoco = dados[cidadeSel1] || null, criticos = obterPontosCriticosEstado(cidadeSel1, true, dados), haAltoOutros = criticos.some(pt => { const mun = pt.municipio || cidadeSel1; return mun !== cidadeSel1 && cidadeTemAlertaAltoChuva(dados[mun]); }), haFoco = cidadeTemAlertaChuva(infoFoco);
+    if (!haFoco && !haAltoOutros) { ultimoAlertaFaladoRef.current = ''; return; }
+    const sig = criticos.map(pt => { const mun = pt.municipio || cidadeSel1, inf = dados[mun] || infoFoco; return `${mun}:${pt.id}:${cidadeTemAlertaAltoChuva(inf) ? 'ALTO' : 'NORMAL'}:${inf?.chuvaNum ?? 0}:${inf?.probNum ?? inf?.chuva ?? 0}`; }).join('|');
+    if (sig && sig !== ultimoAlertaFaladoRef.current) { ultimoAlertaFaladoRef.current = sig; const txt = montarFalaPontosCriticosEstado(cidadeSel1, true, dados); if (txt) { setSarahStatus(haAltoOutros ? 'Alerta alto de chuva em outro município — Sarah lendo pontos críticos.' : `Alerta de chuva em ${cidadeSel1} — Sarah lendo pontos críticos.`); falarTextoSarah(txt); } }
+  }, [alertaAutoAtivo, cidadeSel1, dados, pontosRisco, sarahFalando, ouvindoMic]);
+
+  const d1 = dados[cidadeSel1], d2 = dados[cidadeSel2], forecast7dAtual = normalizarForecast7d(d1), acumulado7d = forecast7dAtual.reduce((s, dia) => s + (Number(dia.chuvaTotalMm) || 0), 0).toFixed(1), termoFiltro = filtroMunicipio.trim().toLowerCase(), municipiosAlertaAlto = MUNICIPIOS_92.filter(c => cidadeTemAlertaAltoChuva(dados[c.n]));
+  const listaCidadesOrdenada = [...MUNICIPIOS_92].filter(c => !termoFiltro || c.n.toLowerCase().includes(termoFiltro)).sort((a, b) => ((cidadeTemAlertaAltoChuva(dados[b.n]) ? 1 : 0) - (cidadeTemAlertaAltoChuva(dados[a.n]) ? 1 : 0)) || ((Number(dados[b.n]?.probNum ?? dados[b.n]?.chuva) || 0) - (Number(dados[a.n]?.probNum ?? dados[a.n]?.chuva) || 0)));
+
+  return (
+    <div className="space-y-4 w-full font-mono">
+      {aviso && <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-deepSpace border border-cyberCyan text-cyberCyan px-4 py-2 rounded-xl text-[10px] font-bold shadow-xl">{aviso}</div>}
+      <div className="rounded-[22px] border border-cyan-400/40 bg-[#02122A] p-4 space-y-3 shadow-[0_0_30px_rgba(0,255,255,0.15)]">
+        <div className="flex justify-between items-start gap-2">
+          <h3 className="text-[15px] leading-tight font-black text-cyan-300 uppercase tracking-widest text-center flex-1">Radar Meteorológico &amp; Previsão Horária</h3>
+          <span className="text-[9px] text-emerald-400 font-bold text-right leading-tight shrink-0 pt-1">GOES-19 • 10 MIN</span>
+        </div>
+        <p className="text-[11px] text-slate-300 text-center leading-relaxed">{status} · Última sync: <span className="text-cyan-300">{ultimaSync}</span><br/>Atualização automática a cada 10 min nos gráficos e no GOES-19.</p>
+
+        <div className="bg-black/50 p-3 rounded-xl border border-emerald-400/40 space-y-2">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
+            <span className="text-[9px] font-black text-emerald-400 uppercase">{sarahFalando ? 'SARAH FALANDO AGORA...' : 'SARAH IA NEXUS • VOZ & MIC'}</span>
+            <span className="text-[8px] text-cyan-300">{cidadeSel1}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => consultarEFalarSarah({ acao: 'resumo', cidadeAlvo: cidadeSel1 })} className="bg-emerald-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">SARAH FALAR</button>
+            <button type="button" onClick={() => consultarEFalarSarah({ acao: 'comparar', cidadeAlvo: cidadeSel1 })} className="bg-cyan-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">COMPARAR</button>
+            <button type="button" onClick={() => lerPontosCriticosEstadoAgora(true)} className="bg-amber-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">PONTOS CRÍTICOS</button>
+            <button type="button" onClick={() => { executarCiclo10Minutos(true); notificar('Ciclo de 10 min executado agora.'); }} className="bg-sky-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">SYNC 10M AGORA</button>
+            <button type="button" onClick={simularAlertaAltoCidade} className="bg-[#FF0055] text-white text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">SIMULAR ALERTA</button>
+            <button type="button" onClick={() => setAlertaAutoAtivo(v => !v)} className={`text-[9px] font-black px-2.5 py-1.5 rounded-lg border cursor-pointer ${alertaAutoAtivo ? 'bg-emerald-950 text-emerald-300 border-emerald-400' : 'bg-slate-900 text-slate-400 border-slate-600'}`}>{alertaAutoAtivo ? 'AUTO-ALERTA: ON' : 'AUTO-ALERTA: OFF'}</button>
+            <button type="button" onClick={pararVozSarah} className="bg-slate-900 text-red-300 border border-red-500/60 text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">CALAR</button>
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            <input type="text" value={comandoSarah} onChange={e => setComandoSarah(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') executarComandoSarah(); }} placeholder="Ex: Sarah satélite GOES em Nova Iguaçu ou chuva forte..." className="flex-1 min-w-[160px] bg-void text-white border border-cyan-400/40 rounded-lg px-2.5 py-1.5 text-[10px]" />
+            <button type="button" onClick={alternarMicrofoneSarah} className={`text-[9px] font-black px-2.5 py-1.5 rounded-lg border cursor-pointer ${ouvindoMic ? 'bg-red-600 text-white border-red-300' : 'bg-void text-emerald-400 border-emerald-400'}`}>{ouvindoMic ? 'PARAR MIC' : 'MIC'}</button>
+            <button type="button" onClick={() => executarComandoSarah()} className="bg-sky-400 text-void text-[9px] font-black px-2.5 py-1.5 rounded-lg cursor-pointer">ENVIAR</button>
+          </div>
+          <div className="text-[8px] text-slate-400">{sarahStatus}</div>
+          {sarahUltimaFala && <div className="text-[9px] text-slate-100 bg-void p-2 rounded-lg border-l-2 border-emerald-400">{sarahUltimaFala}</div>}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <button type="button" onClick={() => mudarModoCamada('radar')} className={`cyber-button text-[9px] py-2 ${modo === 'radar' ? '!bg-cyan-400 !text-void' : ''}`}>RADAR TÁTICO</button>
+          <button type="button" onClick={() => mudarModoCamada('satelite')} className={`cyber-button text-[9px] py-2 ${modo === 'satelite' ? '!bg-cyan-400 !text-void' : ''}`}>SATÉLITE GOES-19</button>
+          <button type="button" onClick={() => mudarModoCamada('waze')} className={`cyber-button text-[9px] py-2 ${modo === 'waze' ? '!bg-cyan-400 !text-void' : ''}`}>WAZE</button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/40 p-3 rounded-xl border border-cyan-400/30">
+          {[['Alvo Principal (1):', cidadeSel1, selecionarAlvo1], ['Alvo Secundário (2):', cidadeSel2, (v) => { setCidadeSel2(v); falar(v); }]].map(([label, val, fn], idx) => (
+            <div key={idx} className="space-y-1">
+              <label className="text-[8px] text-cyan-300 font-bold uppercase block">{label}</label>
+              <select value={val} onChange={(e) => fn(e.target.value)} className="w-full bg-[#030712] text-white border border-cyan-400/40 rounded-xl p-2 text-xs font-bold cursor-pointer">
+                {MUNICIPIOS_92.map((m, i) => <option key={i} value={m.n}>{m.n}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+
+        {modo === 'radar' ? (
+          <div className="relative w-full aspect-square rounded-full border-[3px] border-cyan-400/70 overflow-hidden mx-auto shadow-[inset_0_0_40px_rgba(0,255,255,0.15),0_0_30px_rgba(0,255,255,0.2)] max-w-[340px]" style={{ background: "radial-gradient(circle at 50% 50%, #0A2A4A 0%, #041830 55%, #020A1A 100%)" }}>
+            <div className="absolute rounded-full border border-cyan-400/40 pointer-events-none" style={{ width: "92%", height: "92%", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
+            <div className="absolute rounded-full border border-cyan-400/40 pointer-events-none" style={{ width: "66%", height: "66%", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
+            <div className="absolute rounded-full border border-cyan-400/50 pointer-events-none" style={{ width: "38%", height: "38%", left: "50%", top: "50%", transform: "translate(-50%,-50%)" }} />
+            <div className="absolute left-1/2 top-0 bottom-0 w-px bg-cyan-400/40 pointer-events-none" />
+            <div className="absolute top-1/2 left-0 right-0 h-px bg-cyan-400/40 pointer-events-none" />
+            <div className="absolute inset-0 pointer-events-none animate-radar-sweep" style={{ background: "conic-gradient(from 0deg, rgba(0,255,255,0.45) 0deg, rgba(0,255,255,0.15) 50deg, transparent 90deg)" }} />
+            {PONTOS_BACIAS.map(b => { const p = posRadar(b); return <div key={b.rh} className="absolute text-center cursor-pointer z-[6]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: "translate(-50%,-50%)" }} onClick={() => selecionarAlvo1(b.nome)}><div className="mx-auto w-[14px] h-[14px] rotate-45 border-2 border-white rounded-[3px]" style={{ background: '#00FF9D', boxShadow: "0 0 8px #00FF9D" }} /><span className="text-[7px] px-1 py-[1px] rounded mt-[2px] inline-block font-black" style={{ background: "#00E676", color: "#02240F" }}>{b.rh}</span></div>; })}
+            {MUNICIPIOS_92.map(c => {
+              const p = posRadar(c), d = dados[c.n], chuva = d ? (d.probNum ?? d.chuva ?? 0) : 0, cor = d ? corPorChuva(chuva) : '#94A3B8', is1 = c.n === cidadeSel1, is2 = c.n === cidadeSel2, sel = is1 || is2;
+              return <div key={c.n} onClick={() => selecionarAlvo1(c.n)} className="absolute text-center cursor-pointer z-[5]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: "translate(-50%,-50%)" }}><div className="mx-auto rounded-full border-2 border-white" style={{ width: sel ? 15 : 9, height: sel ? 15 : 9, background: is1 ? "#00FF9D" : is2 ? "#00F2FE" : cor, boxShadow: sel ? "0 0 12px #fff" : `0 0 5px ${cor}` }} /><span className="text-[7px] px-1 py-[1px] rounded whitespace-nowrap inline-block mt-[1px]" style={{ background: sel ? "#002b18" : "rgba(0,0,0,.85)", color: sel ? "#00FF9D" : "#fff", fontWeight: sel ? 900 : 400 }}>{c.n} {is1 ? '(1)' : is2 ? '(2)' : ''}</span></div>;
+            })}
+          </div>
+        ) : modo === 'waze' ? (
+          <div className="relative w-full aspect-square rounded-2xl overflow-hidden border border-cyan-400/50 bg-black">
+            <iframe key={iframeKey} src={montarUrlWazeEmbed()} title={`Waze • ${cidadeSel1}`} className="w-full h-full border-none" loading="lazy" />
+            <div className="absolute bottom-2 left-2 right-2 bg-black/85 backdrop-blur-md p-2 rounded-xl flex items-center justify-between gap-2 border border-cyan-400/30">
+              <span className="text-[9px] text-cyan-300 font-bold truncate">WAZE • {obterCoordenadasAlvoWaze().rotulo}</span>
+              <div className="flex gap-1.5 shrink-0">
+                <button type="button" onClick={() => setIframeKey(k => k + 1)} className="cyber-button text-[8px] py-1 px-2 !min-h-[28px]">ATUALIZAR</button>
+                <a href={montarUrlWazeApp()} target="_blank" rel="noopener noreferrer" className="cyber-button text-[8px] py-1 px-2 !min-h-[28px]">ABRIR WAZE</a>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="relative w-full aspect-square rounded-2xl overflow-hidden border border-cyan-400/50 bg-black">
+            <iframe key={iframeKey} src={`https://www.star.nesdis.noaa.gov/GOES/fulldisk_band.php?sat=G19&band=GEOCOLOR&length=12&dim=1&sync=${iframeKey}`} title="Satélite GOES-19 HD" className="w-full h-full border-none" loading="lazy" />
+            <div className="absolute bottom-2 left-2 right-2 bg-black/85 backdrop-blur-md p-2 rounded-xl flex items-center justify-between border border-cyan-400/30">
+              <span className="text-[9px] text-cyan-300 font-bold">SATÉLITE GOES-19 (HD • 10 MIN)</span>
+              <button type="button" onClick={() => { setIframeKey(k => k + 1); notificar("Feed GOES-19 reiniciado com sucesso."); }} className="cyber-button text-[8px] py-1 px-2.5 !min-h-[28px]">AUTO-RESET</button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-3 pt-2">
+          {[[`EVOLUÇÃO TÉRMICA (12 HORAS • ${cidadeSel1} • 10 MIN)`, chartTempRef], [`PROBABILIDADE DE PRECIPITAÇÃO (%) • ${cidadeSel1} • 10 MIN`, chartRainRef]].map(([titulo, ref], i) => (
+            <div key={i} className="bg-black/80 p-3 rounded-xl border border-cyan-400/30 space-y-1"><span className="text-[9px] font-black text-cyan-300 block">{titulo}</span><canvas ref={ref} className="w-full h-[140px] bg-void rounded-lg"></canvas></div>
+          ))}
+        </div>
+
+        <div className="bg-black/70 p-3 rounded-xl border border-cyan-400/30 space-y-2">
+          <div className="text-[9px] font-black text-emerald-400 uppercase">PREVISÃO 7 DIAS • {cidadeSel1} • ACUMULADO: {acumulado7d} MM</div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[8px]">
+            {forecast7dAtual.map((dia, idx) => <div key={idx} className="bg-void border border-slate-800 rounded-lg p-2"><div className="text-cyan-300 font-bold">{segTexto(dia.data)}</div><div className="text-white">{segTexto(dia.tMin)}°C / {segTexto(dia.tMax)}°C</div><div className="text-emerald-400">Chuva: {segTexto(dia.chuvaTotalMm)} mm</div><div className="text-slate-400">Prob: {segTexto(dia.probMaxPct)}% · Raj: {segTexto(dia.rajadaMaxKmh)} km/h</div></div>)}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+          {[['ALVO (1):', cidadeSel1, d1, 'text-emerald-400', 'border-emerald-400/40'], ['ALVO (2):', cidadeSel2, d2, 'text-cyan-300', 'border-cyan-400/40']].map(([prefix, nome, d, corTexto, corBorda], i) => {
+            const prob = d ? (d.probNum ?? d.chuva ?? 0) : 0;
+            return <div key={i} className={`bg-black/60 border ${corBorda} rounded-xl p-2.5`}><b className={`${corTexto} block text-[10px]`}>{prefix} {nome}</b><span className="text-white block mt-0.5">{d ? `${d.temp}°C · Chuva ${prob}% (${textoPorChuva(prob)}) · Vento ${d.vento} km/h` : 'Carregando...'}</span>{d && <span className="text-[9px] text-amber-300 block mt-0.5">{d.risco || 'MONITORAMENTO NORMAL'} · Vol: {(Number(d.chuvaNum) || 0).toFixed(1)} mm</span>}</div>;
+          })}
+        </div>
+
+        <div className="bg-black/70 p-3 rounded-xl border border-emerald-400/40 space-y-2">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
+            <span className="text-[9px] font-black text-emerald-400 uppercase">PONTOS SENSÍVEIS PRÉ-MAPEADOS • {cidadeSel1}</span>
+            <div className="flex gap-1 flex-wrap">
+              <button type="button" onClick={capturarGpsParaNovoPonto} className="bg-void text-cyan-300 border border-cyan-400/50 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">GPS</button>
+              <button type="button" onClick={abrirPainelJsonExportar} className="bg-void text-emerald-400 border border-emerald-400/50 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">JSON</button>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="bg-void text-sky-300 border border-sky-400/50 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">ARQUIVO</button>
+              <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleArquivoJsonSelecionado} className="hidden" />
+            </div>
+          </div>
+
+          {jsonPainelAberto && (
+            <div className="bg-void border border-cyan-400/40 rounded-lg p-2 space-y-1.5">
+              <div className="flex justify-between items-center gap-1 flex-wrap">
+                <span className="text-[8px] font-bold text-cyan-300">JSON ({pontosRisco.length} PONTOS)</span>
+                <div className="flex gap-1 flex-wrap">
+                  <button type="button" onClick={baixarArquivoJsonPontos} className="bg-emerald-400 text-void text-[8px] font-black px-2 py-0.5 rounded cursor-pointer">BAIXAR</button>
+                  <button type="button" onClick={copiarJsonPontos} className="bg-cyan-400 text-void text-[8px] font-black px-2 py-0.5 rounded cursor-pointer">COPIAR</button>
+                  <button type="button" onClick={() => importarJsonPontosTexto(true)} className="bg-amber-400 text-void text-[8px] font-black px-2 py-0.5 rounded cursor-pointer">SUBSTITUIR</button>
+                  <button type="button" onClick={() => importarJsonPontosTexto(false)} className="bg-slate-800 text-emerald-300 border border-emerald-400/50 text-[8px] font-bold px-2 py-0.5 rounded cursor-pointer">MESCLAR</button>
+                  <button type="button" onClick={() => setJsonPainelAberto(false)} className="bg-slate-800 text-slate-300 text-[8px] px-2 py-0.5 rounded cursor-pointer">X</button>
+                </div>
+              </div>
+              <textarea value={jsonTexto} onChange={e => setJsonTexto(e.target.value)} rows="4" className="w-full bg-black text-slate-200 border border-slate-800 rounded p-1.5 text-[8px]" />
+              {jsonFeedback && <div className="text-[8px] text-emerald-400">{jsonFeedback}</div>}
+            </div>
+          )}
+
+          <div className="flex gap-1.5 flex-wrap">
+            <input type="text" value={novoPontoTitulo} onChange={e => setNovoPontoTitulo(e.target.value)} placeholder="Rua, calha ou referência sensível..." className="flex-1 min-w-[140px] bg-void text-white border border-slate-700 rounded-lg px-2 py-1 text-[9px]" />
+            <select value={novoPontoTipo} onChange={e => setNovoPontoTipo(e.target.value)} className="bg-void text-white border border-slate-700 rounded-lg px-1.5 py-1 text-[9px]"><option value="alagamento">Alagamento</option><option value="encosta">Encosta</option><option value="drenagem">Drenagem</option><option value="estrutura">Estrutura</option></select>
+            <select value={novoPontoNivel} onChange={e => setNovoPontoNivel(e.target.value)} className="bg-void text-white border border-slate-700 rounded-lg px-1.5 py-1 text-[9px]"><option value="alto">Alta</option><option value="medio">Média</option><option value="baixo">Baixa</option></select>
+            <button type="button" onClick={salvarPontoRiscoComunidade} className="bg-emerald-400 text-void text-[8px] font-black px-2.5 py-1 rounded-lg cursor-pointer">{editandoPontoId ? 'ATUALIZAR' : 'SALVAR'}</button>
+            {editandoPontoId && <button type="button" onClick={cancelarEdicaoPonto} className="bg-slate-800 text-slate-300 text-[8px] px-2 py-1 rounded-lg cursor-pointer">CANCELAR</button>}
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            <input type="text" value={novoPontoLat} onChange={e => setNovoPontoLat(e.target.value)} placeholder="Lat (opcional)" className="flex-1 min-w-[85px] bg-void text-slate-300 border border-slate-800 rounded-lg px-2 py-1 text-[8px]" />
+            <input type="text" value={novoPontoLon} onChange={e => setNovoPontoLon(e.target.value)} placeholder="Lon (opcional)" className="flex-1 min-w-[85px] bg-void text-slate-300 border border-slate-800 rounded-lg px-2 py-1 text-[8px]" />
+            <input type="text" value={novoPontoObs} onChange={e => setNovoPontoObs(e.target.value)} placeholder="Observação do local..." className="flex-[2] min-w-[140px] bg-void text-white border border-slate-800 rounded-lg px-2 py-1 text-[8px]" />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {pontosRisco.map(pt => {
+              const comp = calcularRiscoCompostoPonto(pt, dados[pt.municipio] || d1), ativo = pontoSelecionado?.id === pt.id;
+              return <div key={pt.id} onClick={() => focarPontoNoMapa(pt)} className={`rounded-lg p-2 border cursor-pointer text-[8px] ${ativo ? 'bg-cyan-950/60 border-emerald-400' : 'bg-void border-slate-800'}`}><div className="flex justify-between items-start gap-1"><span className="font-bold text-white text-[9px]">{pt.titulo}</span><div className="flex gap-1 shrink-0"><button type="button" onClick={(e) => iniciarEdicaoPonto(pt, e)} className="bg-slate-900 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded text-[7px] cursor-pointer">EDIT</button><button type="button" onClick={(e) => removerPontoRisco(pt.id, e)} className="bg-slate-900 text-red-300 border border-red-500/40 px-1.5 py-0.5 rounded text-[7px] cursor-pointer">X</button></div></div><div className="text-cyan-300 mt-0.5">{pt.municipio} · {pt.tipo.toUpperCase()} ({Number(pt.lat).toFixed(3)}, {Number(pt.lon).toFixed(3)})</div><div className="font-bold mt-0.5" style={{ color: comp.cor }}>{comp.rotulo}</div><div className="text-slate-400 mt-0.5">{pt.observacao}</div></div>;
+            })}
+          </div>
+        </div>
+
+        <div className={`rounded-xl p-2.5 border ${municipiosAlertaAlto.length ? 'bg-[#240814] border-[#FF0055]' : 'bg-black/60 border-slate-800'}`}>
+          <div className="flex justify-between items-center gap-2 flex-wrap"><span className={`text-[9px] font-black ${municipiosAlertaAlto.length ? 'text-[#FF4D88]' : 'text-emerald-400'}`}>{municipiosAlertaAlto.length ? `ALERTA ALTO DE CHUVA (${municipiosAlertaAlto.length})` : 'NENHUM MUNICÍPIO EM ALERTA ALTO NO MOMENTO'}</span><span className="text-[8px] text-slate-400">Chuva &gt;= 10 mm ou Prob &gt;= 70%</span></div>
+          {municipiosAlertaAlto.length > 0 && <div className="flex gap-1.5 flex-wrap mt-2">{municipiosAlertaAlto.map(c => { const inf = dados[c.n] || {}; return <button key={c.n} type="button" onClick={() => selecionarAlvo1(c.n)} className="bg-[#FF0055] text-white border border-pink-200 rounded-lg px-2 py-1 text-[8px] font-black cursor-pointer">{c.n} · {(Number(inf.chuvaNum) || 0).toFixed(1)}mm ({inf.probNum ?? inf.chuva ?? 0}%)</button>; })}</div>}
+        </div>
+
+        <div className="bg-black/60 p-2.5 rounded-xl border border-cyan-400/30 space-y-2">
+          <div className="flex gap-1.5 items-center flex-wrap">
+            <input type="text" value={filtroMunicipio} onChange={e => setFiltroMunicipio(e.target.value)} placeholder="Filtrar entre os 92 municípios..." className="flex-1 min-w-[140px] bg-void text-white border border-cyan-400/40 rounded-lg px-2 py-1 text-[9px]" />
+            <span className="text-[8px] text-slate-400">{listaCidadesOrdenada.length}/{MUNICIPIOS_92.length}</span>
+            {filtroMunicipio && <button type="button" onClick={() => setFiltroMunicipio('')} className="bg-slate-800 text-cyan-300 text-[8px] font-bold px-2 py-1 rounded cursor-pointer">LIMPAR</button>}
+          </div>
+          <div className="max-h-[210px] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {listaCidadesOrdenada.map(c => {
+              const d = dados[c.n], prob = d ? (d.probNum ?? d.chuva ?? 0) : 0, emAlto = cidadeTemAlertaAltoChuva(d), sel = cidadeSel1 === c.n;
+              return <div key={c.n} onClick={() => selecionarAlvo1(c.n)} className={`rounded-lg p-2 border cursor-pointer text-[8px] ${emAlto ? 'bg-[#240814] border-[#FF0055]' : (sel ? 'bg-cyan-950/70 border-cyan-300' : 'bg-void border-slate-800')}`}><div className="flex justify-between items-center font-bold text-white"><span className="truncate">{c.n}</span><span className={emAlto ? 'text-pink-300' : 'text-cyan-300'}>{d ? `${d.temp}°C` : '--'}</span></div>{emAlto && <span className="inline-block mt-0.5 bg-[#FF0055] text-white text-[7px] font-black px-1.5 py-0.2 rounded">ALERTA ALTO</span>}<div className="mt-0.5 font-bold" style={{ color: corPorChuva(prob) }}>Chuva: {prob}% · {(Number(d?.chuvaNum) || 0).toFixed(1)}mm</div><div className="text-slate-400">Vento: {d ? `${d.vento} km/h` : '--'}</div></div>;
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('radar-root')).render(<RadarMeteorologicoModule perfilVozId="sarah" />);
+</script>
+</body>
+</html>
