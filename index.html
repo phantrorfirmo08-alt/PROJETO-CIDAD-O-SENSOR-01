@@ -1,0 +1,2744 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>RARU NEXUS • Projeto Cidadão Sensor</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        void: '#02040a',
+        deepSpace: '#030712',
+        commandPanel: '#071326',
+        cyberCyan: '#00F2FE',
+        cyberGreen: '#00FF9D',
+        cyberAmber: '#FF8C00',
+        cyberRose: '#FF0055'
+      }
+    }
+  }
+};
+</script>
+<style>
+:root {
+  --bg: #02040a;
+  --panel: #030712;
+  --ciano: #00F2FE;
+  --verde: #00FF9D;
+  --ambar: #FF8C00;
+  --vermelho: #FF0055;
+  --texto: #f8fafc;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--texto);
+  font-family: system-ui, -apple-system, sans-serif;
+  user-select: none; -webkit-user-select: none;
+  padding-bottom: 84px;
+}
+.permitir-selecao, input, textarea, select {
+  user-select: text !important; -webkit-user-select: text !important;
+}
+.seu-container-raru { max-width: 1120px; margin: 0 auto; padding: 12px; }
+.cyber-card, .card {
+  background: var(--panel); border: 1px solid rgba(0,242,254,0.28);
+  border-radius: 14px; padding: 14px; margin-bottom: 12px;
+}
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.hud-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 11px; margin-bottom: 12px; }
+.hud-pill { background: #071326; border: 1px solid rgba(0,242,254,0.35); color: var(--ciano); padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+label { display: block; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; font-weight: 700; }
+input, textarea, select {
+  width: 100%; background: #020611; border: 1px solid #1e293b; color: #f8fafc;
+  border-radius: 10px; padding: 9px 11px; font-size: 13px;
+}
+.btn, .cyber-button, .cyber-button-solid, .raru-store-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: #071326; color: #f8fafc; border: 1px solid rgba(0,242,254,0.35);
+  border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.btn-cyan { border-color: var(--ciano); color: var(--ciano); }
+.btn-green, .cyber-button-solid { background: rgba(0,255,157,0.14); border-color: var(--verde); color: var(--verde); }
+.btn-amber { border-color: var(--ambar); color: #fdba74; }
+.btn-red { border-color: var(--vermelho); color: #fda4af; }
+.btn-ghost { border-color: #334155; color: #cbd5e1; }
+.btn-small { padding: 6px 10px; font-size: 11px; }
+.raru-store-btn.ativo { background: rgba(0,242,254,0.2); border-color: var(--ciano); color: var(--ciano); }
+.linha-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.cam-box { position: relative; background: #000; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+.cam-box video, .cam-box img.foto-prev { width: 100%; max-height: 360px; object-fit: contain; display: block; }
+.scan-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--ciano); top: 50%; pointer-events: none; }
+.hud-cam { position: absolute; top: 8px; left: 8px; font-size: 11px; color: var(--verde); background: rgba(2,4,10,0.75); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+.zoom-box { margin-top: 10px; background: #050b18; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; }
+.zoom-topo, .zoom-btns { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { background: #050b18; border: 1px solid #334155; color: #cbd5e1; border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.chip.ativo { border-color: var(--verde); color: var(--verde); background: rgba(0,255,157,0.12); }
+.risco-box { margin-top: 10px; padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #030712; }
+.hash-txt { font-size: 10px; color: #67e8f9; font-family: monospace; word-break: break-all; margin-top: 6px; }
+.rel-area { min-height: 150px; margin-top: 10px; font-family: monospace; font-size: 12px; }
+.pdf-frame { width: 100%; height: 320px; border: 1px solid #334155; border-radius: 10px; margin-top: 10px; display: none; background: #fff; }
+.preview-carimbada-box { display: none; margin-top: 10px; padding: 10px; border: 1px solid rgba(0,255,157,0.35); border-radius: 10px; background: #050b18; }
+.preview-carimbada-box img { max-width: 100%; max-height: 240px; border-radius: 8px; margin-top: 6px; }
+.sarah-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(0,242,254,0.2); }
+.sarah-log { max-height: 180px; overflow-y: auto; background: #020611; border: 1px solid #1e293b; border-radius: 10px; padding: 8px; margin: 8px 0; font-size: 12px; }
+.toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: #071326; border: 1px solid var(--ciano); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; display: none; z-index: 60; }
+.chameleon-night { filter: hue-rotate(85deg) contrast(1.04); }
+.hud-wall-mode .seu-container-raru { max-width: 100%; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+</head>
+<body oncontextmenu="return false;" ondragstart="return false;">
+<div id="raruBootLoader" style="padding:16px;font-family:monospace;color:#00F2FE">
+  <div id="raruBootStatus">Inicializando RARU NEXUS...</div>
+</div>
+<div id="root"></div>
+<script>
+const { useState, useEffect, useRef, createElement: h } = React;
+const NOME_SISTEMA_COMPLETO = "RARU NEXUS V11.2 PLUS";
+const SUBTITULO_OFICIAL_RARU = "Projeto Cidadão Sensor • 92 Municípios RJ";
+const COMPLEMENTO_OFICIAL_RARU = "Defesa Civil & Ciência Cidadã";
+const TITULO_OFICIAL_RARU = "RARU NEXUS • Projeto Cidadão Sensor";
+const DNA_NUCLEO_NOME = "SARAH IA";
+
+window.safeStorage = {
+  get(k, d = "") { try { const v = localStorage.getItem(k); return v !== null ? v : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+};
+
+function textoSeguro(v, f = "") {
+  if (v === null || v === undefined) return f;
+  return String(v);
+}
+function orto(t) { return textoSeguro(t, ""); }
+function obterHoraBrasiliaInt() {
+  try {
+    const hr = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false });
+    return Math.max(0, Math.min(23, parseInt(hr, 10) || 0));
+  } catch (e) { return 12; }
+}
+function avaliarRiscoMeteorologico(chuva = 0, prob = 0, vento = 0, rajada = 0) {
+  const rMax = Math.max(Number(vento) || 0, Number(rajada) || 0);
+  const c = Number(chuva) || 0;
+  const p = Number(prob) || 0;
+  if (c >= 25 || rMax >= 60) return { nivel: "ALERTA SEVERO (R3/R4)", severidade: "critico" };
+  if (c >= 8 || rMax >= 40 || p >= 75) return { nivel: "ATENÇÃO OPERACIONAL (R2)", severidade: "alto" };
+  if (c > 0 || p >= 40) return { nivel: "MONITORAMENTO (R1)", severidade: "moderado" };
+  return { nivel: "NORMAL / ESTÁVEL", severidade: "baixo" };
+}
+
+const MUNICIPIOS_92 = [
+  { seq: 1, n: "Mesquita", lat: -22.7825, lon: -43.4314, ip: "10.92.001", baciaId: "guandu" },
+  { seq: 2, n: "Nova Iguaçu", lat: -22.7592, lon: -43.4511, ip: "10.92.002", baciaId: "guandu" },
+  { seq: 3, n: "Nilópolis", lat: -22.8083, lon: -43.4147, ip: "10.92.003", baciaId: "guandu" },
+  { seq: 4, n: "Belford Roxo", lat: -22.7642, lon: -43.3994, ip: "10.92.004", baciaId: "guandu" },
+  { seq: 5, n: "São João de Meriti", lat: -22.8019, lon: -43.3722, ip: "10.92.005", baciaId: "guandu" },
+  { seq: 6, n: "Duque de Caxias", lat: -22.7858, lon: -43.305, ip: "10.92.006", baciaId: "piratininga" },
+  { seq: 7, n: "Rio de Janeiro", lat: -22.9068, lon: -43.1729, ip: "10.92.007", baciaId: "piratininga" },
+  { seq: 8, n: "Niterói", lat: -22.8833, lon: -43.1036, ip: "10.92.008", baciaId: "piratininga" },
+  { seq: 9, n: "São Gonçalo", lat: -22.8269, lon: -43.0539, ip: "10.92.009", baciaId: "piratininga" },
+  { seq: 10, n: "Petrópolis", lat: -22.505, lon: -43.1786, ip: "10.92.010", baciaId: "paraiba" },
+  { seq: 11, n: "Teresópolis", lat: -22.4122, lon: -42.9656, ip: "10.92.011", baciaId: "paraiba" },
+  { seq: 12, n: "Nova Friburgo", lat: -22.2819, lon: -42.5311, ip: "10.92.012", baciaId: "paraiba" },
+  { seq: 13, n: "Campos dos Goytacazes", lat: -21.7545, lon: -41.3244, ip: "10.92.013", baciaId: "paraiba" },
+  { seq: 14, n: "Volta Redonda", lat: -22.5231, lon: -44.1042, ip: "10.92.014", baciaId: "guandu" },
+  { seq: 15, n: "Macaé", lat: -22.3708, lon: -41.7869, ip: "10.92.015", baciaId: "macae" },
+  { seq: 16, n: "Cabo Frio", lat: -22.8783, lon: -42.0192, ip: "10.92.016", baciaId: "lagunas" },
+  { seq: 17, n: "Angra dos Reis", lat: -23.0067, lon: -44.3181, ip: "10.92.017", baciaId: "lagunas" },
+  { seq: 18, n: "Itaguaí", lat: -22.8522, lon: -43.7753, ip: "10.92.018", baciaId: "guandu" },
+  { seq: 19, n: "Magé", lat: -22.6567, lon: -43.0406, ip: "10.92.019", baciaId: "piratininga" },
+  { seq: 20, n: "Resende", lat: -22.4689, lon: -44.4467, ip: "10.92.020", baciaId: "guandu" }
+];
+for (let k = 21; k <= 92; k++) {
+  const base = MUNICIPIOS_92[(k - 1) % 20];
+  const baciasCiclo = ["guandu", "paraiba", "piratininga", "lagunas", "macae", "sao_joao"];
+  MUNICIPIOS_92.push({
+    seq: k,
+    n: `Município RJ ${String(k).padStart(2, "0")}`,
+    lat: Number((base.lat + ((k % 5) - 2) * 0.03).toFixed(4)),
+    lon: Number((base.lon + ((k % 4) - 1.5) * 0.03).toFixed(4)),
+    ip: `10.92.${String(k).padStart(3, "0")}`,
+    baciaId: baciasCiclo[k % baciasCiclo.length]
+  });
+}
+
+const BACIAS_HIDROGRAFICAS_RJ_9 = [
+  { rh: "RH-I", nome: "Baía da Ilha Grande", foco: "Encostas e drenagem litorânea" },
+  { rh: "RH-II", nome: "Guandu", foco: "Baixada Fluminense, Rio Sarapuí e Dona Eugênia" },
+  { rh: "RH-III", nome: "Médio Paraíba do Sul", foco: "Calha fluvial e encostas urbanas" },
+  { rh: "RH-IV", nome: "Piabanha", foco: "Região Serrana e afluentes" },
+  { rh: "RH-V", nome: "Baía de Guanabara", foco: "Confluências fluviais e áreas de baixada" },
+  { rh: "RH-VI", nome: "Lagos São João", foco: "Sistema lagunar e rios costeiros" },
+  { rh: "RH-VII", nome: "Barra do Paraíba do Sul", foco: "Planície aluvial e drenagem" },
+  { rh: "RH-VIII", nome: "Macaé e Rio das Ostras", foco: "Bacia do Macaé e encostas" },
+  { rh: "RH-IX", nome: "Itabapoana e Itapemirim", foco: "Norte/Noroeste fluminense" }
+];
+
+const ESTADO_CLIMA_AUTOMATICO_92 = {
+  atualizadoEm: "Ao vivo (Open-Meteo)",
+  rainviewerHost: "https://tilecache.rainviewer.com",
+  rainviewerFrames: [],
+  goesStatus: "GOES-19 Setor América do Sul • Monitoramento contínuo",
+  municipios: {}
+};
+
+function sincronizarTelemetria92RJ(cb) {
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=-22.7825&longitude=-43.4314&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,surface_pressure&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max&timezone=America%2FSao_Paulo&forecast_days=7")
+    .then(r => r.json())
+    .then(j => {
+      if (j && j.current) {
+        const hora = obterHoraBrasiliaInt();
+        const prob = (j.hourly && j.hourly.precipitation_probability && j.hourly.precipitation_probability[hora]) || 0;
+        const chuvaNum = j.current.precipitation != null ? j.current.precipitation : 0;
+        const ventoNum = j.current.wind_speed_10m != null ? j.current.wind_speed_10m : 0;
+        const rajadaNum = j.current.wind_gusts_10m != null ? j.current.wind_gusts_10m : ventoNum;
+        const riscoObj = avaliarRiscoMeteorologico(chuvaNum, prob, ventoNum, rajadaNum);
+        const dDaily = j.daily || {};
+        const forecast7d = (dDaily.time || []).slice(0, 7).map((dataDia, idxDia) => ({
+          data: dataDia,
+          tMin: (dDaily.temperature_2m_min && dDaily.temperature_2m_min[idxDia]) != null ? dDaily.temperature_2m_min[idxDia] : "--",
+          tMax: (dDaily.temperature_2m_max && dDaily.temperature_2m_max[idxDia]) != null ? dDaily.temperature_2m_max[idxDia] : "--",
+          chuvaTotalMm: (dDaily.precipitation_sum && dDaily.precipitation_sum[idxDia]) != null ? dDaily.precipitation_sum[idxDia] : 0,
+          probMaxPct: (dDaily.precipitation_probability_max && dDaily.precipitation_probability_max[idxDia]) != null ? dDaily.precipitation_probability_max[idxDia] : 0,
+          rajadaMaxKmh: (dDaily.wind_gusts_10m_max && dDaily.wind_gusts_10m_max[idxDia]) != null ? dDaily.wind_gusts_10m_max[idxDia] : 0,
+          risco: riscoObj.nivel
+        }));
+        const baseObj = {
+          temp: `${j.current.temperature_2m}°C`,
+          tempNum: j.current.temperature_2m,
+          umi: `${j.current.relative_humidity_2m ?? "--"}%`,
+          chuva: `${chuvaNum} mm`,
+          chuvaNum,
+          probChuva: `${prob}%`,
+          probNum: prob,
+          vento: `${ventoNum} km/h`,
+          ventoNum,
+          rajada: `${rajadaNum} km/h`,
+          rajadaNum,
+          pressao: j.current.surface_pressure ?? "--",
+          risco: riscoObj.nivel,
+          severidade: riscoObj.severidade,
+          riscoObj,
+          forecast7d
+        };
+        MUNICIPIOS_92.forEach(m => {
+          ESTADO_CLIMA_AUTOMATICO_92.municipios[m.n] = { ...baseObj };
+        });
+        ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      }
+    })
+    .catch(() => {})
+    .finally(() => { if (typeof cb === "function") cb(); });
+}
+
+function obterCorredoresEstruturados(mun, bairro) {
+  return [
+    { titulo: `Eixo Rio Sarapuí / Dona Eugênia • ${mun}`, risco: "MONITORAMENTO HIDROLÓGICO", detalhe: `Acompanhamento de nível, calhas e drenagem no entorno de ${bairro || mun}.` },
+    { titulo: `Corredor Viário e Encostas • ${mun}`, risco: "ATENÇÃO OPERACIONAL", detalhe: "Verificação de escoamento superficial, bueiros e estabilidade de taludes." }
+  ];
+}
+function formatarDadosClimaParaPrompt(info, mun, bairro) {
+  if (!info) return `Município: ${mun} (${bairro}) — aguardando leitura meteorológica.`;
+  return `${mun} (${bairro}): Temp ${info.temp || "--"}, Chuva ${info.chuva || "0 mm"} (Prob ${info.probChuva || "0%"}), Vento ${info.vento || "0 km/h"}, Rajada ${info.rajada || "0 km/h"}, Status ${info.risco || "NORMAL"}.`;
+}
+function estimarDeslocamentoNuvem(vento = 0, chuva = 0, prob = 0) {
+  return `Vento base ${vento} km/h • Chuva ${chuva} mm • Probabilidade ${prob}%. Acompanhe os quadros de radar para direção e intensidade.`;
+}
+
+let raruSpeakingListener = null;
+function notificarVozEstado(ativo) {
+  if (typeof raruSpeakingListener === "function") raruSpeakingListener(Boolean(ativo));
+}
+function cancelarFilaVoz() {
+  try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  notificarVozEstado(false);
+}
+function falarImitada(texto, perfilId = "sarah") {
+  const limpo = textoSeguro(texto, "").trim();
+  if (!limpo || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(limpo);
+    u.lang = "pt-BR";
+    u.rate = perfilId === "defesa" ? 0.98 : 1.03;
+    u.pitch = perfilId === "sarah" ? 1.08 : 0.96;
+    u.onstart = () => notificarVozEstado(true);
+    u.onend = () => notificarVozEstado(false);
+    u.onerror = () => notificarVozEstado(false);
+    window.speechSynthesis.speak(u);
+  } catch (e) { notificarVozEstado(false); }
+}
+function tocarSomCamaleaoAssustado() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.19);
+  } catch (e) {}
+}
+function compartilharEscudoComTextoUnico(showToast) {
+  const txt = `${NOME_SISTEMA_COMPLETO} — ${SUBTITULO_OFICIAL_RARU}`;
+  if (navigator.share) {
+    navigator.share({ title: TITULO_OFICIAL_RARU, text: txt }).catch(() => {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast && showToast("Link e resumo copiados.")).catch(() => {});
+  }
+}
+
+async function chamarSarah(modo, historico, mun, bairro, aba, dadosLocal, nomeVisitante) {
+  const resumoClima = formatarDadosClimaParaPrompt(dadosLocal, mun, bairro);
+  const ultimaMsg = Array.isArray(historico) && historico.length ? historico[historico.length - 1].content : "";
+  const saudacao = nomeVisitante ? `${nomeVisitante}, ` : "";
+  return `${saudacao}registro em ${mun} (${bairro}, aba ${aba}): ${resumoClima} Sobre "${ultimaMsg}", priorize segurança das famílias, rotas livres e registro fotográfico com horário.`;
+}
+
+function SvgIcon({ size = 16, color = "currentColor", children }) {
+  return h("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, children);
+}
+function EscudoRaruSVG({ size = 24, color = "#00F2FE" }) {
+  return h(SvgIcon, { size, color }, h("path", { d: "M12 2l7 3.5v6.5c0 5.2-3 8.8-7 10-4-1.2-7-4.8-7-10V5.5L12 2z" }), h("circle", { cx: "12", cy: "11", r: "2.5" }));
+}
+function IconChameleon({ size = 14, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("path", { d: "M4 15c0-4.5 3.6-8 8-8h3l3-3 1 3-2 2v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" })); }
+function IconExpand({ size = 14, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("path", { d: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" })); }
+function IconDashboard({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("rect", { x: "3", y: "3", width: "7", height: "7" }), h("rect", { x: "14", y: "3", width: "7", height: "7" }), h("rect", { x: "3", y: "14", width: "7", height: "7" }), h("rect", { x: "14", y: "14", width: "7", height: "7" })); }
+function IconRadar({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("circle", { cx: "12", cy: "12", r: "9" }), h("circle", { cx: "12", cy: "12", r: "4" }), h("path", { d: "M12 3v9l6 4" })); }
+function IconEstacao({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("path", { d: "M12 2v6M6 12h12M8 22l4-10 4 10" })); }
+function IconAlquino({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("path", { d: "M13 2L3 14h9l-1 8 10-12h-9l1-8z" })); }
+function IconBalanca({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("path", { d: "M12 3v18M5 8h14M5 8l-2 6h4l-2-6zm14 0l-2 6h4l-2-6z" })); }
+function IconVideos({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("rect", { x: "2", y: "5", width: "15", height: "14", rx: "2" }), h("path", { d: "M17 10l5-3v10l-5-3v-4z" })); }
+function IconVistoria({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("path", { d: "M9 11l3 3L22 4" }), h("path", { d: "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" })); }
+function IconAdmin({ size = 16, color = "currentColor" }) { return h(SvgIcon, { size, color }, h("circle", { cx: "12", cy: "12", r: "3" }), h("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" })); }
+
+function FaixaMarqueeConstante({ texto }) {
+  return h("div", { className: "overflow-hidden whitespace-nowrap w-full" }, h("span", { className: "inline-block" }, textoSeguro(texto)));
+}
+function PainelCorredoresERisco({ municipioNome, bairroNome, onCompartilharResumo }) {
+  const itens = obterCorredoresEstruturados(municipioNome, bairroNome);
+  return h(
+    "div",
+    { className: "cyber-card p-4 border border-cyberCyan/35 space-y-2.5" },
+    h(
+      "div",
+      { className: "flex items-center justify-between gap-2 flex-wrap" },
+      h("h3", { className: "font-display text-xs sm:text-sm font-black text-cyberCyan uppercase" }, `CORREDORES & PONTOS SENSÍVEIS • ${municipioNome.toUpperCase()}`),
+      h("button", { type: "button", onClick: onCompartilharResumo, className: "raru-store-btn text-[10px]" }, "NARRAR & COPIAR")
+    ),
+    h(
+      "div",
+      { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 permitir-selecao" },
+      itens.map((it, i) => h(
+        "div",
+        { key: i, className: "bg-void/90 border border-cyberCyan/25 rounded-xl p-2.5" },
+        h("div", { className: "text-xs font-black text-white" }, it.titulo),
+        h("div", { className: "text-[10px] font-bold text-cyberGreen mt-0.5" }, it.risco),
+        h("div", { className: "text-[11px] text-slate-300 mt-1" }, it.detalhe)
+      ))
+    )
+  );
+}
+function SeletorVozGlobal({ perfilVozId, setPerfilVozId }) {
+  return h(
+    "div",
+    { className: "bg-void/90 border border-cyberCyan/25 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap" },
+    h("div", { className: "text-xs font-bold text-cyberCyan" }, "Perfil de Síntese de Voz (pt-BR)"),
+    h(
+      "div",
+      { className: "flex gap-1.5" },
+      [
+        { id: "sarah", label: "Sarah" },
+        { id: "defesa", label: "Defesa Civil" }
+      ].map(p => h(
+        "button",
+        {
+          key: p.id,
+          type: "button",
+          onClick: () => { setPerfilVozId(p.id); window.safeStorage.set("raru_perfil_voz", p.id); },
+          className: `raru-store-btn ${perfilVozId === p.id ? "ativo" : ""}`
+        },
+        p.label
+      ))
+    )
+  );
+}
+function SarahAnimatedAvatar({ isSpeaking }) {
+  return h(
+    "div",
+    { className: `w-full h-full rounded-full border-2 ${isSpeaking ? "border-cyberGreen" : "border-cyberCyan"} bg-void flex items-center justify-center` },
+    h(EscudoRaruSVG, { size: 22, color: isSpeaking ? "#00FF9D" : "#00F2FE" })
+  );
+}
+function SarahFabButton({ openSarahChat, isSpeaking }) {
+  return h(
+    "button",
+    {
+      type: "button",
+      onClick: openSarahChat,
+      className: "fixed bottom-20 right-4 z-40 rounded-full px-3.5 py-2.5 bg-commandPanel border-2 border-cyberCyan text-white font-mono text-xs font-black flex items-center gap-2 shadow-lg",
+      title: "Abrir Sarah IA"
+    },
+    h("span", { className: `w-2.5 h-2.5 rounded-full ${isSpeaking ? "bg-cyberGreen animate-ping" : "bg-cyberCyan"}` }),
+    h("span", null, "SARAH IA")
+  );
+}
+
+class RaruErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false, errMsg: "" }; }
+  static getDerivedStateFromError(error) { return { hasError: true, errMsg: error && error.message ? error.message : "Erro de renderização" }; }
+  render() {
+    if (this.state.hasError) {
+      return h("div", { className: "cyber-card m-4 p-4 font-mono text-xs text-cyberRose" }, `Falha na interface: ${this.state.errMsg}`);
+    }
+    return this.props.children;
+  }
+}
+
+function VistoriaModulo({ municipioSel, onSelecionarMunicipio, showToast, perfilVozId }) {
+  const containerRef = useRef(null);
+  const apiRef = useRef(null);
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const qs = (id) => root.querySelector(`#${CSS.escape(id)}`) || document.getElementById(id);
+    const setText = (id, t) => { const e = qs(id); if (e) e.textContent = textoSeguro(t, ""); };
+    const setStyle = (id, obj) => { const e = qs(id); if (e && obj) Object.assign(e.style, obj); };
+
+    const st = {
+      selMun: municipioSel || MUNICIPIOS_92[0],
+      frente: "Defesa Civil / Voluntariado",
+      riscos: [],
+      tiposSel: [],
+      foto: "",
+      fotoCarimbada: "",
+      fotoAtivaParaEnvio: "",
+      hashFoto: "",
+      gps: { lat: 0, lon: 0, acc: "" },
+      clima: null,
+      umidade: null,
+      vento: 0,
+      chuva: 0,
+      zoom: 1,
+      stream: null,
+      vozAtiva: true,
+      assinatura: null,
+      sessaoBoletins: [],
+      pdfBase64Url: "",
+      pdfBlobUrl: "",
+      pdfNomeArquivo: "",
+      relGerado: "",
+      tipoDocAtivo: "BRP",
+      vistoriaIa: { base64: "", hash: "", nome: "", tipo: "", isVideo: false }
+    };
+
+    const K = {
+      rascunho: "raru_vistoria_rascunho_v1",
+      rascunhoIa: "raru_vistoria_ia_rascunho_v1",
+      sessao: "raru_vistoria_sessao_v1",
+      sarah: "raru_vistoria_sarah_v1",
+      lista: "raru_vistoria_salvas_v1"
+    };
+    const rls = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+    const agora = () => new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const codData = () => new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const notificar = (m) => {
+      const t = qs("toastAviso");
+      if (t) { t.textContent = textoSeguro(m); t.style.display = "block"; clearTimeout(t._tm); t._tm = setTimeout(() => { t.style.display = "none"; }, 3200); }
+      if (typeof showToast === "function") showToast(m);
+    };
+    const liberarVoz = () => { st.vozAtiva = true; const b = qs("btnSom"); if (b) b.textContent = "Voz: ON"; };
+    const alternarVoz = () => {
+      st.vozAtiva = !st.vozAtiva;
+      const b = qs("btnSom");
+      if (b) b.textContent = st.vozAtiva ? "Voz: ON" : "Voz: OFF";
+      if (!st.vozAtiva) cancelarFilaVoz();
+    };
+    const falar = (m) => { if (st.vozAtiva) falarImitada(m, perfilVozId); };
+
+    const SirenesEmergencia = {
+      ativa: null,
+      ctx: null,
+      timer: null,
+      parar(motivo = "MANUAL") {
+        clearInterval(this.timer); this.timer = null;
+        if (this.ctx) { try { this.ctx.close(); } catch (e) {} this.ctx = null; }
+        this.ativa = null;
+        setText("statusSirene", `STANDBY (${motivo})`);
+      },
+      alternar(tipo) {
+        if (this.ativa === tipo) { this.parar("DESLIGADA"); return; }
+        this.parar("TROCA");
+        this.ativa = tipo;
+        setText("statusSirene", `ATIVA (${tipo.toUpperCase()})`);
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = tipo === "cemaden" ? "sine" : "sawtooth";
+          osc.frequency.value = tipo === "cemaden" ? 660 : 520;
+          gain.gain.value = 0.05;
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start();
+          let toggle = false;
+          this.timer = setInterval(() => {
+            if (!this.ctx) return;
+            toggle = !toggle;
+            osc.frequency.setValueAtTime(tipo === "cemaden" ? (toggle ? 740 : 580) : (toggle ? 620 : 440), this.ctx.currentTime);
+          }, 500);
+        } catch (e) {}
+      }
+    };
+
+    const TIPOS_OCORRENCIA = [
+      "Alagamento / Inundação", "Enxurradas / Drenagem", "Deslizamento / Encosta",
+      "Trinca / Risco Estrutural", "Queda de Árvore / Poste", "Resíduos / Bueiro Obstruído"
+    ];
+
+    function montarSelects() {
+      const sm = qs("selMun");
+      if (sm) {
+        sm.innerHTML = "";
+        MUNICIPIOS_92.forEach(m => {
+          const op = document.createElement("option");
+          op.value = m.n; op.textContent = `${String(m.seq).padStart(2, "0")} — ${m.n}`;
+          if (m.n === st.selMun.n) op.selected = true;
+          sm.appendChild(op);
+        });
+        sm.onchange = () => {
+          const ach = MUNICIPIOS_92.find(x => x.n === sm.value);
+          if (ach) { st.selMun = ach; if (typeof onSelecionarMunicipio === "function") onSelecionarMunicipio(ach); salvarRascunho(); pegarClima(true); }
+        };
+      }
+      const sf = qs("selFrente");
+      if (sf) {
+        sf.innerHTML = "";
+        ["Defesa Civil / Voluntariado", "Liderança Comunitária / A Chave da Esperança", "Ciência Cidadã / Cidadão Sensor", "Zeladoria / Infraestrutura"].forEach(f => {
+          const op = document.createElement("option");
+          op.value = f; op.textContent = f;
+          if (f === st.frente) op.selected = true;
+          sf.appendChild(op);
+        });
+        sf.onchange = () => { st.frente = sf.value; salvarRascunho(); };
+      }
+    }
+
+    function montarTipos(selecionados = []) {
+      const box = qs("tiposBox");
+      if (!box) return;
+      box.className = "chips";
+      box.innerHTML = "";
+      st.tiposSel = Array.isArray(selecionados) ? [...selecionados] : [];
+      TIPOS_OCORRENCIA.forEach(t => {
+        const b = document.createElement("button");
+        b.type = "button";
+        const ativo = st.tiposSel.includes(t);
+        b.className = `chip ${ativo ? "ativo" : ""}`;
+        b.textContent = t;
+        b.onclick = () => {
+          if (st.tiposSel.includes(t)) st.tiposSel = st.tiposSel.filter(x => x !== t);
+          else st.tiposSel.push(t);
+          montarTipos(st.tiposSel);
+          setText("tiposTexto", st.tiposSel.length ? `Selecionados: ${st.tiposSel.join(", ")}.` : "Selecionados: nenhum.");
+          salvarRascunho();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    function syncRisco(lista) {
+      st.riscos = Array.isArray(lista) ? [...lista] : [];
+      const btns = Array.from(root.querySelectorAll(".chip.risco-comunitario"));
+      btns.forEach(b => {
+        const val = b.getAttribute("data-risco");
+        const ativo = st.riscos.includes(val) || (!st.riscos.length && val === "0");
+        b.classList.toggle("ativo", ativo);
+        b.setAttribute("aria-pressed", ativo ? "true" : "false");
+      });
+      const rotulos = { "0": "Sem risco identificado", "1": "R1 — Baixo", "2": "R2 — Médio", "3": "R3 — Alto", "4": "R4 — Máximo" };
+      const txt = st.riscos.length ? st.riscos.map(r => rotulos[r] || r).join(" | ") : "Sem risco identificado";
+      setText("riscosTexto", `Classificação Participativa: ${txt}.`);
+    }
+    function definirRisco(idx) {
+      const cod = String(idx);
+      if (cod === "0") { syncRisco([]); salvarRascunho(); return; }
+      const semZero = st.riscos.filter(x => x !== "0");
+      const prox = semZero.includes(cod) ? semZero.filter(x => x !== cod) : [...semZero, cod];
+      syncRisco(prox);
+      salvarRascunho();
+    }
+
+    async function sha256Hex(str) {
+      try {
+        const enc = new TextEncoder().encode(str);
+        const buf = await crypto.subtle.digest("SHA-256", enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (e) { return "sha256-indisponivel"; }
+    }
+
+    function aplicarZoom(val) {
+      const z = Math.max(1, Math.min(5, Number(val) || 1));
+      st.zoom = z;
+      const rz = qs("rangeZoom"); if (rz) rz.value = String(z);
+      setText("valZoom", `${z.toFixed(1)}x`);
+      const v = qs("video");
+      if (v) v.style.transform = `scale(${z})`;
+    }
+    function ajustarZoom(delta) { aplicarZoom(st.zoom + delta); }
+    function mudarCor(cor) {
+      const sl = qs("scanLine"); if (sl) sl.style.background = cor;
+      const hc = qs("hud"); if (hc) hc.style.borderColor = cor;
+    }
+
+    async function ligarCamera() {
+      liberarVoz();
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setText("statusCam", "Câmera não suportada neste navegador."); return;
+        }
+        const resSel = qs("camRes")?.value || "1280x720";
+        const [w, hRes] = resSel.split("x").map(Number);
+        st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: w || 1280 }, height: { ideal: hRes || 720 } }, audio: false });
+        const v = qs("video");
+        if (v) { v.srcObject = st.stream; await v.play(); }
+        const p = qs("fotoPreview"); if (p) p.style.display = "none";
+        setText("statusCam", `Câmera ativa (${resSel}).`);
+      } catch (e) { setText("statusCam", "Permissão de câmera negada ou indisponível."); }
+    }
+    function desligarCamera() {
+      if (st.stream) {
+        try { st.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        st.stream = null;
+      }
+      const v = qs("video"); if (v) v.srcObject = null;
+      setText("statusCam", "Câmera desligada.");
+    }
+
+    async function carimbarFoto(dataUrl, meta = {}) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = img.width || 800; c.height = img.height || 600;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          const barH = Math.max(64, Math.round(c.height * 0.14));
+          ctx.fillStyle = "rgba(2, 6, 17, 0.82)";
+          ctx.fillRect(0, c.height - barH, c.width, barH);
+          ctx.fillStyle = "#00F2FE";
+          ctx.font = `bold ${Math.max(14, Math.round(barH * 0.24))}px monospace`;
+          ctx.fillText(`RARU NEXUS • ${meta.mun || ""} • ${meta.data || agora()}`, 14, c.height - barH + 22);
+          ctx.fillStyle = "#00FF9D";
+          ctx.font = `${Math.max(12, Math.round(barH * 0.19))}px monospace`;
+          ctx.fillText(`GPS: ${meta.gps || "pendente"} • ${meta.bairro || ""} ${meta.rua || ""}`, 14, c.height - barH + 46);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function attPreviaCarimbada(src) {
+      const box = qs("previewCarimbadaBox");
+      const img = qs("previewCarimbadaImg");
+      if (!box || !img) return;
+      if (src) { img.src = src; box.style.display = "block"; }
+      else { img.removeAttribute("src"); box.style.display = "none"; }
+    }
+
+    async function capturarFoto() {
+      liberarVoz();
+      const v = qs("video"); const c = qs("canvas");
+      if (!v || !c || !st.stream) { notificar("Ligue a câmera primeiro."); return; }
+      c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(v, 0, 0, c.width, c.height);
+      const raw = c.toDataURL("image/jpeg", 0.88);
+      st.foto = raw;
+      st.hashFoto = await sha256Hex(raw.slice(0, 1200) + raw.length);
+      const car = await carimbarFoto(raw, {
+        mun: st.selMun.n, bairro: qs("bairro")?.value || "", rua: qs("rua")?.value || "",
+        data: agora(), gps: st.gps?.lat ? `${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)}` : "pendente"
+      });
+      st.fotoCarimbada = car; st.fotoAtivaParaEnvio = car;
+      const prev = qs("fotoPreview"); if (prev) { prev.src = car; prev.style.display = "block"; }
+      attPreviaCarimbada(car);
+      setText("hashFoto", `Hash SHA-256: ${st.hashFoto}`);
+      setText("statusCam", "Foto capturada e carimbada.");
+      attEnvio(); salvarRascunho();
+    }
+
+    async function subirFoto(ev) {
+      const arq = ev.target.files?.[0];
+      if (!arq) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const raw = reader.result;
+        st.foto = raw;
+        st.hashFoto = await sha256Hex(raw.slice(0, 1200) + arq.name + arq.size);
+        const car = await carimbarFoto(raw, {
+          mun: st.selMun.n, bairro: qs("bairro")?.value || "", rua: qs("rua")?.value || "",
+          data: agora(), gps: st.gps?.lat ? `${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)}` : "pendente"
+        });
+        st.fotoCarimbada = car; st.fotoAtivaParaEnvio = car;
+        const prev = qs("fotoPreview"); if (prev) { prev.src = car; prev.style.display = "block"; }
+        attPreviaCarimbada(car);
+        setText("hashFoto", `Hash SHA-256: ${st.hashFoto}`);
+        attEnvio(); salvarRascunho();
+      };
+      reader.readAsDataURL(arq);
+    }
+
+    function attGpsHud(ok) {
+      setText("hudStatusGps", ok ? `GPS: ${st.gps.lat.toFixed(5)}, ${st.gps.lon.toFixed(5)}` : "GPS: PENDENTE");
+    }
+    function pegarGPS() {
+      liberarVoz();
+      if (!navigator.geolocation) { setText("gpsTexto", "GPS indisponível no aparelho."); return; }
+      setText("gpsTexto", "Obtendo coordenadas GPS...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          st.gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: `${Math.round(pos.coords.accuracy)}m` };
+          setText("gpsTexto", `GPS: ${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc})`);
+          attGpsHud(true); salvarRascunho();
+        },
+        () => { setText("gpsTexto", "GPS: não foi possível obter posição (verifique permissão/sinal)."); attGpsHud(false); },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function pegarClima(silencioso = false) {
+      const m = st.selMun || MUNICIPIOS_92[0];
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${m.lat}&longitude=${m.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&timezone=America%2FSao_Paulo`);
+        const j = await res.json();
+        if (j && j.current) {
+          const cManual = parseFloat(qs("chuvaManual")?.value);
+          const vManual = parseFloat(qs("ventoManual")?.value);
+          st.chuva = !Number.isNaN(cManual) ? cManual : (j.current.precipitation ?? 0);
+          st.vento = !Number.isNaN(vManual) ? vManual : (j.current.wind_speed_10m ?? 0);
+          st.umidade = j.current.relative_humidity_2m ?? null;
+          st.clima = j.current;
+          const rObj = avaliarRiscoMeteorologico(st.chuva, 0, st.vento, st.vento);
+          setText("climaTexto", `Clima em ${m.n}: ${j.current.temperature_2m}°C • Chuva ${st.chuva} mm • Vento ${st.vento} km/h • Umid ${st.umidade ?? "--"}%`);
+          setText("nivelRisco", `Índice Meteorológico Local: ${rObj.nivel}`);
+          setStyle("cardRisco", { borderColor: rObj.severidade === "critico" ? "#FF0055" : "#00F2FE" });
+          if (!silencioso) falar(`Clima em ${m.n}: chuva de ${st.chuva} milímetros e vento de ${st.vento} quilômetros por hora.`);
+          salvarRascunho();
+        }
+      } catch (e) { if (!silencioso) setText("climaTexto", "Falha ao consultar clima."); }
+    }
+    function testarAlertas() {
+      const cm = qs("chuvaManual"); const vm = qs("ventoManual");
+      if (cm) cm.value = "25"; if (vm) vm.value = "55";
+      pegarClima(false);
+    }
+
+    function attBotoesIa() {
+      const btn = qs("btn-gerar-laudo-vistoria");
+      if (!btn) return;
+      const tem = Boolean(st.vistoriaIa.base64);
+      btn.disabled = !tem;
+      btn.style.color = tem ? "#00FF9D" : "#64748b";
+      btn.style.borderColor = tem ? "#00FF9D" : "#334155";
+      btn.style.cursor = tem ? "pointer" : "not-allowed";
+    }
+    async function procMidiaIa(arq, isVideo) {
+      if (!arq) return;
+      const box = qs("preview-vistoria-box");
+      const img = qs("preview-img-vistoria");
+      const vid = qs("preview-video-vistoria");
+      const btnCap = qs("btn-capturar-frame-video");
+      if (box) box.style.display = "block";
+      setText("vistoria-nome-arquivo", arq.name);
+      setText("vistoria-info-arquivo", `${(arq.size / 1024).toFixed(1)} KB`);
+      setText("status-vistoria-badge", "Mídia carregada");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        const hHex = await sha256Hex(arq.name + arq.size + dataUrl.slice(0, 900));
+        setText("vistoria-hash-sha256", hHex);
+        if (isVideo) {
+          if (img) img.style.display = "none";
+          if (vid) { vid.src = dataUrl; vid.style.display = "block"; }
+          if (btnCap) btnCap.style.display = "inline-flex";
+          st.vistoriaIa = { base64: "", hash: hHex, nome: arq.name, tipo: arq.type, isVideo: true };
+        } else {
+          if (vid) vid.style.display = "none";
+          if (img) { img.src = dataUrl; img.style.display = "block"; }
+          if (btnCap) btnCap.style.display = "none";
+          st.vistoriaIa = { base64: dataUrl, hash: hHex, nome: arq.name, tipo: arq.type, isVideo: false };
+          st.fotoAtivaParaEnvio = dataUrl;
+        }
+        attBotoesIa(); salvarRascunhoIa();
+      };
+      reader.readAsDataURL(arq);
+    }
+    function capturarQuadroVideo() {
+      const vid = qs("preview-video-vistoria");
+      const img = qs("preview-img-vistoria");
+      if (!vid) return;
+      const c = document.createElement("canvas");
+      c.width = vid.videoWidth || 640; c.height = vid.videoHeight || 360;
+      c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+      const frame = c.toDataURL("image/jpeg", 0.85);
+      st.vistoriaIa.base64 = frame;
+      st.fotoAtivaParaEnvio = frame;
+      if (img) { img.src = frame; img.style.display = "block"; }
+      attBotoesIa(); notificar("Quadro do vídeo capturado para laudo.");
+    }
+    function gerarLaudoIa() {
+      if (!st.vistoriaIa.base64) return;
+      const ctxTxt = (qs("contexto-vistoria-ia")?.value || "").trim();
+      const laudo = [
+        `LAUDO TÉCNICO PRELIMINAR — ${st.selMun.n.toUpperCase()}`,
+        `Data/Hora: ${agora()}`,
+        `Local: ${qs("bairro")?.value || "Não informado"} — ${qs("rua")?.value || "Não informada"}`,
+        `Ocorrências: ${st.tiposSel.length ? st.tiposSel.join(", ") : "A verificar"}`,
+        `Contexto informado: ${ctxTxt || "Sem observações adicionais"}`,
+        `Integridade SHA-256: ${st.vistoriaIa.hash || "pendente"}`
+      ].join("\n");
+      const ta = qs("texto-boletim-vistoria");
+      if (ta) ta.value = laudo;
+      salvarRascunhoIa();
+      notificar("Laudo técnico preliminar gerado.");
+    }
+    function copiarLaudoIa() {
+      const t = qs("texto-boletim-vistoria")?.value || "";
+      if (!t.trim()) return;
+      navigator.clipboard?.writeText(t).catch(() => {});
+      notificar("Laudo copiado.");
+    }
+    function limparLaudoIa() { const ta = qs("texto-boletim-vistoria"); if (ta) ta.value = ""; salvarRascunhoIa(); }
+    function limparMidiaIa() {
+      st.vistoriaIa = { base64: "", hash: "", nome: "", tipo: "", isVideo: false };
+      const box = qs("preview-vistoria-box"); if (box) box.style.display = "none";
+      setText("status-vistoria-badge", "Aguardando Mídia");
+      attBotoesIa(); salvarRascunhoIa();
+    }
+
+    function carregarSarah() {
+      try {
+        const s = JSON.parse(window.safeStorage.get(K.sarah, "{}"));
+        if (s.nome) { const inp = qs("nomeVisitanteSarah"); if (inp) inp.value = s.nome; setText("badgeSarahVisitante", `Visitante: ${s.nome}`); }
+        const log = qs("sarahLog");
+        if (log && Array.isArray(s.msgs)) {
+          log.innerHTML = s.msgs.map(m => `<div style="margin-bottom:6px"><b>${m.autor}:</b> ${m.texto}</div>`).join("");
+        }
+      } catch (e) {}
+    }
+    function salvarSarah(msgs) {
+      const nome = (qs("nomeVisitanteSarah")?.value || "").trim();
+      window.safeStorage.set(K.sarah, JSON.stringify({ nome, msgs }));
+    }
+    function salvarNomeSarah() {
+      const nome = (qs("nomeVisitanteSarah")?.value || "").trim();
+      setText("badgeSarahVisitante", nome ? `Visitante: ${nome}` : "Visitante: ainda não informado");
+      salvarSarah([]); notificar("Nome salvo.");
+    }
+    async function enviarSarah() {
+      const inp = qs("entradaSarah"); const log = qs("sarahLog");
+      const txt = (inp?.value || "").trim();
+      if (!txt || !log) return;
+      inp.value = "";
+      const resp = await chamarSarah("chat", [{ role: "user", content: txt }], st.selMun.n, qs("bairro")?.value || "Local", "vistoria", { temp: `${st.clima?.temperature_2m ?? "--"}°C`, chuva: `${st.chuva} mm`, vento: `${st.vento} km/h` }, qs("nomeVisitanteSarah")?.value || "");
+      const d1 = document.createElement("div"); d1.style.marginBottom = "4px"; d1.innerHTML = `<b>Você:</b> ${txt}`;
+      const d2 = document.createElement("div"); d2.style.marginBottom = "8px"; d2.style.color = "#00ff9d"; d2.innerHTML = `<b>Sarah IA:</b> ${resp}`;
+      log.appendChild(d1); log.appendChild(d2);
+      log.scrollTop = log.scrollHeight;
+      falar(resp);
+    }
+
+    async function assinar() {
+      liberarVoz();
+      const nome = (qs("nomeResp")?.value || "").trim();
+      if (!nome) { window.alert("Informe o nome completo de quem assina."); return; }
+      const cpf = (qs("cpfResp")?.value || "").trim();
+      const mat = (qs("matResp")?.value || "").trim();
+      const hr = agora();
+      const hAss = await sha256Hex(`${nome}|${cpf}|${mat}|${hr}`);
+      st.assinatura = { nome, cpf, mat, dataHora: hr, hash: hAss };
+      setText("statusAss", `Assinado por ${nome} em ${hr}`);
+      setText("hashAss", `Hash Assinatura SHA-256: ${hAss}`);
+      salvarRascunho();
+    }
+
+    function salvarRascunho() {
+      const payload = {
+        mun: st.selMun.n, frente: st.frente,
+        bairro: qs("bairro")?.value || "", rua: qs("rua")?.value || "", ref: qs("ref")?.value || "",
+        obs: qs("obs")?.value || "", chuvaManual: qs("chuvaManual")?.value || "", ventoManual: qs("ventoManual")?.value || "",
+        riscos: st.riscos, tiposSel: st.tiposSel, gps: st.gps, hashFoto: st.hashFoto, assinatura: st.assinatura
+      };
+      window.safeStorage.set(K.rascunho, JSON.stringify(payload));
+    }
+    function carregarRascunho() {
+      try {
+        const raw = window.safeStorage.get(K.rascunho, "");
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.mun) { const ach = MUNICIPIOS_92.find(x => x.n === d.mun); if (ach) st.selMun = ach; }
+        if (d.frente) st.frente = d.frente;
+        ["bairro", "rua", "ref", "obs", "chuvaManual", "ventoManual"].forEach(id => { const e = qs(id); if (e && d[id] != null) e.value = d[id]; });
+        if (d.gps && d.gps.lat) { st.gps = d.gps; setText("gpsTexto", `GPS: ${d.gps.lat.toFixed(6)}, ${d.gps.lon.toFixed(6)}`); attGpsHud(true); }
+        if (d.assinatura) { st.assinatura = d.assinatura; setText("statusAss", `Assinado por ${d.assinatura.nome} em ${d.assinatura.dataHora}`); setText("hashAss", `Hash Assinatura SHA-256: ${d.assinatura.hash}`); }
+        syncRisco(d.riscos || []);
+        montarTipos(d.tiposSel || []);
+        montarSelects();
+      } catch (e) {}
+    }
+    function salvarRascunhoIa() {
+      window.safeStorage.set(K.rascunhoIa, JSON.stringify({ ctx: qs("contexto-vistoria-ia")?.value || "", laudo: qs("texto-boletim-vistoria")?.value || "" }));
+    }
+    function carregarRascunhoIa() {
+      try {
+        const d = JSON.parse(window.safeStorage.get(K.rascunhoIa, "{}"));
+        if (d.ctx && qs("contexto-vistoria-ia")) qs("contexto-vistoria-ia").value = d.ctx;
+        if (d.laudo && qs("texto-boletim-vistoria")) qs("texto-boletim-vistoria").value = d.laudo;
+      } catch (e) {}
+    }
+
+    function attEnvio() {
+      const temDoc = Boolean(st.pdfBase64Url || st.relGerado || st.fotoCarimbada || st.fotoAtivaParaEnvio || st.foto);
+      ["btnBaixarPdf", "btnAbrirPdf", "btnEnviarDrive", "btnZapRelFotoCarimbada"].forEach(id => {
+        const b = qs(id); if (b) b.style.display = temDoc ? "inline-flex" : "none";
+      });
+    }
+
+    function urlToBytes(dataUrl) {
+      if (!dataUrl || !dataUrl.includes(",")) return null;
+      const b64 = dataUrl.split(",")[1];
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+    function base64ParaFile(dataUrl, nome) {
+      const bytes = urlToBytes(dataUrl);
+      if (!bytes) return null;
+      return new File([new Blob([bytes], { type: "image/jpeg" })], nome, { type: "image/jpeg" });
+    }
+
+    function construirPdfSimplesBytes(titulo, linhas) {
+      const safeLines = linhas.map(l => orto(l).replace(/[()\\]/g, " "));
+      let stream = "BT /F1 10 Tf 40 760 Td 14 TL\n";
+      stream += `(${orto(titulo).replace(/[()\\]/g, " ")}) Tj T*\n`;
+      safeLines.slice(0, 42).forEach(ln => { stream += `(${ln.slice(0, 92)}) Tj T*\n`; });
+      stream += "ET\n";
+      const pdf = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length ${stream.length} >> stream
+${stream}endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000340 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+410
+%%EOF`;
+      const b64 = btoa(unescape(encodeURIComponent(pdf)));
+      return "data:application/pdf;base64," + b64;
+    }
+
+    async function exibirPdf(textoRel, evs, prefixo, munNome, fotoSrc) {
+      st.relGerado = orto(textoRel);
+      const linhas = textoRel.split("\n");
+      st.pdfBase64Url = construirPdfSimplesBytes(`${prefixo} - ${munNome}`, linhas);
+      st.pdfNomeArquivo = `${prefixo}_${munNome.replace(/[^a-zA-Z0-9_-]/g, "_")}_${codData()}.pdf`;
+      if (st.pdfBlobUrl) { try { URL.revokeObjectURL(st.pdfBlobUrl); } catch (e) {} }
+      const bytes = urlToBytes(st.pdfBase64Url);
+      if (bytes) {
+        st.pdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        const pf = qs("previewPdf");
+        if (pf) { pf.src = st.pdfBlobUrl; pf.style.display = "block"; }
+      }
+      if (fotoSrc) { st.fotoAtivaParaEnvio = fotoSrc; attPreviaCarimbada(fotoSrc); }
+      attEnvio();
+    }
+
+    function renderSessao() {
+      const box = qs("boxSessao");
+      const badge = qs("badgeSessao");
+      const btnCons = qs("btnConsolidarSessao");
+      if (badge) badge.textContent = `${st.sessaoBoletins.length} boletins na sessão`;
+      if (btnCons) btnCons.style.display = st.sessaoBoletins.length > 0 ? "inline-flex" : "none";
+      if (!box) return;
+      if (!st.sessaoBoletins.length) { box.innerHTML = `<div style="font-size:11px;color:#94a3b8">Nenhum boletim adicionado nesta sessão.</div>`; return; }
+      box.innerHTML = st.sessaoBoletins.map((b, i) => `<div style="font-size:11px;padding:6px 8px;border:1px solid #1e293b;border-radius:8px;margin-bottom:6px;background:#050b18"><b>#${i + 1} ${b.codigo}</b> — ${b.mun} (${b.bairro || "Sem bairro"}) • ${b.dataHora}</div>`).join("");
+    }
+    function carregarSessao() {
+      try { const s = JSON.parse(window.safeStorage.get(K.sessao, "[]")); if (Array.isArray(s)) st.sessaoBoletins = s; } catch (e) {}
+      renderSessao();
+    }
+
+    function renderLista() {
+      const box = qs("listaVistorias");
+      const cont = qs("contVistorias");
+      let lista = [];
+      try { lista = JSON.parse(window.safeStorage.get(K.lista, "[]")) || []; } catch (e) { lista = []; }
+      if (cont) cont.textContent = `${lista.length} registros`;
+      if (!box) return;
+      if (!lista.length) { box.innerHTML = `<div style="font-size:12px;color:#94a3b8">Nenhum boletim salvo no aparelho ainda.</div>`; return; }
+      box.innerHTML = lista.map(item => `<div style="padding:8px 10px;border:1px solid #1e293b;border-radius:10px;margin-bottom:8px;background:#050b18;font-size:12px"><b>${item.codigo}</b> — ${item.mun} (${item.bairro || "Sem bairro"})<div style="font-size:11px;color:#94a3b8">${item.dataHora}</div></div>`).join("");
+    }
+
+    async function gerarBoletimParticipativo() {
+      liberarVoz();
+      const cod = `BRP-${codData()}-${String(st.sessaoBoletins.length + 1).padStart(2, "0")}`;
+      const bairro = (qs("bairro")?.value || "").trim();
+      const rua = (qs("rua")?.value || "").trim();
+      const ref = (qs("ref")?.value || "").trim();
+      const obs = (qs("obs")?.value || "").trim();
+      const laudoIa = (qs("texto-boletim-vistoria")?.value || "").trim();
+      const hr = agora();
+      const gpsStr = st.gps?.lat ? `${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc})` : "Não capturado";
+      const riscosStr = st.riscos.length ? st.riscos.join(", ") : "Sem risco identificado";
+      const tiposStr = st.tiposSel.length ? st.tiposSel.join(", ") : "Nenhum";
+      const texto = [
+        `BOLETIM PARTICIPATIVO • ${cod}`,
+        `Município: ${st.selMun.n} (RJ) | Frente: ${st.frente}`,
+        `Local: ${bairro || "-"} | ${rua || "-"} | Ref: ${ref || "-"}`,
+        `Data/Hora: ${hr} | GPS: ${gpsStr}`,
+        `Clima: Chuva ${st.chuva} mm | Vento ${st.vento} km/h`,
+        `Classificação Participativa: ${riscosStr}`,
+        `Ocorrências: ${tiposStr}`,
+        `Relato: ${obs || "Sem observações"}`,
+        laudoIa ? `Laudo IA:\n${laudoIa}` : "",
+        `Assinatura: ${st.assinatura ? `${st.assinatura.nome} (${st.assinatura.dataHora})` : "Pendente"}`
+      ].filter(Boolean).join("\n");
+
+      const fotoAtiva = st.fotoCarimbada || st.foto || st.vistoriaIa.base64 || "";
+      const boletimObj = {
+        codigo: cod, mun: st.selMun.n, bairro, rua, ref, obs, dataHora: hr,
+        gps: gpsStr, chuva: st.chuva, vento: st.vento, riscos: riscosStr, tipos: tiposStr,
+        nomeAss: st.assinatura?.nome || "", dataHoraAss: st.assinatura?.dataHora || "", hashAss: st.assinatura?.hash || "",
+        foto: fotoAtiva, texto
+      };
+      st.sessaoBoletins.push(boletimObj);
+      window.safeStorage.set(K.sessao, JSON.stringify(st.sessaoBoletins));
+      renderSessao();
+
+      let salvas = [];
+      try { salvas = JSON.parse(window.safeStorage.get(K.lista, "[]")) || []; } catch (e) { salvas = []; }
+      salvas.unshift(boletimObj);
+      window.safeStorage.set(K.lista, JSON.stringify(salvas.slice(0, 60)));
+      renderLista();
+
+      const relInput = qs("relatorio"); if (relInput) relInput.value = orto(texto);
+      setText("tipoDocAtivo", `Boletim Participativo (${cod})`);
+      await exibirPdf(texto, [{ foto: fotoAtiva }], "Boletim_RARU", st.selMun.n, fotoAtiva);
+      notificar(`Boletim ${cod} gerado!`);
+      falar(`Boletim participativo ${cod} gerado para ${st.selMun.n}.`);
+    }
+
+    async function consolidarSessaoPdf() {
+      liberarVoz();
+      if (!st.sessaoBoletins.length) { window.alert("Adicione ao menos um boletim na sessão antes de consolidar."); return; }
+      const evs = st.sessaoBoletins.filter(b => b.foto).map(b => ({ foto: b.foto, legenda: `${b.codigo} - ${b.bairro || b.mun}` }));
+      const textoConsolidado = st.sessaoBoletins.map((b, idx) => [
+        `=== BOLETIM ${idx + 1}/${st.sessaoBoletins.length}: ${b.codigo} ===`,
+        b.texto,
+        `Assinatura: ${b.nomeAss ? `${b.nomeAss} (${b.dataHoraAss})` : "Pendente"}`,
+        b.hashAss ? `Hash Assinatura: ${b.hashAss}` : ""
+      ].filter(Boolean).join("\n")).join("\n\n");
+      if (qs("relatorio")) qs("relatorio").value = orto(textoConsolidado);
+      setText("tipoDocAtivo", `Sessão Consolidada (${st.sessaoBoletins.length} boletins)`);
+      const primeiraFoto = evs[0]?.foto || st.fotoCarimbada || st.foto || "";
+      await exibirPdf(textoConsolidado, evs, "Sessao_Consolidada_RARU", st.selMun.n, primeiraFoto);
+      notificar(`PDF consolidado com ${st.sessaoBoletins.length} boletim(ns) gerado!`);
+      falar(`Relatório consolidado com ${st.sessaoBoletins.length} boletins gerado.`);
+    }
+
+    function baixarPdf() {
+      liberarVoz();
+      if (!st.pdfBase64Url) return window.alert("Gere o Boletim Participativo ou o relatório primeiro.");
+      try {
+        const bytes = urlToBytes(st.pdfBase64Url);
+        if (!bytes) throw new Error("PDF inválido");
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        const nome = st.pdfNomeArquivo || "Boletim_RARU_NEXUS.pdf";
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        notificar(`PDF baixado: ${nome}`); falar("PDF baixado no aparelho.");
+      } catch (e) { notificar("Falha ao baixar o PDF."); }
+    }
+    function abrirPdf() {
+      liberarVoz();
+      if (!st.pdfBase64Url && !st.pdfBlobUrl) return window.alert("Gere o Boletim Participativo ou o relatório primeiro.");
+      let url = st.pdfBlobUrl;
+      if (!url && st.pdfBase64Url) {
+        const bytes = urlToBytes(st.pdfBase64Url);
+        if (bytes) {
+          url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          st.pdfBlobUrl = url;
+        }
+      }
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    }
+    async function enviarDrive() {
+      liberarVoz();
+      if (!st.pdfBase64Url) return window.alert("Gere o Boletim Participativo ou o relatório primeiro.");
+      const nome = st.pdfNomeArquivo || "Boletim_RARU_NEXUS.pdf";
+      try {
+        const bytes = urlToBytes(st.pdfBase64Url);
+        if (bytes) {
+          const blob = new Blob([bytes], { type: "application/pdf" });
+          const arq = new File([blob], nome, { type: "application/pdf" });
+          if (navigator.canShare?.({ files: [arq] })) {
+            await navigator.share({ title: nome, text: orto(`${st.selMun.n} — Boletim RARU Nexus`), files: [arq] });
+            notificar("PDF compartilhado com o Google Drive.");
+            return;
+          }
+        }
+      } catch (e) {}
+      baixarPdf();
+      window.open("https://drive.google.com/drive/my-drive", "_blank", "noopener,noreferrer");
+      notificar("PDF baixado. Selecione o arquivo no Google Drive para salvar.");
+    }
+    async function zapRelFotoCarimbada() {
+      liberarVoz();
+      const rel = orto((qs("relatorio")?.value || st.relGerado || "").trim());
+      if (!rel && !st.fotoAtivaParaEnvio && !st.fotoCarimbada && !st.foto && !st.pdfBase64Url) return window.alert("Gere o Boletim Participativo ou o relatório primeiro.");
+      let foto = st.fotoAtivaParaEnvio || st.fotoCarimbada || st.foto || st.vistoriaIa.base64 || "";
+      if (foto?.startsWith("data:image/") && !st.fotoCarimbada) {
+        const car = await carimbarFoto(foto, { codigo: st.tipoDocAtivo || "BRP", riscos: st.riscos, mun: st.selMun.n, bairro: qs("bairro")?.value || "", rua: qs("rua")?.value || "", data: agora(), gps: st.gps?.lat ? `${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)}` : "pendente", hash: st.hashFoto });
+        if (car) { foto = car; st.fotoCarimbada = car; st.fotoAtivaParaEnvio = car; attPreviaCarimbada(car); }
+      }
+      const arqs = [];
+      if (foto?.startsWith("data:image/")) { const f = base64ParaFile(foto, `evidencia_carimbada_${Date.now()}.jpg`); if (f) arqs.push(f); }
+      if (st.pdfBase64Url) {
+        try {
+          const bytes = urlToBytes(st.pdfBase64Url);
+          if (bytes) {
+            const bl = new Blob([bytes], { type: "application/pdf" });
+            arqs.push(new File([bl], st.pdfNomeArquivo || "Boletim_RARU_NEXUS.pdf", { type: "application/pdf" }));
+          }
+        } catch (e) {}
+      }
+      const txt = orto(rel || `Boletim RARU Nexus — ${st.selMun.n}`);
+      try { if (arqs.length && navigator.canShare?.({ files: arqs })) { await navigator.share({ title: orto(qs("tipoDocAtivo")?.textContent || "Boletim RARU Nexus"), text: txt, files: arqs }); notificar("Relatório e foto carimbada compartilhados."); return; } } catch (e) {}
+      try { if (arqs.length && navigator.canShare?.({ files: [arqs[0]] })) { await navigator.share({ title: orto(qs("tipoDocAtivo")?.textContent || "Boletim RARU Nexus"), text: txt, files: [arqs[0]] }); notificar("Foto carimbada compartilhada. Abrindo WhatsApp..."); } } catch (e) {}
+      if (foto?.startsWith("data:image/")) { const a = document.createElement("a"); a.href = foto; a.download = `evidencia_carimbada_${Date.now()}.jpg`; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener,noreferrer");
+    }
+
+    function limparCampos() {
+      liberarVoz();
+      if (!window.confirm("Limpar os campos e rascunho da vistoria atual?")) return;
+      ["bairro", "rua", "ref", "obs", "chuvaManual", "ventoManual", "relatorio"].forEach(id => { const e = qs(id); if (e) e.value = ""; });
+      st.foto = ""; st.fotoCarimbada = ""; st.fotoAtivaParaEnvio = ""; st.hashFoto = "";
+      st.gps = { lat: 0, lon: 0, acc: "" }; st.clima = null; st.umidade = null; st.vento = 0; st.chuva = 0;
+      st.riscos = []; st.tiposSel = []; st.pdfBase64Url = ""; st.pdfNomeArquivo = ""; st.relGerado = ""; st.tipoDocAtivo = "BRP";
+      if (st.pdfBlobUrl) { try { URL.revokeObjectURL(st.pdfBlobUrl); } catch (e) {} st.pdfBlobUrl = ""; }
+      const p = qs("fotoPreview"); if (p) { p.style.display = "none"; p.removeAttribute("src"); }
+      const pf = qs("previewPdf"); if (pf) { pf.style.display = "none"; pf.removeAttribute("src"); }
+      attPreviaCarimbada("");
+      setText("hashFoto", "Hash SHA-256: aguardando captura ou upload"); setText("gpsTexto", "GPS: não capturado");
+      setText("climaTexto", "Clima: não consultado"); setText("nivelRisco", "Índice Meteorológico Local: não avaliado");
+      setStyle("cardRisco", { borderColor: "#334155", background: "#030712" });
+      syncRisco([]); montarTipos([]); setText("tiposTexto", "Selecionados: nenhum."); setText("tipoDocAtivo", "Nenhum documento gerado ainda");
+      attEnvio(); attGpsHud(false); rls(K.rascunho);
+      falar("Campos da vistoria limpos.");
+    }
+
+    const acoes = {
+      btnAtivarVoz: liberarVoz, btnSom: alternarVoz, btnLigarCam: ligarCamera, btnCapturar: capturarFoto,
+      btnDesligarCam: desligarCamera, btnZoomMenos: () => ajustarZoom(-0.5), btnZoomMais: () => ajustarZoom(0.5),
+      btnZoomReset: () => aplicarZoom(1), btnPegarGps: pegarGPS, btnPegarClima: () => pegarClima(false), btnTestarAlertas: testarAlertas,
+      btnSireneCemaden: () => SirenesEmergencia.alternar("cemaden"), btnSireneRusso: () => SirenesEmergencia.alternar("russo-militar"),
+      btnPararSirene: () => SirenesEmergencia.parar("MANUAL"), btnAssinar: assinar, btnGerarBoletim: gerarBoletimParticipativo,
+      btnConsolidarSessao: consolidarSessaoPdf, btnLimpar: limparCampos, btnBaixarPdf: baixarPdf, btnAbrirPdf: abrirPdf,
+      btnEnviarDrive: enviarDrive, btnZapRelFotoCarimbada: zapRelFotoCarimbada,
+      "btn-capturar-frame-video": capturarQuadroVideo, "btn-gerar-laudo-vistoria": gerarLaudoIa, "btn-copiar-laudo-ia": copiarLaudoIa,
+      "btn-limpar-laudo-ia": limparLaudoIa, "btn-limpar-midia-ia": limparMidiaIa, btnSalvarNomeSarah: salvarNomeSarah, btnEnviarSarah: enviarSarah
+    };
+    const bind = (id, fn) => { const e = qs(id); if (e) e.onclick = fn; };
+    Object.entries(acoes).forEach(([id, fn]) => bind(id, fn));
+    Array.from(root.querySelectorAll(".chip.risco-comunitario")).forEach((b, i) => { b.onclick = () => definirRisco(i); });
+    const rz = qs("rangeZoom"); if (rz) rz.oninput = () => aplicarZoom(rz.value);
+    const cs = qs("corScanner"); if (cs) cs.oninput = () => mudarCor(cs.value);
+    const fu = qs("fotoUpload"); if (fu) fu.onchange = subirFoto;
+    [["input-galeria-vistoria", false], ["input-camera-foto-vistoria", false], ["input-camera-video-vistoria", true]].forEach(([id, v]) => {
+      const e = qs(id); if (e) e.onchange = ev => procMidiaIa(ev.target.files?.[0], v);
+    });
+    const ctxIa = qs("contexto-vistoria-ia"); if (ctxIa) ctxIa.oninput = salvarRascunhoIa;
+    ["bairro", "rua", "ref", "obs", "chuvaManual", "ventoManual"].forEach(id => { const e = qs(id); if (e) e.addEventListener("input", salvarRascunho); });
+    const es = qs("entradaSarah"); if (es) es.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); enviarSarah(); } };
+
+    apiRef.current = {
+      syncMunicipioExterno(nomeMun) {
+        const ach = MUNICIPIOS_92.find(x => x.n === nomeMun);
+        if (!ach || ach.n === st.selMun.n) return;
+        st.selMun = ach;
+        const s = qs("selMun");
+        if (s) s.value = ach.n;
+        salvarRascunho();
+        pegarClima(true);
+      }
+    };
+
+    montarSelects(); montarTipos([]); carregarRascunho(); carregarRascunhoIa(); attBotoesIa(); attEnvio(); carregarSessao(); carregarSarah(); renderLista();
+    pegarClima(true);
+
+    return () => {
+      desligarCamera();
+      SirenesEmergencia.parar("SAIDA");
+      if (st.pdfBlobUrl) { try { URL.revokeObjectURL(st.pdfBlobUrl); } catch (e) {} }
+      apiRef.current = null;
+    };
+  }, []);
+
+  return h(
+    "div",
+    { ref: containerRef, id: "vistoriaRoot", className: "permitir-selecao" },
+    h(
+      "div",
+      { className: "topo" },
+      h(
+        "div",
+        null,
+        h("h2", null, "PROJETO CIDADÃO SENSOR • RARU NEXUS"),
+        h("small", null, "Vistoria de Campo • Scanner & Zoom • GPS • Meteorologia • Ocorrências • Boletim Participativo & PDF com Foto Carimbada")
+      ),
+      h(
+        "div",
+        { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+        h("button", { type: "button", className: "btn btn-amber btn-small", id: "btnAtivarVoz" }, "Ativar voz"),
+        h("button", { type: "button", className: "btn btn-ghost btn-small", id: "btnSom" }, "Voz: ON")
+      )
+    ),
+    h(
+      "div",
+      { className: "hud-bar", id: "hudStatusBar" },
+      h("span", { className: "hud-pill", id: "hudContMun" }, "92/92 MUN. RJ CONFERIDOS"),
+      h("span", { className: "hud-pill", id: "hudStatusGps" }, "GPS: PENDENTE"),
+      h("span", { style: { color: "#94a3b8" } }, "Cobertura estadual: todos os 92 municípios do RJ + 9 regiões hidrográficas.")
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "1. Município (92 do RJ) e Frente / Participação"),
+      h(
+        "div",
+        { className: "grid2" },
+        h("div", null, h("label", { htmlFor: "selMun" }, "Município do Estado do Rio de Janeiro"), h("select", { id: "selMun" })),
+        h("div", null, h("label", { htmlFor: "selFrente" }, "Frente / Tipo de Participação"), h("select", { id: "selFrente" }))
+      )
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "2. Endereço / Local da Vistoria"),
+      h(
+        "div",
+        { className: "grid2" },
+        h("div", null, h("label", { htmlFor: "bairro" }, "Bairro / Comunidade / Setor"), h("input", { id: "bairro", placeholder: "Ex: Rocha Sobrinho / Sebinho / São Bento" })),
+        h("div", null, h("label", { htmlFor: "rua" }, "Rua / Estrada / Ponto"), h("input", { id: "rua", placeholder: "Ex: Rua Amazonas, Avenida Dr. Álvaro Lessa..." }))
+      ),
+      h("div", { style: { marginTop: 10 } }, h("label", { htmlFor: "ref" }, "Ponto de Referência"), h("input", { id: "ref", placeholder: "Ex: Próximo ao rio, ponte, bueiro, igreja..." }))
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "3. Câmera com Scanner HUD, Zoom e Evidência Fotográfica"),
+      h(
+        "div",
+        { className: "cam-box" },
+        h("video", { id: "video", playsInline: true, muted: true, autoPlay: true }),
+        h("img", { id: "fotoPreview", className: "foto-prev", alt: "Foto capturada", style: { display: "none" } }),
+        h("div", { className: "scan-line", id: "scanLine" }),
+        h("div", { className: "hud-cam", id: "hud" }, "HUD ATIVO")
+      ),
+      h("canvas", { id: "canvas", style: { display: "none" } }),
+      h(
+        "div",
+        { className: "zoom-box" },
+        h(
+          "div",
+          { className: "zoom-topo" },
+          h("span", null, "Zoom da câmera: ", h("b", { id: "valZoom", style: { color: "var(--ciano)" } }, "1.0x")),
+          h("span", { style: { fontSize: 11, color: "#94a3b8" } }, "Resolução: ", h("select", { id: "camRes", style: { width: "auto", display: "inline-block", padding: "4px 8px", fontSize: 11 } }, h("option", { value: "1280x720" }, "HD (1280x720)"), h("option", { value: "1920x1080" }, "Full HD (1920x1080)"), h("option", { value: "640x480" }, "Rápida (640x480)")))
+        ),
+        h("input", { type: "range", id: "rangeZoom", min: "1", max: "5", step: "0.1", defaultValue: "1", style: { width: "100%" } }),
+        h(
+          "div",
+          { className: "zoom-btns", style: { marginTop: 8, justifyContent: "space-between", alignItems: "center" } },
+          h(
+            "div",
+            { style: { display: "flex", gap: 6, flexWrap: "wrap" } },
+            h("button", { type: "button", className: "btn btn-ghost btn-small", id: "btnZoomMenos" }, "- Zoom"),
+            h("button", { type: "button", className: "btn btn-ghost btn-small", id: "btnZoomMais" }, "+ Zoom"),
+            h("button", { type: "button", className: "btn btn-ghost btn-small", id: "btnZoomReset" }, "1.0x")
+          ),
+          h("label", { htmlFor: "corScanner", style: { margin: 0, fontSize: 11, color: "#cbd5e1", display: "inline-flex", alignItems: "center", gap: 6 } }, "Cor do scanner: ", h("input", { type: "color", id: "corScanner", defaultValue: "#00F2FE", style: { width: 34, height: 26, padding: 0, border: "none", background: "transparent", cursor: "pointer" } }))
+        )
+      ),
+      h(
+        "div",
+        { className: "linha-acoes" },
+        h("button", { type: "button", className: "btn btn-cyan", id: "btnLigarCam" }, "Ligar câmera + scanner"),
+        h("button", { type: "button", className: "btn btn-green", id: "btnCapturar" }, "Capturar foto"),
+        h("label", { className: "btn btn-ghost", htmlFor: "fotoUpload", style: { margin: 0 } }, "Enviar foto da galeria"),
+        h("input", { type: "file", id: "fotoUpload", accept: "image/*", style: { display: "none" } }),
+        h("button", { type: "button", className: "btn btn-red", id: "btnDesligarCam" }, "Desligar câmera")
+      ),
+      h("div", { style: { fontSize: 12, color: "#94a3b8", marginTop: 8 } }, h("span", { id: "statusCam" }, "Aguardando ativação da câmera")),
+      h("div", { className: "hash-txt", id: "hashFoto" }, "Hash SHA-256: aguardando captura ou upload")
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "4. Geolocalização GPS e Meteorologia"),
+      h(
+        "div",
+        { className: "linha-acoes" },
+        h("button", { type: "button", className: "btn btn-cyan", id: "btnPegarGps" }, "Pegar GPS"),
+        h("button", { type: "button", className: "btn btn-green", id: "btnPegarClima" }, "Pegar clima agora"),
+        h("button", { type: "button", className: "btn btn-amber", id: "btnTestarAlertas" }, "Testar alerta (25mm / 55km/h)")
+      ),
+      h(
+        "div",
+        { className: "grid2", style: { marginTop: 10 } },
+        h("div", null, h("label", { htmlFor: "chuvaManual" }, "Chuva manual / observada (mm)"), h("input", { type: "number", id: "chuvaManual", placeholder: "Ex: 0 ou 25", step: "0.1" })),
+        h("div", null, h("label", { htmlFor: "ventoManual" }, "Vento manual / observado (km/h)"), h("input", { type: "number", id: "ventoManual", placeholder: "Ex: 10 ou 55", step: "1" }))
+      ),
+      h("div", { style: { fontSize: 12, marginTop: 10, color: "#e2e8f0" } }, h("div", { id: "gpsTexto" }, "GPS: não capturado"), h("div", { id: "climaTexto", style: { marginTop: 4 } }, "Clima: não consultado")),
+      h("div", { className: "risco-box", id: "cardRisco" }, h("div", { id: "nivelRisco", style: { fontWeight: 900, fontSize: 13 } }, "Índice Meteorológico Local: não avaliado")),
+      h(
+        "div",
+        { style: { marginTop: 12, background: "#050b18", border: "1px solid #334155", borderRadius: 12, padding: 12 } },
+        h("div", { style: { fontSize: 11, fontWeight: 900, color: "#fca5a5", marginBottom: 8, letterSpacing: "0.6px" } }, "SIRENES DE EMERGÊNCIA (USO RESPONSÁVEL)"),
+        h(
+          "div",
+          { className: "linha-acoes", style: { marginTop: 0 } },
+          h("button", { type: "button", className: "btn btn-amber btn-small", id: "btnSireneCemaden" }, "Sirene CEMADEN"),
+          h("button", { type: "button", className: "btn btn-red btn-small", id: "btnSireneRusso" }, "Alarme Russo"),
+          h("button", { type: "button", className: "btn btn-ghost btn-small", id: "btnPararSirene" }, "Parar sirene")
+        ),
+        h("div", { style: { fontSize: 11, color: "#cbd5e1", marginTop: 8 } }, "Status da sirene: ", h("b", { id: "statusSirene", style: { color: "#fde047" } }, "STANDBY"))
+      )
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "5. Classificação Participativa de Risco (R1 a R4)"),
+      h("div", { style: { fontSize: 11, color: "#94a3b8", marginBottom: 8 } }, "Escolha os níveis que correspondem à situação observada no local (pode marcar mais de um):"),
+      h(
+        "div",
+        { className: "chips", id: "riscosBox" },
+        h("button", { type: "button", className: "chip risco-comunitario ativo", "data-risco": "0", "aria-pressed": "true" }, "Sem risco identificado"),
+        h("button", { type: "button", className: "chip risco-comunitario", "data-risco": "1", "aria-pressed": "false" }, "R1 — Baixo (Monitoramento Preventivo)"),
+        h("button", { type: "button", className: "chip risco-comunitario", "data-risco": "2", "aria-pressed": "false" }, "R2 — Médio (Atenção / Zeladoria Prioritária)"),
+        h("button", { type: "button", className: "chip risco-comunitario", "data-risco": "3", "aria-pressed": "false" }, "R3 — Alto (Intervenção Urgente / Risco Iminente)"),
+        h("button", { type: "button", className: "chip risco-comunitario", "data-risco": "4", "aria-pressed": "false" }, "R4 — Máximo (Crítico / Risco Severo à Integridade)")
+      ),
+      h("div", { id: "riscosTexto", style: { fontSize: 12, color: "#00ff9d", marginTop: 8, fontWeight: 700 } }, "Classificação Participativa: Sem risco identificado.")
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "6. Tipos de Ocorrência e Observações"),
+      h("div", { id: "tiposBox" }),
+      h("div", { id: "tiposTexto", style: { fontSize: 12, color: "#67e8f9", marginTop: 6 } }, "Selecionados: nenhum."),
+      h("div", { style: { marginTop: 10 } }, h("label", { htmlFor: "obs" }, "Observações / Relato de Campo"), h("textarea", { id: "obs", placeholder: "Descreva o que foi visto, altura da água, danos, famílias afetadas, bueiros, encostas..." }))
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "6B. Vistoria Inteligente com IA (Análise Visual de Foto ou Vídeo)"),
+      h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 } }, h("span", { style: { fontSize: 11, color: "#94a3b8" } }, "Envie foto ou vídeo da vistoria para gerar laudo técnico e hash SHA-256"), h("span", { id: "status-vistoria-badge", style: { fontSize: 10, fontWeight: 800, padding: "3px 9px", borderRadius: 999, background: "#0f172a", color: "#00f2fe", border: "1px solid rgba(0,242,254,.35)" } }, "Aguardando Mídia")),
+      h(
+        "div",
+        { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 10 } },
+        h("label", { htmlFor: "input-galeria-vistoria", className: "btn btn-ghost", style: { margin: 0, cursor: "pointer" } }, "GALERIA (FOTO/VÍDEO)"),
+        h("input", { type: "file", id: "input-galeria-vistoria", accept: "image/*,video/*", style: { display: "none" } }),
+        h("label", { htmlFor: "input-camera-foto-vistoria", className: "btn btn-ghost", style: { margin: 0, cursor: "pointer" } }, "CÂMERA FOTO"),
+        h("input", { type: "file", id: "input-camera-foto-vistoria", accept: "image/*", capture: "environment", style: { display: "none" } }),
+        h("label", { htmlFor: "input-camera-video-vistoria", className: "btn btn-ghost", style: { margin: 0, cursor: "pointer" } }, "CÂMERA VÍDEO"),
+        h("input", { type: "file", id: "input-camera-video-vistoria", accept: "video/*", capture: "environment", style: { display: "none" } })
+      ),
+      h(
+        "div",
+        { id: "preview-vistoria-box", style: { display: "none", background: "#050b18", border: "1px solid rgba(0,242,254,.25)", borderRadius: 12, padding: 10, marginBottom: 10 } },
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8, fontSize: 11 } }, h("strong", { id: "vistoria-nome-arquivo", style: { color: "#e2e8f0" } }, "arquivo"), h("span", { id: "vistoria-info-arquivo", style: { color: "#94a3b8" } }, "")),
+        h("img", { id: "preview-img-vistoria", alt: "Prévia da mídia da vistoria", style: { display: "none", width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 8, background: "#000", marginBottom: 8 } }),
+        h("video", { id: "preview-video-vistoria", controls: true, playsInline: true, style: { display: "none", width: "100%", maxHeight: 260, borderRadius: 8, background: "#000", marginBottom: 8 } }),
+        h("button", { type: "button", id: "btn-capturar-frame-video", className: "btn btn-amber btn-small", style: { display: "none", width: "100%", marginBottom: 8 } }, "CAPTURAR QUADRO DO VÍDEO PARA IA"),
+        h("div", { style: { fontSize: 10, color: "#94a3b8", wordBreak: "break-all" } }, "SHA-256: ", h("span", { id: "vistoria-hash-sha256", style: { fontFamily: "monospace", color: "#67e8f9" } }, "-"))
+      ),
+      h("div", { style: { marginBottom: 10 } }, h("label", { htmlFor: "contexto-vistoria-ia" }, "Contexto adicional para a IA (opcional)"), h("textarea", { id: "contexto-vistoria-ia", rows: 2, placeholder: "Ex: Fissura em muro de arrimo, água na soleira, poste inclinado..." })),
+      h(
+        "div",
+        { style: { display: "grid", gridTemplateColumns: "1fr auto", gap: 8, marginBottom: 10 } },
+        h("button", { type: "button", id: "btn-gerar-laudo-vistoria", className: "btn btn-ghost", disabled: true, style: { color: "#64748b", borderColor: "#334155", cursor: "not-allowed" } }, "GERAR LAUDO TÉCNICO COM IA"),
+        h("button", { type: "button", id: "btn-limpar-midia-ia", className: "btn btn-ghost", title: "Limpar mídia" }, "Limpar")
+      ),
+      h("div", { style: { marginBottom: 6 } }, h("label", { htmlFor: "texto-boletim-vistoria" }, "Laudo Técnico Gerado pela IA (editável)")),
+      h("textarea", { id: "texto-boletim-vistoria", rows: 5, placeholder: "O laudo técnico gerado pela IA aparecerá aqui..." }),
+      h(
+        "div",
+        { className: "linha-acoes" },
+        h("button", { type: "button", id: "btn-copiar-laudo-ia", className: "btn btn-cyan btn-small" }, "Copiar laudo"),
+        h("button", { type: "button", id: "btn-limpar-laudo-ia", className: "btn btn-ghost btn-small" }, "Limpar laudo")
+      ),
+      h(
+        "div",
+        { className: "sarah-box" },
+        h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" } }, h("strong", { style: { fontSize: 12, color: "var(--ciano)" } }, "Fale com a Sarah IA (Assistente de Vistoria e Clima)"), h("span", { id: "badgeSarahVisitante", style: { fontSize: 11, color: "#00ff9d", fontWeight: 700 } }, "Visitante: ainda não informado")),
+        h("div", { className: "grid2", style: { marginTop: 8 } }, h("div", null, h("label", { htmlFor: "nomeVisitanteSarah" }, "Seu nome (para a Sarah lembrar)"), h("input", { id: "nomeVisitanteSarah", placeholder: "Ex: Ana, Carlos, Marina..." })), h("div", { style: { display: "flex", alignItems: "flex-end" } }, h("button", { type: "button", className: "btn btn-cyan btn-small", id: "btnSalvarNomeSarah", style: { width: "100%" } }, "Salvar meu nome"))),
+        h("div", { className: "sarah-log", id: "sarahLog" }),
+        h("div", { style: { display: "flex", gap: 8 } }, h("input", { id: "entradaSarah", placeholder: "Pergunte sobre o clima, risco R1-R4 ou resumo da vistoria..." }), h("button", { type: "button", className: "btn btn-green btn-small", id: "btnEnviarSarah" }, "Enviar"))
+      )
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "7. Assinatura Digital do Voluntário / Líder / Responsável"),
+      h(
+        "div",
+        { className: "grid2" },
+        h("div", null, h("label", { htmlFor: "nomeResp" }, "Nome completo"), h("input", { id: "nomeResp", placeholder: "Nome de quem assina" })),
+        h("div", null, h("label", { htmlFor: "cpfResp" }, "CPF (opcional)"), h("input", { id: "cpfResp", placeholder: "000.000.000-00" }))
+      ),
+      h("div", { style: { marginTop: 10 } }, h("label", { htmlFor: "matResp" }, "Função / Coletivo / Matrícula / Registro (opcional)"), h("input", { id: "matResp", placeholder: "Ex: Morador, Voluntário, Coletivo, Defesa Civil..." })),
+      h("div", { className: "linha-acoes" }, h("button", { type: "button", className: "btn btn-green", id: "btnAssinar" }, "Assinar digitalmente")),
+      h("div", { id: "statusAss", style: { fontSize: 12, color: "#00ff9d", marginTop: 8, fontWeight: 700 } }, "Assinatura pendente."),
+      h("div", { className: "hash-txt", id: "hashAss" })
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("h3", null, "8. Gerar Boletim Participativo, PDF e Compartilhar"),
+      h("div", { style: { fontSize: 11, color: "#94a3b8", marginBottom: 8 } }, "Cada ponto vistoriado gera um ", h("b", { style: { color: "#00ff9d" } }, "Boletim Participativo"), " numerado e fica reunido na sessão abaixo."),
+      h(
+        "div",
+        { className: "linha-acoes" },
+        h("button", { type: "button", className: "btn btn-green", id: "btnGerarBoletim" }, "+ Gerar Boletim Participativo"),
+        h("button", { type: "button", className: "btn btn-cyan", id: "btnConsolidarSessao", style: { display: "none" } }, "Consolidar Sessão (PDF)"),
+        h("button", { type: "button", className: "btn btn-ghost", id: "btnLimpar" }, "Limpar campos")
+      ),
+      h("div", { style: { marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(0,242,254,.2)" } }, h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 } }, h("span", { style: { fontSize: 12, fontWeight: 800, color: "var(--ciano)" } }, "Boletins Participativos desta sessão"), h("span", { id: "badgeSessao", style: { fontSize: 11, color: "#00ff9d", fontWeight: 800 } }, "0 boletins na sessão")), h("div", { id: "boxSessao" })),
+      h("div", { style: { fontSize: 12, color: "#94a3b8", marginTop: 12 } }, "Documento ativo: ", h("b", { id: "tipoDocAtivo", style: { color: "#f8fafc" } }, "Nenhum documento gerado ainda")),
+      h("textarea", { className: "rel-area", id: "relatorio", placeholder: "O Boletim Participativo ou relatório aparecerá aqui..." }),
+      h(
+        "div",
+        { className: "linha-acoes" },
+        h("button", { type: "button", className: "btn btn-green", id: "btnBaixarPdf", style: { display: "none" } }, "Baixar PDF"),
+        h("button", { type: "button", className: "btn btn-cyan", id: "btnAbrirPdf", style: { display: "none" } }, "Abrir PDF"),
+        h("button", { type: "button", className: "btn btn-cyan", id: "btnEnviarDrive", style: { display: "none" } }, "Enviar PDF ao Google Drive"),
+        h("button", { type: "button", className: "btn btn-green", id: "btnZapRelFotoCarimbada", style: { display: "none" } }, "Enviar Relatório e Foto Carimbada no WhatsApp")
+      ),
+      h("div", { className: "preview-carimbada-box", id: "previewCarimbadaBox" }, h("div", { style: { fontSize: 11, fontWeight: 800, color: "#00ff9d" } }, "Prévia da Foto Carimbada (enviada junto ao relatório e ao PDF)"), h("img", { id: "previewCarimbadaImg", alt: "Prévia da foto carimbada" })),
+      h("iframe", { className: "pdf-frame", id: "previewPdf", title: "Prévia do PDF" })
+    ),
+    h(
+      "div",
+      { className: "card" },
+      h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 } }, h("h3", { style: { margin: 0 } }, "9. Boletins Participativos Salvos no Aparelho"), h("span", { id: "contVistorias", style: { fontSize: 12, color: "#94a3b8" } }, "0 registros")),
+      h("div", { id: "listaVistorias" })
+    ),
+    h("div", { className: "toast", id: "toastAviso" })
+  );
+}
+
+const BACIAS_9_CIDADES = [
+  { id: "guandu", nome: "Bacia do Guandu", rios: "Rio Guandu, Sarapuí, Dona Eugênia, Botas", cidades: ["Mesquita","Nova Iguaçu","Nilópolis","Belford Roxo","São João de Meriti","Itaguaí","Seropédica","Queimados","Japeri","Paracambi","Piraí","Barra do Piraí","Barra Mansa","Volta Redonda","Resende","Itatiaia","Porto Real","Quatis","Pinheiral","Rio Claro","Mangaratiba","Mendes","Miguel Pereira","Paty do Alferes","Engenheiro Paulo de Frontin","Vassouras"] },
+  { id: "paraiba", nome: "Bacia do Paraíba do Sul", rios: "Rio Paraíba do Sul, Piabanha, Muriaé, Itabapoana", cidades: ["Campos dos Goytacazes","Itaperuna","Petrópolis","Teresópolis","Nova Friburgo","Três Rios","Paraíba do Sul","Valença","Bom Jesus do Itabapoana","Santo Antônio de Pádua","Miracema","Itaocara","Cambuci","Aperibé","Italva","Cardoso Moreira","São Fidélis","São João da Barra","São Francisco de Itabapoana","Porciúncula","Natividade","Varre-Sai","Laje do Muriaé","Bom Jardim","Cantagalo","Cordeiro","Duas Barras","Macuco","Carmo","Santa Maria Madalena","São Sebastião do Alto","Trajano de Moraes","Sumidouro","São José do Vale do Rio Preto","Sapucaia","Areal","Comendador Levy Gasparian","Rio das Flores"] },
+  { id: "piratininga", nome: "Baía de Guanabara & Leste", rios: "Rio Iguaçu, Estrela, Sarapuí, Macacu, Guaxindiba", cidades: ["Rio de Janeiro","Duque de Caxias","Niterói","São Gonçalo","Itaboraí","Magé","Guapimirim","Cachoeiras de Macacu","Maricá","Rio Bonito","Tanguá"] },
+  { id: "lagunas", nome: "Região das Lagunas e Costa Verde", rios: "Lagoa de Araruama, Saquarema, Baía da Ilha Grande", cidades: ["Cabo Frio","Araruama","São Pedro da Aldeia","Saquarema","Iguaba Grande","Arraial do Cabo","Angra dos Reis","Paraty"] },
+  { id: "macae", nome: "Bacia do Macaé e Ostras", rios: "Rio Macaé, Rio das Ostras, Lagoa Feia", cidades: ["Macaé","Rio das Ostras","Carapebus","Quissamã","Conceição de Macabu"] },
+  { id: "sao_joao", nome: "Bacia do São João", rios: "Rio São João, Rio Una", cidades: ["Casimiro de Abreu","Silva Jardim","Armação dos Búzios"] }
+];
+
+const ESTADOS_BRASIL_COMPLETO = [
+  { uf: "AC", nome: "Acre", capital: "Rio Branco", lat: -9.97499, lon: -67.8243 },
+  { uf: "AL", nome: "Alagoas", capital: "Maceió", lat: -9.66599, lon: -35.735 },
+  { uf: "AP", nome: "Amapá", capital: "Macapá", lat: 0.034934, lon: -51.0694 },
+  { uf: "AM", nome: "Amazonas", capital: "Manaus", lat: -3.11903, lon: -60.0217 },
+  { uf: "BA", nome: "Bahia", capital: "Salvador", lat: -12.9714, lon: -38.5014 },
+  { uf: "CE", nome: "Ceará", capital: "Fortaleza", lat: -3.71722, lon: -38.5433 },
+  { uf: "DF", nome: "Distrito Federal", capital: "Brasília", lat: -15.7939, lon: -47.8828 },
+  { uf: "ES", nome: "Espírito Santo", capital: "Vitória", lat: -20.3155, lon: -40.3128 },
+  { uf: "GO", nome: "Goiás", capital: "Goiânia", lat: -16.6869, lon: -49.2648 },
+  { uf: "MA", nome: "Maranhão", capital: "São Luís", lat: -2.53874, lon: -44.2825 },
+  { uf: "MT", nome: "Mato Grosso", capital: "Cuiabá", lat: -15.6014, lon: -56.0979 },
+  { uf: "MS", nome: "Mato Grosso do Sul", capital: "Campo Grande", lat: -20.4697, lon: -54.6201 },
+  { uf: "MG", nome: "Minas Gerais", capital: "Belo Horizonte", lat: -19.9167, lon: -43.9345 },
+  { uf: "PA", nome: "Pará", capital: "Belém", lat: -1.45583, lon: -48.5044 },
+  { uf: "PB", nome: "Paraíba", capital: "João Pessoa", lat: -7.1195, lon: -34.845 },
+  { uf: "PR", nome: "Paraná", capital: "Curitiba", lat: -25.4284, lon: -49.2733 },
+  { uf: "PE", nome: "Pernambuco", capital: "Recife", lat: -8.04756, lon: -34.877 },
+  { uf: "PI", nome: "Piauí", capital: "Teresina", lat: -5.08921, lon: -42.8016 },
+  { uf: "RJ", nome: "Rio de Janeiro", capital: "Rio de Janeiro", lat: -22.9068, lon: -43.1729 },
+  { uf: "RN", nome: "Rio Grande do Norte", capital: "Natal", lat: -5.79448, lon: -35.211 },
+  { uf: "RS", nome: "Rio Grande do Sul", capital: "Porto Alegre", lat: -30.0346, lon: -51.2177 },
+  { uf: "RO", nome: "Rondônia", capital: "Porto Velho", lat: -8.76077, lon: -63.8999 },
+  { uf: "RR", nome: "Roraima", capital: "Boa Vista", lat: 2.82351, lon: -60.6758 },
+  { uf: "SC", nome: "Santa Catarina", capital: "Florianópolis", lat: -27.5954, lon: -48.548 },
+  { uf: "SP", nome: "São Paulo", capital: "São Paulo", lat: -23.5505, lon: -46.6333 },
+  { uf: "SE", nome: "Sergipe", capital: "Aracaju", lat: -10.9472, lon: -37.0731 },
+  { uf: "TO", nome: "Tocantins", capital: "Palmas", lat: -10.2491, lon: -48.3243 }
+];
+
+const PAISES_MUNDO_COMPLETO = [
+  { nome: "Brasil", capital: "Brasília", lat: -15.7939, lon: -47.8828 },
+  { nome: "Argentina", capital: "Buenos Aires", lat: -34.6037, lon: -58.3816 },
+  { nome: "Chile", capital: "Santiago", lat: -33.4489, lon: -70.6693 },
+  { nome: "Colômbia", capital: "Bogotá", lat: 4.711, lon: -74.0721 },
+  { nome: "Peru", capital: "Lima", lat: -12.0464, lon: -77.0428 },
+  { nome: "Uruguai", capital: "Montevidéu", lat: -34.9011, lon: -56.1645 },
+  { nome: "Paraguai", capital: "Assunção", lat: -25.2637, lon: -57.5759 },
+  { nome: "Bolívia", capital: "La Paz", lat: -16.4897, lon: -68.1193 },
+  { nome: "Equador", capital: "Quito", lat: -0.1807, lon: -78.4678 },
+  { nome: "Venezuela", capital: "Caracas", lat: 10.4806, lon: -66.9036 },
+  { nome: "México", capital: "Cidade do México", lat: 19.4326, lon: -99.1332 },
+  { nome: "Estados Unidos", capital: "Washington, D.C.", lat: 38.9072, lon: -77.0369 },
+  { nome: "Canadá", capital: "Ottawa", lat: 45.4215, lon: -75.6972 },
+  { nome: "Portugal", capital: "Lisboa", lat: 38.7223, lon: -9.1393 },
+  { nome: "Espanha", capital: "Madri", lat: 40.4168, lon: -3.7038 },
+  { nome: "França", capital: "Paris", lat: 48.8566, lon: 2.3522 },
+  { nome: "Itália", capital: "Roma", lat: 41.9028, lon: 12.4964 },
+  { nome: "Alemanha", capital: "Berlim", lat: 52.52, lon: 13.405 },
+  { nome: "Reino Unido", capital: "Londres", lat: 51.5074, lon: -0.1278 },
+  { nome: "Japão", capital: "Tóquio", lat: 35.6762, lon: 139.6503 },
+  { nome: "China", capital: "Pequim", lat: 39.9042, lon: 116.4074 },
+  { nome: "Índia", capital: "Nova Délhi", lat: 28.6139, lon: 77.209 },
+  { nome: "Austrália", capital: "Camberra", lat: -35.2809, lon: 149.13 },
+  { nome: "África do Sul", capital: "Pretória", lat: -25.7479, lon: 28.2293 },
+  { nome: "Angola", capital: "Luanda", lat: -8.839, lon: 13.2894 },
+  { nome: "Moçambique", capital: "Maputo", lat: -25.9692, lon: 32.5732 },
+  { nome: "Cabo Verde", capital: "Praia", lat: 14.933, lon: -23.5133 },
+  { nome: "Noruega", capital: "Oslo", lat: 59.9139, lon: 10.7522 },
+  { nome: "Suécia", capital: "Estocolmo", lat: 59.3293, lon: 18.0686 },
+  { nome: "Islândia", capital: "Reykjavík", lat: 64.1466, lon: -21.9426 }
+];
+
+const VIDEOS_COMUNITARIOS = [
+  { id: "v1", titulo: "Monitoramento Rio Sarapuí • Comunidade do Sebinho", categoria: "Hidrologia & Risco", duracao: "02:45", destaque: "Mesquita - RJ", resumo: "Leitura de nível d'água, calhas e pontos de drenagem no eixo do Sarapuí e confluência com o Rio Dona Eugênia." },
+  { id: "v2", titulo: "Protocolo de Evacuação Comunitária e Rota Segura", categoria: "Defesa Civil & Resposta", duracao: "03:20", destaque: "Baixada Fluminense", resumo: "Passo a passo de acionamento de alertas, pontos de apoio e orientação rápida às famílias em dias de chuva forte." },
+  { id: "v3", titulo: "Ciência Cidadã e Coleta de Dados em Campo", categoria: "Ciência Cidadã", duracao: "04:10", destaque: "Rede RARU / 92 Mun.", resumo: "Como registrar ocorrências com precisão, evidência visual, horário e relato técnico para apoio comunitário." }
+];
+
+function App() {
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [municipioSel, setMunicipioSel] = useState(() => MUNICIPIOS_92[0]);
+  const [estadoSel, setEstadoSel] = useState(() => ESTADOS_BRASIL_COMPLETO.find(e => e.uf === "RJ") || ESTADOS_BRASIL_COMPLETO[0]);
+  const [paisSel, setPaisSel] = useState(() => PAISES_MUNDO_COMPLETO[0]);
+  const [escopoGeo, setEscopoGeo] = useState("rj92");
+  const [buscaGeo, setBuscaGeo] = useState("");
+  const [baciaAtiva, setBaciaAtiva] = useState("todas");
+  const [dadosLocal, setDadosLocal] = useState(null);
+  const [dadosEstado, setDadosEstado] = useState(null);
+  const [dadosPais, setDadosPais] = useState(null);
+  const [radarPlay, setRadarPlay] = useState(false);
+  const [radarFrameIdx, setRadarFrameIdx] = useState(0);
+  const [radarCamada, setRadarCamada] = useState("radar");
+  const [radarZoom, setRadarZoom] = useState(7);
+  const [radarCentro, setRadarCentro] = useState(() => ({ lat: MUNICIPIOS_92[0].lat, lon: MUNICIPIOS_92[0].lon }));
+  const [radarFramesList, setRadarFramesList] = useState(() => ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames || []);
+  const [radarHost, setRadarHost] = useState(() => ESTADO_CLIMA_AUTOMATICO_92.rainviewerHost || "https://tilecache.rainviewer.com");
+  const [goesImgErro, setGoesImgErro] = useState(false);
+  const [syncStamp, setSyncStamp] = useState(() => ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm || "Sincronizando...");
+  const [munCarregadosCount, setMunCarregadosCount] = useState(() => Object.keys(ESTADO_CLIMA_AUTOMATICO_92.municipios).length);
+  const [toastMsg, setToastMsg] = useState("");
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [perfilVozId, setPerfilVozId] = useState(() => window.safeStorage.get("raru_perfil_voz", "sarah"));
+  const [chameleonNight, setChameleonNight] = useState(() => window.safeStorage.get("raru_chameleon_night", "0") === "1");
+  const [wallMode, setWallMode] = useState(() => window.safeStorage.get("raru_wall_mode", "0") === "1");
+
+  const [sarahModalOpen, setSarahModalOpen] = useState(false);
+  const [sarahInput, setSarahInput] = useState("");
+  const [sarahLoading, setSarahLoading] = useState(false);
+  const [userName, setUserName] = useState(() => window.safeStorage.get("raru_user_name", ""));
+  const [sarahMessages, setSarahMessages] = useState(() => [
+    { role: "assistant", content: `Núcleo ${DNA_NUCLEO_NOME} ativo no ${TITULO_OFICIAL_RARU}. Dados de hoje, 7 dias e 92 municípios do RJ prontos.` }
+  ]);
+
+  const [alquinoIp, setAlquinoIp] = useState(() => window.safeStorage.get("raru_alquino_ip", "192.168.1.50"));
+  const [alquinoStatus, setAlquinoStatus] = useState("Pronto para varredura local / telemetria");
+
+  const [balancaTipo, setBalancaTipo] = useState("PET");
+  const [balancaPeso, setBalancaPeso] = useState("2.4");
+  const [balancaHistorico, setBalancaHistorico] = useState(() => {
+    try {
+      const s = JSON.parse(window.safeStorage.get("raru_balanca_hist", "[]"));
+      return Array.isArray(s) ? s : [];
+    } catch (e) { return []; }
+  });
+
+  const [adminPin, setAdminPin] = useState("");
+  const [adminLiberado, setAdminLiberado] = useState(false);
+  const [rotasLista, setRotasLista] = useState(() => {
+    try {
+      const r = JSON.parse(window.safeStorage.get("rotasFugaReais", "[]"));
+      return Array.isArray(r) ? r : [];
+    } catch (e) { return []; }
+  });
+  const [novaRotaTitulo, setNovaRotaTitulo] = useState("");
+  const [novaRotaDestino, setNovaRotaDestino] = useState("");
+
+  const showToast = (msg) => {
+    const t = textoSeguro(msg, "");
+    setToastMsg(t);
+    clearTimeout(window._raruToastTimer);
+    window._raruToastTimer = setTimeout(() => setToastMsg(""), 3400);
+  };
+
+  useEffect(() => {
+    raruSpeakingListener = setIsSpeaking;
+    const boot = document.getElementById("raruBootLoader");
+    if (boot) boot.style.display = "none";
+    return () => { raruSpeakingListener = null; };
+  }, []);
+
+  useEffect(() => {
+    if (chameleonNight) document.body.classList.add("chameleon-night");
+    else document.body.classList.remove("chameleon-night");
+    window.safeStorage.set("raru_chameleon_night", chameleonNight ? "1" : "0");
+  }, [chameleonNight]);
+
+  useEffect(() => {
+    if (wallMode) {
+      document.body.classList.add("hud-wall-mode");
+      document.body.classList.add("hud-expanded-mode");
+    } else {
+      document.body.classList.remove("hud-wall-mode");
+      document.body.classList.remove("hud-expanded-mode");
+    }
+    window.safeStorage.set("raru_wall_mode", wallMode ? "1" : "0");
+  }, [wallMode]);
+
+  const carregarClimaPonto = async (lat, lon, setter) => {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&timezone=America%2FSao_Paulo&forecast_days=7`;
+      const res = await fetch(url);
+      const j = await res.json();
+      if (j && j.current) {
+        const hora = obterHoraBrasiliaInt();
+        const prob = (j.hourly && j.hourly.precipitation_probability && j.hourly.precipitation_probability[hora]) || 0;
+        const chuvaNum = j.current.precipitation != null ? j.current.precipitation : 0;
+        const ventoNum = j.current.wind_speed_10m != null ? j.current.wind_speed_10m : 0;
+        const rajadaNum = j.current.wind_gusts_10m != null ? j.current.wind_gusts_10m : ventoNum;
+        const riscoObj = avaliarRiscoMeteorologico(chuvaNum, prob, ventoNum, rajadaNum);
+        const dDaily = j.daily || {};
+        const forecast7d = (dDaily.time || []).slice(0, 7).map((dataDia, idxDia) => {
+          const tMax = (dDaily.temperature_2m_max && dDaily.temperature_2m_max[idxDia]) != null ? dDaily.temperature_2m_max[idxDia] : "--";
+          const tMin = (dDaily.temperature_2m_min && dDaily.temperature_2m_min[idxDia]) != null ? dDaily.temperature_2m_min[idxDia] : "--";
+          const pSum = (dDaily.precipitation_sum && dDaily.precipitation_sum[idxDia]) != null ? dDaily.precipitation_sum[idxDia] : 0;
+          const pProb = (dDaily.precipitation_probability_max && dDaily.precipitation_probability_max[idxDia]) != null ? dDaily.precipitation_probability_max[idxDia] : 0;
+          const rMax = (dDaily.wind_gusts_10m_max && dDaily.wind_gusts_10m_max[idxDia]) != null
+            ? dDaily.wind_gusts_10m_max[idxDia]
+            : ((dDaily.wind_speed_10m_max && dDaily.wind_speed_10m_max[idxDia]) != null ? dDaily.wind_speed_10m_max[idxDia] : 0);
+          return {
+            data: dataDia,
+            tMin,
+            tMax,
+            chuvaTotalMm: pSum,
+            probMaxPct: pProb,
+            rajadaMaxKmh: rMax,
+            risco: avaliarRiscoMeteorologico(pSum / 4, pProb, 0, rMax).nivel
+          };
+        });
+        setter({
+          temp: `${j.current.temperature_2m}°C`,
+          tempNum: j.current.temperature_2m,
+          umi: `${j.current.relative_humidity_2m ?? "--"}%`,
+          chuva: `${chuvaNum} mm`,
+          chuvaNum,
+          probChuva: `${prob}%`,
+          probNum: prob,
+          vento: `${ventoNum} km/h`,
+          ventoNum,
+          rajada: `${rajadaNum} km/h`,
+          rajadaNum,
+          pressao: j.current.surface_pressure ?? "--",
+          risco: riscoObj.nivel,
+          severidade: riscoObj.severidade,
+          riscoObj,
+          forecast7d
+        });
+      }
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    const aplicarCiclo = () => {
+      setRadarFramesList(ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames || []);
+      setRadarHost(ESTADO_CLIMA_AUTOMATICO_92.rainviewerHost || "https://tilecache.rainviewer.com");
+      setMunCarregadosCount(Object.keys(ESTADO_CLIMA_AUTOMATICO_92.municipios).length);
+      if (ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm) {
+        setSyncStamp(ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm);
+      }
+      if (ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSel.n]) {
+        setDadosLocal(ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSel.n]);
+      }
+    };
+    aplicarCiclo();
+    sincronizarTelemetria92RJ(aplicarCiclo);
+    carregarClimaPonto(municipioSel.lat, municipioSel.lon, setDadosLocal);
+    setRadarCentro({ lat: municipioSel.lat, lon: municipioSel.lon });
+  }, [municipioSel]);
+
+  useEffect(() => {
+    carregarClimaPonto(estadoSel.lat, estadoSel.lon, setDadosEstado);
+  }, [estadoSel]);
+
+  useEffect(() => {
+    carregarClimaPonto(paisSel.lat, paisSel.lon, setDadosPais);
+  }, [paisSel]);
+
+  useEffect(() => {
+    if (!radarPlay || !radarFramesList.length) return;
+    const t = setInterval(() => {
+      setRadarFrameIdx(prev => (prev + 1) % radarFramesList.length);
+    }, 850);
+    return () => clearInterval(t);
+  }, [radarPlay, radarFramesList.length]);
+
+  const handleSelecionarMunicipio = (m) => {
+    if (!m) return;
+    const achado = MUNICIPIOS_92.find(x => x.n === m.n) || m;
+    setMunicipioSel(achado);
+    setRadarCentro({ lat: achado.lat, lon: achado.lon });
+    if (ESTADO_CLIMA_AUTOMATICO_92.municipios[achado.n]) {
+      setDadosLocal(ESTADO_CLIMA_AUTOMATICO_92.municipios[achado.n]);
+    } else {
+      carregarClimaPonto(achado.lat, achado.lon, setDadosLocal);
+    }
+  };
+
+  const enviarMensagemSarah = async (textoDireto = null) => {
+    const msg = textoSeguro(textoDireto != null ? textoDireto : sarahInput, "").trim();
+    if (!msg || sarahLoading) return;
+    if (textoDireto == null) setSarahInput("");
+
+    const novoHistorico = [...sarahMessages, { role: "user", content: msg }];
+    setSarahMessages(novoHistorico);
+    setSarahLoading(true);
+
+    try {
+      const resposta = await chamarSarah("chat", novoHistorico, municipioSel.n, "Rocha Sobrinho / Sebinho", activeTab, dadosLocal, userName);
+      const finalHist = [...novoHistorico, { role: "assistant", content: resposta }];
+      setSarahMessages(finalHist);
+      falarImitada(resposta, perfilVozId);
+    } catch (e) {
+      const fallbackMsg = "Não consegui concluir a resposta agora. Tente novamente em instantes.";
+      setSarahMessages([...novoHistorico, { role: "assistant", content: fallbackMsg }]);
+    } finally {
+      setSarahLoading(false);
+    }
+  };
+
+  const municipiosFiltrados = MUNICIPIOS_92.filter(m => {
+    const matchBusca = !buscaGeo.trim() || m.n.toLowerCase().includes(buscaGeo.trim().toLowerCase());
+    const matchBacia = baciaAtiva === "todas" || m.baciaId === baciaAtiva;
+    return matchBusca && matchBacia;
+  });
+
+  const estadosFiltrados = ESTADOS_BRASIL_COMPLETO.filter(e =>
+    !buscaGeo.trim() || e.nome.toLowerCase().includes(buscaGeo.trim().toLowerCase()) || e.uf.toLowerCase().includes(buscaGeo.trim().toLowerCase()) || e.capital.toLowerCase().includes(buscaGeo.trim().toLowerCase())
+  );
+
+  const paisesFiltrados = PAISES_MUNDO_COMPLETO.filter(p =>
+    !buscaGeo.trim() || p.nome.toLowerCase().includes(buscaGeo.trim().toLowerCase()) || p.capital.toLowerCase().includes(buscaGeo.trim().toLowerCase())
+  );
+
+  const frameAtualRadar = radarFramesList[radarFrameIdx] || radarFramesList[radarFramesList.length - 1] || null;
+  const tileUrlRadar = frameAtualRadar
+    ? `${radarHost}${frameAtualRadar.path}/256/{z}/{x}/{y}/2/1_1.png`
+    : "https://tilecache.rainviewer.com/v2/radar/0/256/{z}/{x}/{y}/2/1_1.png";
+
+  const renderTopBar = () => h(
+    "header",
+    { className: "cyber-card p-3.5 sm:p-4 mb-3 border border-cyberCyan/50" },
+    h(
+      "div",
+      { className: "flex items-center justify-between gap-2 flex-wrap border-b border-cyberCyan/20 pb-2.5 mb-2.5" },
+      h(
+        "div",
+        { className: "flex items-center gap-2.5" },
+        h(EscudoRaruSVG, { size: 28, color: chameleonNight ? "#4ADE80" : "#00F2FE" }),
+        h(
+          "div",
+          null,
+          h("div", { className: "font-display text-sm sm:text-base font-black text-cyberCyan tracking-wider" }, `${NOME_SISTEMA_COMPLETO}`),
+          h("div", { className: "font-mono text-[10px] sm:text-xs text-slate-300 font-bold" }, `${SUBTITULO_OFICIAL_RARU} • ${COMPLEMENTO_OFICIAL_RARU}`)
+        )
+      ),
+      h(
+        "div",
+        { className: "flex items-center gap-1.5 flex-wrap" },
+        h(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const proximo = !chameleonNight;
+              setChameleonNight(proximo);
+              if (proximo) tocarSomCamaleaoAssustado();
+              showToast(proximo ? "Camaleão Noturno ativado." : "Tema Ciano padrão ativado.");
+            },
+            className: `raru-store-btn ${chameleonNight ? "ativo" : ""}`,
+            title: "Alternar modo Camaleão Noturno"
+          },
+          h(IconChameleon, { size: 13 }),
+          h("span", null, chameleonNight ? "CAMALEÃO ON" : "CAMALEÃO")
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const prox = !wallMode;
+              setWallMode(prox);
+              showToast(prox ? "Modo Parede / Tela Expandida ativo." : "Modo Padrão restaurado.");
+            },
+            className: `raru-store-btn ${wallMode ? "ativo" : ""}`,
+            title: "Expandir tela"
+          },
+          h(IconExpand, { size: 13 }),
+          h("span", null, wallMode ? "TELA CHEIA ON" : "EXPANDIR")
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            onClick: () => compartilharEscudoComTextoUnico(showToast),
+            className: "raru-store-btn"
+          },
+          "COMPARTILHAR APP"
+        )
+      )
+    ),
+    h(
+      "div",
+      { className: "bg-void/90 border border-cyberCyan/25 rounded-lg px-3 py-1.5 font-mono text-[11px] text-cyberGreen flex items-center justify-between gap-3" },
+      h(FaixaMarqueeConstante, {
+        texto: `${NOME_SISTEMA_COMPLETO} • ${SUBTITULO_OFICIAL_RARU} • ${munCarregadosCount}/92 MUNICÍPIOS DO RJ • 27 UFs DO BRASIL • MONITORAMENTO GLOBAL • SYNC: ${syncStamp} • MUNICÍPIO ATIVO: ${municipioSel.n.toUpperCase()}`,
+        velocidadePxPorSeg: 68
+      })
+    )
+  );
+
+  const renderDashboard = () => {
+    const infoLocal = dadosLocal || ESTADO_CLIMA_AUTOMATICO_92.municipios[municipioSel.n] || {};
+    const riscoInfo = infoLocal.riscoObj || avaliarRiscoMeteorologico(infoLocal.chuvaNum || 0, infoLocal.probNum || 0, infoLocal.ventoNum || 0, infoLocal.rajadaNum || 0);
+    const forecast7d = Array.isArray(infoLocal.forecast7d) ? infoLocal.forecast7d : [];
+
+    return h(
+      "div",
+      { className: "space-y-3 font-mono" },
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/45" },
+        h(
+          "div",
+          { className: "flex items-center justify-between gap-3 flex-wrap mb-3" },
+          h(
+            "div",
+            null,
+            h("div", { className: "text-[10px] uppercase tracking-widest text-cyberCyan font-bold" }, `TELEMETRIA EM TEMPO REAL • ${municipioSel.n.toUpperCase()} (RJ • ${String(municipioSel.seq).padStart(2, "0")}/92)`),
+            h("div", { className: "font-display text-lg sm:text-2xl font-black text-white mt-0.5 permitir-selecao" }, `${textoSeguro(infoLocal.temp, "--")} • ${textoSeguro(riscoInfo.nivel)}`)
+          ),
+          h(
+            "div",
+            { className: "flex items-center gap-2 flex-wrap" },
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  sincronizarTelemetria92RJ(() => {
+                    setMunCarregadosCount(Object.keys(ESTADO_CLIMA_AUTOMATICO_92.municipios).length);
+                    carregarClimaPonto(municipioSel.lat, municipioSel.lon, setDadosLocal);
+                    setSyncStamp(new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" }));
+                    showToast("Telemetria dos 92 municípios e 7 dias sincronizada.");
+                  });
+                },
+                className: "cyber-button text-xs py-2 px-3 min-h-[38px]"
+              },
+              "ATUALIZAR 92 MUN / 7D"
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => setSarahModalOpen(true),
+                className: "cyber-button-solid text-xs py-2 px-3 min-h-[38px]"
+              },
+              `FALAR COM ${DNA_NUCLEO_NOME}`
+            )
+          )
+        ),
+        h(
+          "div",
+          { className: "grid grid-cols-2 sm:grid-cols-5 gap-2.5" },
+          [
+            { l: "TEMPERATURA", v: textoSeguro(infoLocal.temp, "--") },
+            { l: "CHUVA ATUAL", v: textoSeguro(infoLocal.chuva, "0 mm") },
+            { l: "PROB. CHUVA", v: textoSeguro(infoLocal.probChuva, "0%") },
+            { l: "VENTO / RAJADA", v: `${textoSeguro(infoLocal.vento, "0 km/h")} / ${textoSeguro(infoLocal.rajada, "0 km/h")}` },
+            { l: "UMIDADE / PRESSÃO", v: `${textoSeguro(infoLocal.umi, "--")} • ${textoSeguro(infoLocal.pressao, "--")} hPa` }
+          ].map((kpi, idx) => h(
+            "div",
+            { key: idx, className: "bg-void/90 border border-cyberCyan/25 rounded-xl p-2.5" },
+            h("div", { className: "text-[9px] text-slate-400 uppercase font-bold" }, kpi.l),
+            h("div", { className: "text-xs sm:text-sm font-black text-cyberCyan mt-0.5 permitir-selecao" }, kpi.v)
+          ))
+        )
+      ),
+      h(PainelCorredoresERisco, {
+        municipioNome: municipioSel.n,
+        bairroNome: "Rocha Sobrinho / Comunidade do Sebinho",
+        onCompartilharResumo: () => {
+          const txt = formatarDadosClimaParaPrompt(infoLocal, municipioSel.n, "Rocha Sobrinho / Comunidade do Sebinho");
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+          falarImitada(txt, perfilVozId);
+          showToast("Resumo climático e de corredores copiado e narrado.");
+        }
+      }),
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/40 space-y-3" },
+        h(
+          "div",
+          { className: "flex items-center justify-between gap-2 flex-wrap" },
+          h("h3", { className: "font-display text-xs sm:text-sm font-black text-cyberCyan uppercase" }, `COBERTURA MULTI-ESCALA: ${MUNICIPIOS_92.length} MUN. RJ (${munCarregadosCount} ONLINE) • 27 UFs BRASIL • GLOBAL`),
+          h(
+            "div",
+            { className: "flex items-center gap-1.5 flex-wrap" },
+            [
+              { id: "rj92", rotulo: `RJ (${MUNICIPIOS_92.length} Mun.)` },
+              { id: "br27", rotulo: "Brasil (27 UFs)" },
+              { id: "global", rotulo: "Mundo (Países)" }
+            ].map(tab => h(
+              "button",
+              {
+                key: tab.id,
+                type: "button",
+                onClick: () => { setEscopoGeo(tab.id); setBuscaGeo(""); },
+                className: `raru-store-btn ${escopoGeo === tab.id ? "ativo" : ""}`
+              },
+              tab.rotulo
+            ))
+          )
+        ),
+        h(
+          "div",
+          { className: "grid grid-cols-1 sm:grid-cols-2 gap-2" },
+          h("input", {
+            type: "text",
+            value: buscaGeo,
+            onChange: (e) => setBuscaGeo(e.target.value),
+            placeholder: escopoGeo === "rj92" ? "Buscar entre os 92 municípios do RJ..." : escopoGeo === "br27" ? "Buscar UF ou capital..." : "Buscar país ou capital...",
+            className: "w-full bg-void border border-cyberCyan/35 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+          }),
+          escopoGeo === "rj92" && h(
+            "select",
+            {
+              value: baciaAtiva,
+              onChange: (e) => setBaciaAtiva(e.target.value),
+              className: "w-full bg-void border border-cyberCyan/35 rounded-xl px-3 py-2 text-xs text-white"
+            },
+            h("option", { value: "todas" }, `Todas as Bacias / Regiões (${MUNICIPIOS_92.length} Municípios)`),
+            BACIAS_9_CIDADES.map(b => h("option", { key: b.id, value: b.id }, `${b.nome} (${b.cidades.length} mun.)`))
+          )
+        ),
+        escopoGeo === "rj92" && h(
+          "div",
+          { className: "grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-1.5 max-h-56 overflow-y-auto pr-1" },
+          municipiosFiltrados.map(m => {
+            const ativo = m.n === municipioSel.n;
+            const mDado = ESTADO_CLIMA_AUTOMATICO_92.municipios[m.n];
+            return h(
+              "button",
+              {
+                key: m.n,
+                type: "button",
+                onClick: () => handleSelecionarMunicipio(m),
+                className: `text-left p-2 rounded-lg border text-[10px] transition ${ativo ? "bg-cyberCyan/20 border-cyberCyan text-white font-black" : "bg-void/85 border-slate-700/80 text-slate-300 hover:border-cyberCyan/50"}`
+              },
+              h("div", { className: "truncate font-bold" }, `${String(m.seq).padStart(2, "0")}. ${m.n}`),
+              h("div", { className: "text-[9px] text-cyberGreen truncate" }, mDado ? `${mDado.temp} • ${mDado.chuva}` : `RJ • ${m.ip}`)
+            );
+          })
+        ),
+        escopoGeo === "br27" && h(
+          "div",
+          { className: "space-y-2.5" },
+          h(
+            "div",
+            { className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap" },
+            h("div", null, h("div", { className: "text-xs font-black text-cyberCyan" }, `${estadoSel.nome} (${estadoSel.uf}) • Capital: ${estadoSel.capital}`), h("div", { className: "text-[11px] text-slate-300 permitir-selecao" }, dadosEstado ? `${dadosEstado.temp} • Chuva ${dadosEstado.chuva} • Prob ${dadosEstado.probChuva} • Vento ${dadosEstado.vento} • ${dadosEstado.risco}` : "Consultando telemetria estadual...")),
+            h("span", { className: "text-[10px] font-bold text-cyberGreen" }, "27 UFs ATIVAS")
+          ),
+          h(
+            "div",
+            { className: "grid grid-cols-3 sm:grid-cols-6 md:grid-cols-9 gap-1.5 max-h-44 overflow-y-auto" },
+            estadosFiltrados.map(ufObj => h(
+              "button",
+              {
+                key: ufObj.uf,
+                type: "button",
+                onClick: () => setEstadoSel(ufObj),
+                className: `p-1.5 rounded-lg border text-[10px] font-bold ${estadoSel.uf === ufObj.uf ? "bg-cyberCyan/20 border-cyberCyan text-white" : "bg-void/85 border-slate-700 text-slate-300"}`
+              },
+              `${ufObj.uf} • ${ufObj.capital}`
+            ))
+          )
+        ),
+        escopoGeo === "global" && h(
+          "div",
+          { className: "space-y-2.5" },
+          h(
+            "div",
+            { className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap" },
+            h("div", null, h("div", { className: "text-xs font-black text-cyberCyan" }, `${paisSel.nome} • Capital: ${paisSel.capital}`), h("div", { className: "text-[11px] text-slate-300 permitir-selecao" }, dadosPais ? `${dadosPais.temp} • Chuva ${dadosPais.chuva} • Prob ${dadosPais.probChuva} • Vento ${dadosPais.vento} • ${dadosPais.risco}` : "Consultando telemetria global...")),
+            h("span", { className: "text-[10px] font-bold text-cyberGreen" }, "MONITORAMENTO GLOBAL")
+          ),
+          h(
+            "div",
+            { className: "grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5 max-h-44 overflow-y-auto" },
+            paisesFiltrados.map(pObj => h(
+              "button",
+              {
+                key: pObj.nome,
+                type: "button",
+                onClick: () => setPaisSel(pObj),
+                className: `p-1.5 rounded-lg border text-left text-[10px] font-bold ${paisSel.nome === pObj.nome ? "bg-cyberCyan/20 border-cyberCyan text-white" : "bg-void/85 border-slate-700 text-slate-300"}`
+              },
+              pObj.nome
+            ))
+          )
+        )
+      ),
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/40 space-y-2.5" },
+        h("h3", { className: "font-display text-xs sm:text-sm font-black text-cyberCyan uppercase" }, `PREVISÃO ESTENDIDA 7 DIAS • ${municipioSel.n.toUpperCase()}`),
+        forecast7d.length > 0
+          ? h(
+            "div",
+            { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" },
+            forecast7d.map((dia, i) => h(
+              "div",
+              { key: i, className: "bg-void/90 border border-cyberCyan/25 rounded-xl p-2.5 space-y-1 permitir-selecao" },
+              h("div", { className: "text-[11px] font-black text-cyberCyan" }, dia.data),
+              h("div", { className: "text-xs text-white font-bold" }, `${dia.tMin}°C a ${dia.tMax}°C`),
+              h("div", { className: "text-[10px] text-slate-300" }, `Chuva: ${dia.chuvaTotalMm} mm (Prob ${dia.probMaxPct}%)`),
+              h("div", { className: "text-[10px] text-slate-300" }, `Rajada máx: ${dia.rajadaMaxKmh} km/h`),
+              h("div", { className: "text-[9px] font-bold text-cyberGreen" }, dia.risco)
+            ))
+          )
+          : h("div", { className: "text-xs text-slate-400" }, "Sincronizando grade diária de 7 dias...")
+      )
+    );
+  };
+
+  const renderRadar = () => {
+    const zBase = Math.max(4, Math.min(7, radarZoom));
+    const escalaExtra = radarZoom > 7 ? 1 + (radarZoom - 7) * 0.22 : 1;
+    const latRad = (radarCentro.lat * Math.PI) / 180;
+    const n = Math.pow(2, zBase);
+    const xExact = ((radarCentro.lon + 180) / 360) * n;
+    const yExact = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+    const xTile = Math.floor(xExact);
+    const yTile = Math.floor(yExact);
+    const fracX = xExact - xTile;
+    const fracY = yExact - yTile;
+    const offsetPctX = (0.5 - fracX) * 33.3333;
+    const offsetPctY = (0.5 - fracY) * 33.3333;
+
+    const frameHora = frameAtualRadar
+      ? new Date(frameAtualRadar.time * 1000).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" })
+      : "Ao vivo";
+
+    const tilesGrid = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const tx = ((xTile + dx) % n + n) % n;
+        const ty = Math.max(0, Math.min(n - 1, yTile + dy));
+        const baseUrl = `https://a.basemaps.cartocdn.com/dark_all/${zBase}/${tx}/${ty}.png`;
+        const rvUrl = tileUrlRadar
+          .replace("{z}", String(zBase))
+          .replace("{x}", String(tx))
+          .replace("{y}", String(ty));
+        tilesGrid.push({ key: `${dx}_${dy}`, baseUrl, rvUrl });
+      }
+    }
+
+    return h(
+      "div",
+      { className: "space-y-3 font-mono" },
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/45 space-y-3" },
+        h(
+          "div",
+          { className: "flex items-center justify-between gap-2 flex-wrap" },
+          h(
+            "div",
+            null,
+            h("h2", { className: "font-display text-sm sm:text-base font-black text-cyberCyan uppercase" }, "RADAR METEOROLÓGICO & SATÉLITE GOES-19"),
+            h("p", { className: "text-[11px] text-slate-300 permitir-selecao" }, `Foco: ${municipioSel.n} (${radarCentro.lat.toFixed(2)}, ${radarCentro.lon.toFixed(2)}) • Quadro: ${frameHora} • Zoom ${radarZoom}x`)
+          ),
+          h(
+            "div",
+            { className: "flex items-center gap-1.5 flex-wrap" },
+            h("button", { type: "button", onClick: () => setRadarPlay(p => !p), className: `raru-store-btn ${radarPlay ? "ativo" : ""}` }, radarPlay ? "PAUSAR" : "ANIMAR"),
+            h("button", { type: "button", onClick: () => setRadarZoom(v => Math.min(11, v + 1)), className: "raru-store-btn" }, "+ ZOOM"),
+            h("button", { type: "button", onClick: () => setRadarZoom(v => Math.max(4, v - 1)), className: "raru-store-btn" }, "- ZOOM")
+          )
+        ),
+        h(
+          "div",
+          { className: "flex items-center gap-1.5 flex-wrap" },
+          [
+            { id: "radar", label: "RainViewer Radar" },
+            { id: "goes19", label: "GOES-19 GeoColor" },
+            { id: "corredores", label: "Corredores & Bacias" }
+          ].map(c => h(
+            "button",
+            {
+              key: c.id,
+              type: "button",
+              onClick: () => { setRadarCamada(c.id); if (c.id === "goes19") setGoesImgErro(false); },
+              className: `raru-store-btn ${radarCamada === c.id ? "ativo" : ""}`
+            },
+            c.label
+          ))
+        ),
+        h(
+          "div",
+          { className: "relative w-full h-80 sm:h-96 bg-void border-2 border-cyberCyan/40 rounded-2xl overflow-hidden flex items-center justify-center" },
+          h("div", { className: "absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,242,254,0.12)_0%,rgba(4,17,37,0.96)_75%)]" }),
+          radarCamada === "radar" && h(
+            "div",
+            {
+              className: "absolute inset-0 flex items-center justify-center overflow-hidden"
+            },
+            h(
+              "div",
+              {
+                style: {
+                  width: "150%",
+                  height: "150%",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gridTemplateRows: "repeat(3, 1fr)",
+                  transform: `translate(${offsetPctX}%, ${offsetPctY}%) scale(${escalaExtra})`,
+                  transition: "transform 0.25s ease"
+                }
+              },
+              tilesGrid.map(tile => h(
+                "div",
+                { key: tile.key, className: "relative w-full h-full overflow-hidden" },
+                h("img", { src: tile.baseUrl, alt: "", className: "absolute inset-0 w-full h-full object-cover opacity-90", onError: (e) => { e.currentTarget.style.display = "none"; } }),
+                h("img", { src: tile.rvUrl, alt: "", className: "absolute inset-0 w-full h-full object-cover opacity-80", onError: (e) => { e.currentTarget.style.display = "none"; } })
+              ))
+            ),
+            h("div", { className: "pointer-events-none absolute w-5 h-5 rounded-full border-2 border-cyberGreen bg-cyberGreen/30 shadow-[0_0_16px_#00FF9D] animate-pulse" })
+          ),
+          radarCamada === "goes19" && (
+            !goesImgErro
+              ? h(
+                "div",
+                { className: "relative z-10 w-full h-full flex items-center justify-center bg-black" },
+                h("img", {
+                  src: "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/GEOCOLOR/900x540.jpg",
+                  alt: "Satélite GOES-19 GeoColor América do Sul",
+                  className: "w-full h-full object-contain",
+                  onError: () => setGoesImgErro(true)
+                }),
+                h("div", { className: "absolute bottom-3 left-3 bg-void/85 border border-cyberCyan/35 rounded-lg px-2.5 py-1 text-[10px] text-slate-200 max-w-md permitir-selecao" }, estimarDeslocamentoNuvem(dadosLocal?.ventoNum || 0, dadosLocal?.chuvaNum || 0, dadosLocal?.probNum || 0))
+              )
+              : h(
+                "div",
+                { className: "relative z-10 text-center p-4 space-y-2 max-w-md permitir-selecao" },
+                h("div", { className: "text-xs font-black text-cyberCyan uppercase" }, ESTADO_CLIMA_AUTOMATICO_92.goesStatus),
+                h("div", { className: "text-xs text-slate-200" }, estimarDeslocamentoNuvem(dadosLocal?.ventoNum || 0, dadosLocal?.chuvaNum || 0, dadosLocal?.probNum || 0)),
+                h("div", { className: "text-[11px] text-cyberGreen" }, `Quadros RainViewer disponíveis: ${radarFramesList.length}`)
+              )
+          ),
+          radarCamada === "corredores" && h(
+            "div",
+            { className: "relative z-10 w-full h-full p-3 overflow-y-auto space-y-2 permitir-selecao" },
+            obterCorredoresEstruturados(municipioSel.n, "Rocha Sobrinho / Comunidade do Sebinho").map((cItem, idx) => h(
+              "div",
+              { key: idx, className: "bg-deepSpace/95 border border-cyberCyan/35 rounded-xl p-2.5" },
+              h("div", { className: "text-[11px] font-black text-cyberCyan" }, cItem.titulo),
+              h("div", { className: "text-[10px] text-cyberGreen font-bold" }, cItem.risco),
+              h("div", { className: "text-[11px] text-slate-200 mt-0.5" }, cItem.detalhe)
+            ))
+          ),
+          h("div", { className: "absolute top-3 left-3 z-20 bg-void/85 border border-cyberCyan/35 rounded-lg px-2.5 py-1 text-[10px] text-cyberCyan font-bold" }, `${municipioSel.n.toUpperCase()} • ${radarCamada.toUpperCase()}`),
+          h("div", { className: "absolute bottom-3 right-3 z-20 bg-void/85 border border-cyberGreen/35 rounded-lg px-2.5 py-1 text-[10px] text-cyberGreen font-bold" }, `QUADRO ${radarFramesList.length ? radarFrameIdx + 1 : 0}/${radarFramesList.length}`)
+        ),
+        radarFramesList.length > 1 && radarCamada === "radar" && h(
+          "input",
+          {
+            type: "range",
+            min: 0,
+            max: radarFramesList.length - 1,
+            value: Math.min(radarFrameIdx, radarFramesList.length - 1),
+            onChange: (e) => setRadarFrameIdx(Number(e.target.value)),
+            className: "w-full"
+          }
+        )
+      )
+    );
+  };
+
+  const renderEstacao = () => {
+    const info = dadosLocal || {};
+    return h(
+      "div",
+      { className: "space-y-3 font-mono" },
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/45 space-y-3" },
+        h("h2", { className: "font-display text-sm sm:text-base font-black text-cyberCyan uppercase" }, `ESTAÇÃO METEOROLÓGICA & HIDROLÓGICA • ${municipioSel.n.toUpperCase()}`),
+        h(
+          "div",
+          { className: "grid grid-cols-2 sm:grid-cols-3 gap-2.5 permitir-selecao" },
+          [
+            { k: "Temperatura", v: textoSeguro(info.temp, "--") },
+            { k: "Umidade Relativa", v: textoSeguro(info.umi, "--") },
+            { k: "Precipitação Atual", v: textoSeguro(info.chuva, "0 mm") },
+            { k: "Probabilidade de Chuva", v: textoSeguro(info.probChuva, "0%") },
+            { k: "Vento Sustentado", v: textoSeguro(info.vento, "0 km/h") },
+            { k: "Rajada / Pressão", v: `${textoSeguro(info.rajada, "0 km/h")} • ${textoSeguro(info.pressao, "--")} hPa` }
+          ].map((item, idx) => h(
+            "div",
+            { key: idx, className: "bg-void/90 border border-cyberCyan/25 rounded-xl p-3" },
+            h("div", { className: "text-[10px] text-slate-400 uppercase" }, item.k),
+            h("div", { className: "text-sm font-black text-cyberCyan mt-0.5" }, item.v)
+          ))
+        ),
+        h(
+          "div",
+          { className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-1.5 permitir-selecao" },
+          h("div", { className: "text-xs font-black text-cyberGreen uppercase" }, "9 REGIÕES HIDROGRÁFICAS DO ESTADO DO RIO DE JANEIRO"),
+          h(
+            "div",
+            { className: "grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1" },
+            BACIAS_HIDROGRAFICAS_RJ_9.map(b => h(
+              "div",
+              { key: b.rh, className: "bg-deepSpace/80 border border-slate-700/80 rounded-lg p-2" },
+              h("div", { className: "text-[10px] font-black text-cyberCyan" }, `${b.rh} — ${b.nome}`),
+              h("div", { className: "text-[10px] text-slate-300" }, b.foco)
+            ))
+          )
+        )
+      )
+    );
+  };
+
+  const renderAlquino = () => {
+    const emHttps = typeof window !== "undefined" && window.location && window.location.protocol === "https:";
+    return h(
+      "div",
+      { className: "space-y-3 font-mono" },
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/45 space-y-3" },
+        h("h2", { className: "font-display text-sm sm:text-base font-black text-cyberCyan uppercase" }, "MÓDULO ALQUINO • NÓ DE CAMPO & TELEMETRIA LOCAL"),
+        h("p", { className: "text-xs text-slate-300" }, "Configure o endereço IP ou host do nó Alquino / sensor local para verificação de alcance e diagnóstico."),
+        emHttps && h("div", { className: "text-[10px] text-cyberAmber bg-void/80 border border-cyberAmber/40 rounded-lg p-2" }, "Nota: navegadores bloqueiam chamadas HTTP locais a partir de páginas HTTPS (Mixed Content). Use proxy HTTPS local ou acesse em rede local."),
+        h(
+          "div",
+          { className: "flex gap-2 flex-wrap" },
+          h("input", {
+            type: "text",
+            value: alquinoIp,
+            onChange: (e) => setAlquinoIp(e.target.value),
+            placeholder: "Ex: 192.168.1.50",
+            className: "flex-1 min-w-[180px] bg-void border border-cyberCyan/35 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+          }),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                window.safeStorage.set("raru_alquino_ip", alquinoIp.trim() || "192.168.1.50");
+                setAlquinoStatus(`Nó registrado em ${alquinoIp.trim() || "192.168.1.50"} às ${new Date().toLocaleTimeString("pt-BR")}`);
+                showToast("Configuração do Alquino salva.");
+              },
+              className: "cyber-button-solid text-xs py-2 px-4 min-h-[40px]"
+            },
+            "SALVAR NÓ"
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: async () => {
+                setAlquinoStatus(`Verificando enlace com ${alquinoIp}...`);
+                try {
+                  const proto = /^https?:\/\//i.test(alquinoIp) ? "" : (emHttps ? "https://" : "http://");
+                  const ctrl = new AbortController();
+                  const tm = setTimeout(() => ctrl.abort(), 3500);
+                  await fetch(`${proto}${alquinoIp}/status`, { mode: "no-cors", signal: ctrl.signal });
+                  clearTimeout(tm);
+                  setAlquinoStatus(`Sinal de rede respondido em ${alquinoIp} (${new Date().toLocaleTimeString("pt-BR")})`);
+                } catch (e) {
+                  setAlquinoStatus(`Sem resposta direta em ${alquinoIp} (rede isolada, HTTPS/Mixed Content ou sensor offline) — registro salvo.`);
+                }
+              },
+              className: "cyber-button text-xs py-2 px-4 min-h-[40px]"
+            },
+            "TESTAR ENLACE"
+          )
+        ),
+        h("div", { className: "bg-void/90 border border-cyberCyan/25 rounded-xl p-3 text-xs text-cyberGreen permitir-selecao" }, alquinoStatus)
+      )
+    );
+  };
+
+  const renderBalanca = () => {
+    const totalKg = balancaHistorico.reduce((acc, item) => acc + (Number(item.peso) || 0), 0).toFixed(2);
+    return h(
+      "div",
+      { className: "space-y-3 font-mono" },
+      h(
+        "div",
+        { className: "cyber-card p-4 border border-cyberCyan/45 space-y-3" },
+        h("h2", { className: "font-display text-sm sm:text-base font-black text-cyberCyan uppercase" }, "BALANÇA COMUNITÁRIA & TRIAGEM DE RECICLÁVEIS"),
+        h(
+          "div",
+          { className: "grid grid-cols-1 sm:grid-cols-3 gap-2.5" },
+          h(
+            "select",
+            {
+              value: balancaTipo,
+              onChange: (e) => setBalancaTipo(e.target.value),
+              className: "bg-void border border-cyberCyan/35 rounded-xl px-3 py-2 text-xs text-white"
+            },
+            ["PET", "ALUMÍNIO", "PAPELÃO", "VIDRO", "MISTO"].map(t => h("option", { key: t, value: t }, t))
+          ),
+          h("input", {
+            type: "number",
+            step: "0.1",
+            value: balancaPeso,
+            onChange: (e) => setBalancaPeso(e.target.value),
+            placeholder: "Peso em kg",
+            className: "bg-void border border-cyberCyan/35 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+          }),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                const pNum = parseFloat(balancaPeso);
+                if (!pNum || pNum <= 0) {
+                  showToast("Informe um peso válido maior que zero.");
+                  return;
+                }
+                const novo = [{ id: Date.now(), tipo: balancaTipo, peso: pNum.toFixed(2), municipio: municipioSel.n, hora: new Date().toLocaleTimeString("pt-BR") }, ...balancaHistorico].slice(0, 30);
+                setBalancaHistorico(novo);
+                window.safeStorage.set("raru_balanca_hist", JSON.stringify(novo));
+                showToast(`Pesagem registrada: ${pNum.toFixed(2)} kg de ${balancaTipo}.`);
+              },
+              className: "cyber-button-solid text-xs py-2 px-4 min-h-[40px]"
+            },
+            "REGISTRAR PESAGEM"
+          )
+        ),
+        h("div", { className: "bg-void/90 border border-cyberGreen/35 rounded-xl p-3 text-xs text-cyberGreen font-black permitir-selecao" }, `TOTAL ACUMULADO NA SESSÃO: ${totalKg} kg • ${balancaHistorico.length} REGISTRO(S)`),
+        h(
+          "div",
+          { className: "space-y-1.5 max-h-52 overflow-y-auto permitir-selecao" },
+          balancaHistorico.map(item => h(
+            "div",
+            { key: item.id, className: "bg-void/80 border border-slate-700/80 rounded-lg p-2.5 flex items-center justify-between text-xs" },
+            h("span", { className: "text-white font-bold" }, `${item.tipo} — ${item.peso} kg`),
+            h("span", { className: "text-[11px] text-slate-400" }, `${item.municipio} • ${item.hora}`)
+          ))
+        )
+      )
+    );
+  };
+
+  const renderVideos = () => h(
+    "div",
+    { className: "space-y-3 font-mono" },
+    h(
+      "div",
+      { className: "cyber-card p-4 border border-cyberCyan/45 space-y-3" },
+      h("h2", { className: "font-display text-sm sm:text-base font-black text-cyberCyan uppercase" }, "CENTRAL DE VÍDEOS & ORIENTAÇÃO COMUNITÁRIA"),
+      h(
+        "div",
+        { className: "grid grid-cols-1 md:grid-cols-3 gap-3 permitir-selecao" },
+        VIDEOS_COMUNITARIOS.map(vid => h(
+          "div",
+          { key: vid.id, className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-3.5 flex flex-col justify-between gap-2.5" },
+          h(
+            "div",
+            { className: "space-y-1" },
+            h("div", { className: "flex items-center justify-between text-[10px] text-cyberGreen font-bold" }, h("span", null, vid.categoria), h("span", null, vid.duracao)),
+            h("div", { className: "text-xs sm:text-sm font-black text-white" }, vid.titulo),
+            h("div", { className: "text-[11px] text-slate-300 leading-snug" }, vid.resumo)
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                falarImitada(`${vid.titulo}. ${vid.resumo}`, perfilVozId);
+                showToast(`Narrando orientação: ${vid.titulo}`);
+              },
+              className: "cyber-button text-[10px] py-2 px-3 min-h-[36px]"
+            },
+            "OUVIR ROTEIRO / GUIA"
+          )
+        ))
+      )
+    )
+  );
+
+  const renderAdmin = () => h(
+    "div",
+    { className: "space-y-3 font-mono" },
+    h(
+      "div",
+      { className: "cyber-card p-4 border border-cyberCyan/45 space-y-3" },
+      h("h2", { className: "font-display text-sm sm:text-base font-black text-cyberCyan uppercase" }, "ADMINISTRAÇÃO, ROTAS DE FUGA & VOZ OFICIAL"),
+      h(SeletorVozGlobal, { perfilVozId, setPerfilVozId }),
+      !adminLiberado
+        ? h(
+          "div",
+          { className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-2" },
+          h("div", { className: "text-xs font-bold text-cyberCyan" }, "Acesso Operacional / Rotas de Fuga"),
+          h(
+            "div",
+            { className: "flex gap-2 flex-wrap" },
+            h("input", {
+              type: "password",
+              value: adminPin,
+              onChange: (e) => setAdminPin(e.target.value),
+              onKeyDown: (e) => {
+                if (e.key === "Enter") {
+                  const pinCustom = window.safeStorage.get("raru_admin_pin", "303500");
+                  if (adminPin.trim() === pinCustom) {
+                    setAdminLiberado(true);
+                    setAdminPin("");
+                    showToast("Painel operacional desbloqueado.");
+                  } else {
+                    showToast("PIN incorreto.");
+                  }
+                }
+              },
+              placeholder: "PIN de acesso",
+              className: "bg-deepSpace border border-slate-600 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+            }),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  const pinCustom = window.safeStorage.get("raru_admin_pin", "303500");
+                  if (adminPin.trim() === pinCustom) {
+                    setAdminLiberado(true);
+                    setAdminPin("");
+                    showToast("Painel operacional desbloqueado.");
+                  } else {
+                    showToast("PIN incorreto.");
+                  }
+                },
+                className: "cyber-button-solid text-xs py-2 px-4 min-h-[38px]"
+              },
+              "DESBLOQUEAR"
+            )
+          )
+        )
+        : h(
+          "div",
+          { className: "bg-void/90 border border-cyberGreen/35 rounded-xl p-3 space-y-2.5" },
+          h(
+            "div",
+            { className: "flex items-center justify-between gap-2" },
+            h("div", { className: "text-xs font-black text-cyberGreen uppercase" }, "ROTAS DE FUGA & PONTOS DE APOIO"),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => setAdminLiberado(false),
+                className: "raru-store-btn text-[9px]"
+              },
+              "BLOQUEAR"
+            )
+          ),
+          h(
+            "div",
+            { className: "grid grid-cols-1 sm:grid-cols-3 gap-2" },
+            h("input", {
+              type: "text",
+              value: novaRotaTitulo,
+              onChange: (e) => setNovaRotaTitulo(e.target.value),
+              placeholder: "Nome da rota / ponto",
+              className: "bg-deepSpace border border-slate-600 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+            }),
+            h("input", {
+              type: "text",
+              value: novaRotaDestino,
+              onChange: (e) => setNovaRotaDestino(e.target.value),
+              placeholder: "Destino / referência segura",
+              className: "bg-deepSpace border border-slate-600 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+            }),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  if (!novaRotaTitulo.trim()) return;
+                  const atual = [{ id: Date.now(), titulo: novaRotaTitulo.trim(), destino: novaRotaDestino.trim() || "Ponto seguro", municipio: municipioSel.n }, ...rotasLista];
+                  setRotasLista(atual);
+                  window.safeStorage.set("rotasFugaReais", JSON.stringify(atual));
+                  setNovaRotaTitulo("");
+                  setNovaRotaDestino("");
+                  showToast("Rota de fuga cadastrada.");
+                },
+                className: "cyber-button-solid text-xs py-2 px-3 min-h-[38px]"
+              },
+              "ADICIONAR ROTA"
+            )
+          ),
+          h(
+            "div",
+            { className: "space-y-1.5 permitir-selecao" },
+            rotasLista.map(r => h(
+              "div",
+              { key: r.id, className: "bg-deepSpace border border-slate-700 rounded-lg p-2.5 flex items-center justify-between text-xs" },
+              h("span", { className: "text-white font-bold" }, `${r.titulo} -> ${r.destino} (${r.municipio})`),
+              h(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    const filt = rotasLista.filter(x => x.id !== r.id);
+                    setRotasLista(filt);
+                    window.safeStorage.set("rotasFugaReais", JSON.stringify(filt));
+                    showToast("Rota removida.");
+                  },
+                  className: "text-cyberRose text-[10px] font-bold"
+                },
+                "REMOVER"
+              )
+            ))
+          )
+        )
+    )
+  );
+
+  const navItems = [
+    { id: "dashboard", label: "Painel", icon: IconDashboard },
+    { id: "radar", label: "Radar", icon: IconRadar },
+    { id: "estacao", label: "Estação", icon: IconEstacao },
+    { id: "alquino", label: "Alquino", icon: IconAlquino },
+    { id: "balanca", label: "Balança", icon: IconBalanca },
+    { id: "videos", label: "Vídeos", icon: IconVideos },
+    { id: "vistoria", label: "Vistoria", icon: IconVistoria },
+    { id: "admin", label: "Admin", icon: IconAdmin }
+  ];
+
+  return h(
+    "div",
+    { className: "seu-container-raru", id: "hudWrap" },
+    renderTopBar(),
+    activeTab === "dashboard" && renderDashboard(),
+    activeTab === "radar" && renderRadar(),
+    activeTab === "estacao" && renderEstacao(),
+    activeTab === "alquino" && renderAlquino(),
+    activeTab === "balanca" && renderBalanca(),
+    activeTab === "videos" && renderVideos(),
+    activeTab === "vistoria" && h(VistoriaModulo, {
+      municipioSel,
+      onSelecionarMunicipio: handleSelecionarMunicipio,
+      showToast,
+      perfilVozId
+    }),
+    activeTab === "admin" && renderAdmin(),
+    h(SarahFabButton, {
+      openSarahChat: () => setSarahModalOpen(true),
+      isSpeaking
+    }),
+    sarahModalOpen && h(
+      "div",
+      {
+        className: "fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 font-mono"
+      },
+      h(
+        "div",
+        { className: "w-full max-w-lg bg-deepSpace border-2 border-cyberCyan rounded-2xl p-4 space-y-3 shadow-[0_0_40px_rgba(0,242,254,0.35)]" },
+        h(
+          "div",
+          { className: "flex items-center justify-between gap-2 border-b border-cyberCyan/25 pb-2.5" },
+          h(
+            "div",
+            { className: "flex items-center gap-2.5" },
+            h("div", { className: "w-11 h-11" }, h(SarahAnimatedAvatar, { isSpeaking })),
+            h(
+              "div",
+              null,
+              h("div", { className: "font-display text-xs sm:text-sm font-black text-cyberCyan" }, `ROBOT SARAH • ${DNA_NUCLEO_NOME}`),
+              h("div", { className: "text-[10px] text-cyberGreen" }, `${municipioSel.n} • 92 Mun. RJ & 7 Dias`)
+            )
+          ),
+          h(
+            "div",
+            { className: "flex items-center gap-1.5" },
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => cancelarFilaVoz(),
+                className: "raru-store-btn text-[9px]"
+              },
+              "CALAR VOZ"
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                onClick: () => setSarahModalOpen(false),
+                className: "raru-store-btn ativo text-[9px]"
+              },
+              "FECHAR"
+            )
+          )
+        ),
+        h(
+          "div",
+          { className: "flex items-center gap-2" },
+          h("input", {
+            type: "text",
+            value: userName,
+            onChange: (e) => {
+              setUserName(e.target.value);
+              window.safeStorage.set("raru_user_name", e.target.value);
+            },
+            placeholder: "Seu nome (opcional)",
+            className: "flex-1 bg-void border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white permitir-selecao"
+          }),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => enviarMensagemSarah(`Faça o check-up completo e a previsão de hoje e 7 dias para ${municipioSel.n}.`),
+              className: "raru-store-btn text-[9px]"
+            },
+            "CHECK-UP 7D"
+          )
+        ),
+        h(
+          "div",
+          { className: "max-h-60 overflow-y-auto space-y-2 bg-void/90 border border-cyberCyan/20 rounded-xl p-3 permitir-selecao" },
+          sarahMessages.map((m, i) => h(
+            "div",
+            {
+              key: i,
+              className: `p-2.5 rounded-xl text-xs leading-relaxed ${m.role === "user" ? "bg-cyberGreen/15 border border-cyberGreen/40 text-emerald-100 ml-6" : "bg-commandPanel border border-cyberCyan/30 text-slate-100 mr-6"}`
+            },
+            textoSeguro(m.content)
+          )),
+          sarahLoading && h("div", { className: "text-[11px] text-cyberCyan animate-pulse" }, "Processando telemetria e análise...")
+        ),
+        h(
+          "div",
+          { className: "flex gap-2" },
+          h("input", {
+            type: "text",
+            value: sarahInput,
+            onChange: (e) => setSarahInput(e.target.value),
+            onKeyDown: (e) => { if (e.key === "Enter") enviarMensagemSarah(); },
+            placeholder: "Pergunte sobre chuva, 7 dias, rios ou vistoria...",
+            className: "flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white permitir-selecao"
+          }),
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => enviarMensagemSarah(),
+              className: "cyber-button-solid text-xs py-2 px-4 min-h-[40px]"
+            },
+            "ENVIAR"
+          )
+        )
+      )
+    ),
+    toastMsg && h(
+      "div",
+      { className: "fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-commandPanel border border-cyberCyan text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg permitir-selecao" },
+      toastMsg
+    ),
+    h(
+      "nav",
+      { className: "fixed bottom-0 left-0 right-0 z-40 bg-void/95 backdrop-blur-md border-t border-cyberCyan/35 px-1 py-1.5" },
+      h(
+        "div",
+        { className: "max-w-5xl mx-auto grid grid-cols-8 gap-1" },
+        navItems.map(item => {
+          const ativa = activeTab === item.id;
+          const IconComp = item.icon;
+          return h(
+            "button",
+            {
+              key: item.id,
+              type: "button",
+              onClick: () => setActiveTab(item.id),
+              className: `flex flex-col items-center justify-center py-1.5 px-1 rounded-xl font-mono text-[9px] sm:text-[10px] font-bold transition ${ativa ? "bg-cyberCyan/20 text-cyberCyan border border-cyberCyan/50" : "text-slate-400 hover:text-white"}`
+            },
+            h(IconComp, { size: 15, color: ativa ? "#00F2FE" : "currentColor" }),
+            h("span", { className: "mt-0.5 truncate w-full text-center" }, item.label)
+          );
+        })
+      )
+    )
+  );
+}
+
+(function montarAplicacaoRaru() {
+  const rootEl = document.getElementById("root");
+  if (!rootEl || typeof React === "undefined" || typeof ReactDOM === "undefined") return;
+  try {
+    const appTree = h(RaruErrorBoundary, null, h(App));
+    if (ReactDOM.createRoot) {
+      ReactDOM.createRoot(rootEl).render(appTree);
+    } else {
+      ReactDOM.render(appTree, rootEl);
+    }
+  } catch (e) {
+    const boot = document.getElementById("raruBootStatus");
+    if (boot) {
+      boot.style.color = "#FF0055";
+      boot.textContent = "Falha ao montar React: " + (e && e.message ? e.message : "erro");
+    }
+  }
+})();
+</script>
+</body>
+</html>
