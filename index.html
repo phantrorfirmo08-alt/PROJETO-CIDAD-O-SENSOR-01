@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Projeto Cidadão Sensor • RARU NEXUS</title>
+    <style>
+        :root {
+            --bg-main: #030712;
+            --bg-panel: #02040A;
+            --bg-card: #091120;
+            --border-subtle: rgba(0, 242, 254, 0.22);
+            --cyan: #00F2FE;
+            --green: #00FF9D;
+            --amber: #FF8C00;
+            --text-main: #E5E7EB;
+            --text-muted: #9CA3AF;
+            --font-scale: 1;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: pan-y;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #081326 0%, var(--bg-main) 55%, var(--bg-panel) 100%);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: calc(16px * var(--font-scale));
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px;
+            background: rgba(2, 4, 10, 0.92);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--cyan);
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .font-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-font {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-font:active {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            gap: 14px;
+        }
+
+        .card {
+            background: rgba(9, 17, 32, 0.88);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid rgba(0, 255, 157, 0.35);
+            color: var(--green);
+            background: rgba(0, 255, 157, 0.08);
+        }
+
+        .badge-warn {
+            border-color: rgba(255, 140, 0, 0.4);
+            color: var(--amber);
+            background: rgba(255, 140, 0, 0.1);
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 1.25rem;
+            color: #FFFFFF;
+        }
+
+        h2 {
+            margin: 0 0 8px;
+            font-size: 1.02rem;
+            color: var(--cyan);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        p {
+            margin: 0 0 10px;
+            color: var(--text-main);
+        }
+
+        .muted {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--cyan);
+            color: #02040A;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .log-box {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--bg-panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.82rem;
+            color: var(--green);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .grid-modules {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .module-item {
+            background: var(--bg-panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .module-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 4px;
+        }
+
+        .module-tag {
+            font-size: 0.75rem;
+            color: var(--amber);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00F2FE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <circle cx="12" cy="11" r="3"></circle>
+            </svg>
+            <div>
+                <div class="brand-title">RARU NEXUS • CIDADÃO SENSOR</div>
+                <div class="brand-sub">Base de inicialização segura</div>
+            </div>
+        </div>
+
+        <div class="font-controls" aria-label="Ajuste de tamanho do texto">
+            <button type="button" class="btn-font" id="btnFontDec" title="Diminuir fonte">A-</button>
+            <button type="button" class="btn-font" id="btnFontInc" title="Aumentar fonte">A+</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <div class="status-row">
+                <span class="badge" id="bootBadge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span id="bootBadgeText">SHELL ATIVO</span>
+                </span>
+                <span class="muted" id="scaleLabel">Escala: 100%</span>
+            </div>
+
+            <h1>Inicialização Limpa e Estável</h1>
+            <p class="muted">Estrutura base sem dependências pesadas de montagem inicial, preparada para receber os módulos de monitoramento sem travamentos na abertura.</p>
+
+            <div class="actions">
+                <button type="button" class="btn-primary" id="btnPurgeCache">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                        <polyline points="21 3 21 9 15 9"></polyline>
+                    </svg>
+                    Limpar Cache e Service Worker
+                </button>
+                <button type="button" class="btn-secondary" id="btnCheckEnv">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    Verificar Ambiente
+                </button>
+            </div>
+
+            <div class="log-box" id="diagLog">[BOOT] Base carregada com sucesso. Aguardando comando de diagnóstico.</div>
+        </section>
+
+        <section class="card">
+            <h2>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00FF9D" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                Próximos Módulos (Etapas Seguintes)
+            </h2>
+            <div class="grid-modules">
+                <div class="module-item">
+                    <div class="module-title">Sarah AI &amp; Voz</div>
+                    <div class="module-tag">ETAPA 02 • ASSISTENTE</div>
+                </div>
+                <div class="module-item">
+                    <div class="module-title">Registro de Vistoria</div>
+                    <div class="module-tag">ETAPA 03 • CAMPO</div>
+                </div>
+                <div class="module-item">
+                    <div class="module-title">Mapa 92 Municípios &amp; Clima</div>
+                    <div class="module-tag">ETAPA 04 • TELEMETRIA</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const logEl = document.getElementById("diagLog");
+            const scaleLabel = document.getElementById("scaleLabel");
+            const bootBadge = document.getElementById("bootBadge");
+            const bootBadgeText = document.getElementById("bootBadgeText");
+
+            let scale = 1;
+            const MIN_SCALE = 0.85;
+            const MAX_SCALE = 1.35;
+
+            function appendLog(msg) {
+                const now = new Date().toLocaleTimeString("pt-BR");
+                logEl.textContent += `\n[${now}] ${msg}`;
+                logEl.scrollTop = logEl.scrollHeight;
+            }
+
+            function applyScale(nextScale) {
+                scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(nextScale.toFixed(2))));
+                document.documentElement.style.setProperty("--font-scale", scale);
+                scaleLabel.textContent = `Escala: ${Math.round(scale * 100)}%`;
+            }
+
+            document.getElementById("btnFontDec").addEventListener("click", () => {
+                applyScale(scale - 0.05);
+            });
+
+            document.getElementById("btnFontInc").addEventListener("click", () => {
+                applyScale(scale + 0.05);
+            });
+
+            // Bloqueia gesto de pinça com dois toques
+            document.addEventListener("touchmove", (event) => {
+                if (event.touches && event.touches.length > 1) {
+                    event.preventDefault();
+                }
+            }, { passive: false });
+
+            async function purgeServiceWorkersAndCaches() {
+                appendLog("Iniciando limpeza de Service Workers e caches...");
+                let swCount = 0;
+                let cacheCount = 0;
+
+                try {
+                    if ("serviceWorker" in navigator) {
+                        const regs = await navigator.serviceWorker.getRegistrations();
+                        for (const reg of regs) {
+                            await reg.unregister();
+                            swCount += 1;
+                        }
+                    }
+                } catch (err) {
+                    appendLog(`Aviso ao remover Service Worker: ${err.message}`);
+                }
+
+                try {
+                    if ("caches" in window) {
+                        const keys = await caches.keys();
+                        for (const key of keys) {
+                            await caches.delete(key);
+                            cacheCount += 1;
+                        }
+                    }
+                } catch (err) {
+                    appendLog(`Aviso ao limpar caches: ${err.message}`);
+                }
+
+                bootBadge.classList.remove("badge-warn");
+                bootBadgeText.textContent = "CACHE LIMPO";
+                appendLog(`Concluído: ${swCount} Service Worker(s) removido(s), ${cacheCount} cache(s) apagado(s).`);
+            }
+
+            document.getElementById("btnPurgeCache").addEventListener("click", purgeServiceWorkersAndCaches);
+
+            document.getElementById("btnCheckEnv").addEventListener("click", async () => {
+                const online = navigator.onLine ? "Online" : "Offline";
+                const swSupported = "serviceWorker" in navigator ? "Sim" : "Não";
+                const swActive = navigator.serviceWorker && navigator.serviceWorker.controller ? "Ativo" : "Nenhum";
+                appendLog(`Status: ${online} | SW Suportado: ${swSupported} | Controlador SW: ${swActive}`);
+            });
+
+            window.addEventListener("error", (event) => {
+                bootBadge.classList.add("badge-warn");
+                bootBadgeText.textContent = "FALHA CAPTURADA";
+                appendLog(`Erro JS: ${event.message || "Falha desconhecida"}`);
+            });
+        })();
+    </script>
+</body>
+</html>
