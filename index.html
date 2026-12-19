@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RARU NEXUS - Módulo Radar Meteorológico 92 RJ</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-void: #030712;
+      --bg-panel: #0b1120;
+      --cyan: #00F2FE;
+      --emerald: #00FF9D;
+      --amber: #FF8C00;
+      --danger: #FF2A55;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border: rgba(0, 242, 254, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 12px;
+    }
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: rgba(0, 242, 254, 0.12);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.active {
+      background: var(--cyan);
+      color: var(--bg-void);
+    }
+    #radar-map {
+      width: 100%;
+      height: 380px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .timeline-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      background: rgba(3, 7, 18, 0.75);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .timeline-bar input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .kpi {
+      background: rgba(3, 7, 18, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-val { font-size: 16px; font-weight: 700; color: var(--emerald); margin-top: 2px; }
+    .goes-box {
+      margin-top: 10px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+    .goes-box img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <div class="header-row">
+      <div class="title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00F2FE" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="12" x2="18" y2="6"/>
+        </svg>
+        Radar Doppler &amp; Telemetria 92 Municípios RJ
+      </div>
+      <div class="controls">
+        <button id="btn-sync" onclick="sincronizarTelemetria92RJ()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          Sincronizar 92 RJ
+        </button>
+        <button id="btn-goes" onclick="alternarGoes19()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          GOES-19
+        </button>
+      </div>
+    </div>
+
+    <div id="radar-map"></div>
+
+    <div class="timeline-bar">
+      <button id="btn-play" onclick="togglePlayRadar()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5 3 19 12 5 21 5 3"/>
+        </svg>
+        Play
+      </button>
+      <input type="range" id="radar-slider" min="0" max="0" value="0" oninput="setRadarFrame(this.value)" />
+      <span id="radar-time" style="font-size:12px; color:#00F2FE; font-family:monospace;">--:--</span>
+    </div>
+
+    <div class="status-grid">
+      <div class="kpi">
+        <div class="kpi-label">Municípios Ativos</div>
+        <div class="kpi-val" id="kpi-count">0 / 92</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Alerta Máximo</div>
+        <div class="kpi-val" id="kpi-alert" style="color:#00FF9D;">NORMAL</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Chuva Pico (mm/h)</div>
+        <div class="kpi-val" id="kpi-rain">0.0 mm</div>
+      </div>
+    </div>
+
+    <div class="goes-box" id="goes-container" style="display:none;">
+      <img id="goes-img" alt="Satélite GOES-19 América do Sul" src="https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/GEOCOLOR/1200x1200.jpg" />
+    </div>
+  </div>
+
+  <script>
+    // Coordenadas base dos principais polos + estrutura para os 92 municípios RJ
+    const MUNICIPIOS_RJ = [
+      { nome: "Mesquita (Sebinho)", lat: -22.7825, lon: -43.4292 },
+      { nome: "Nova Iguaçu", lat: -22.7556, lon: -43.4603 },
+      { nome: "Nilópolis", lat: -22.8058, lon: -43.4236 },
+      { nome: "São João de Meriti", lat: -22.8039, lon: -43.3722 },
+      { nome: "Duque de Caxias", lat: -22.7858, lon: -43.3117 },
+      { nome: "Belford Roxo", lat: -22.7642, lon: -43.3994 },
+      { nome: "Queimados", lat: -22.7147, lon: -43.5519 },
+      { nome: "Japeri", lat: -22.6417, lon: -43.6533 },
+      { nome: "Seropédica", lat: -22.7464, lon: -43.7075 },
+      { nome: "Itaguaí", lat: -22.8522, lon: -43.7753 },
+      { nome: "Paracambi", lat: -22.6086, lon: -43.7089 },
+      { nome: "Magé", lat: -22.6564, lon: -43.0406 },
+      { nome: "Guapimirim", lat: -22.5369, lon: -42.9892 },
+      { nome: "Rio de Janeiro", lat: -22.9068, lon: -43.1729 },
+      { nome: "Niterói", lat: -22.8833, lon: -43.1036 },
+      { nome: "São Gonçalo", lat: -22.8269, lon: -43.0539 },
+      { nome: "Itaboraí", lat: -22.7444, lon: -42.8594 },
+      { nome: "Maricá", lat: -22.9194, lon: -42.8186 },
+      { nome: "Petrópolis", lat: -22.5050, lon: -43.1786 },
+      { nome: "Teresópolis", lat: -22.4122, lon: -42.9656 },
+      { nome: "Nova Friburgo", lat: -22.2819, lon: -42.5311 },
+      { nome: "Volta Redonda", lat: -22.5202, lon: -44.0996 },
+      { nome: "Barra Mansa", lat: -22.5442, lon: -44.1731 },
+      { nome: "Resende", lat: -22.4689, lon: -44.4467 },
+      { nome: "Angra dos Reis", lat: -23.0067, lon: -44.3181 },
+      { nome: "Paraty", lat: -23.2178, lon: -44.7131 },
+      { nome: "Cabo Frio", lat: -22.8794, lon: -42.0186 },
+      { nome: "Macaé", lat: -22.3708, lon: -41.7869 },
+      { nome: "Campos dos Goytacazes", lat: -21.7545, lon: -41.3244 },
+      { nome: "Itaperuna", lat: -21.2047, lon: -41.8889 }
+      // Adicione aqui os demais municípios da lista completa dos 92 RJ
+    ];
+
+    const map = L.map("radar-map", { zoomControl: true }).setView([-22.7825, -43.4292], 10);
+
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Esri World Imagery"
+    }).addTo(map);
+
+    const markersLayer = L.layerGroup().addTo(map);
+    let radarHost = "";
+    let radarFrames = [];
+    let radarLayers = {};
+    let currentFrameIndex = 0;
+    let radarTimer = null;
+
+    async function carregarRainViewer() {
+      try {
+        const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+        const data = await res.json();
+        radarHost = data.host;
+        radarFrames = [...(data.radar.past || []), ...(data.radar.nowcast || [])];
+
+        const slider = document.getElementById("radar-slider");
+        slider.max = Math.max(0, radarFrames.length - 1);
+        slider.value = slider.max;
+        setRadarFrame(slider.max);
+      } catch (e) {
+        console.error("Falha ao carregar RainViewer:", e);
+      }
+    }
+
+    function setRadarFrame(idx) {
+      idx = Number(idx);
+      if (!radarFrames[idx]) return;
+
+      Object.values(radarLayers).forEach(layer => map.removeLayer(layer));
+      const frame = radarFrames[idx];
+
+      if (!radarLayers[frame.path]) {
+        radarLayers[frame.path] = L.tileLayer(`${radarHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+          opacity: 0.72,
+          zIndex: 10
+        });
+      }
+      radarLayers[frame.path].addTo(map);
+      currentFrameIndex = idx;
+
+      const dt = new Date(frame.time * 1000);
+      document.getElementById("radar-time").textContent =
+        dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function togglePlayRadar() {
+      const btn = document.getElementById("btn-play");
+      if (radarTimer) {
+        clearInterval(radarTimer);
+        radarTimer = null;
+        btn.classList.remove("active");
+        return;
+      }
+      btn.classList.add("active");
+      radarTimer = setInterval(() => {
+        const next = (currentFrameIndex + 1) % radarFrames.length;
+        document.getElementById("radar-slider").value = next;
+        setRadarFrame(next);
+      }, 700);
+    }
+
+    async function sincronizarTelemetria92RJ() {
+      const lats = MUNICIPIOS_RJ.map(m => m.lat).join(",");
+      const lons = MUNICIPIOS_RJ.map(m => m.lon).join(",");
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,precipitation,rain,wind_speed_10m&timezone=America%2FSao_Paulo`;
+
+      try {
+        const res = await fetch(url);
+        const results = await res.json();
+        const list = Array.isArray(results) ? results : [results];
+
+        markersLayer.clearLayers();
+        let maxRain = 0;
+
+        list.forEach((item, i) => {
+          const mun = MUNICIPIOS_RJ[i];
+          if (!mun || !item.current) return;
+          const rain = Number(item.current.precipitation || 0);
+          const temp = item.current.temperature_2m;
+          const wind = item.current.wind_speed_10m;
+          if (rain > maxRain) maxRain = rain;
+
+          let color = "#00FF9D";
+          if (rain >= 15) color = "#FF2A55";
+          else if (rain >= 2) color = "#FF8C00";
+
+          L.circleMarker([mun.lat, mun.lon], {
+            radius: 7,
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.75,
+            weight: 2
+          })
+          .bindPopup(`<b>${mun.nome}</b><br>Chuva: ${rain} mm/h<br>Temp: ${temp}°C | Vento: ${wind} km/h`)
+          .addTo(markersLayer);
+        });
+
+        document.getElementById("kpi-count").textContent = `${list.length} / 92`;
+        document.getElementById("kpi-rain").textContent = `${maxRain.toFixed(1)} mm`;
+        const alertEl = document.getElementById("kpi-alert");
+        if (maxRain >= 15) {
+          alertEl.textContent = "CRÍTICO";
+          alertEl.style.color = "#FF2A55";
+        } else if (maxRain >= 2) {
+          alertEl.textContent = "ATENÇÃO";
+          alertEl.style.color = "#FF8C00";
+        } else {
+          alertEl.textContent = "NORMAL";
+          alertEl.style.color = "#00FF9D";
+        }
+      } catch (e) {
+        console.error("Erro telemetria Open-Meteo:", e);
+      }
+    }
+
+    function alternarGoes19() {
+      const box = document.getElementById("goes-container");
+      const btn = document.getElementById("btn-goes");
+      const aberto = box.style.display === "block";
+      box.style.display = aberto ? "none" : "block";
+      btn.classList.toggle("active", !aberto);
+    }
+
+    carregarRainViewer();
+    sincronizarTelemetria92RJ();
+  </script>
+</body>
+</html>
