@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SARAH — Conexão Travada</title>
+  <style>
+    body{margin:0;padding:16px;background:#030712;color:#e5e7eb;font-family:system-ui,sans-serif}
+    input,button{width:100%;padding:14px;margin-bottom:10px;border-radius:8px;font-size:15px;box-sizing:border-box}
+    input{background:#0b1220;color:#fff;border:1px solid #374151}
+    button{border:0;background:#00FF9D;color:#030712;font-weight:700;cursor:pointer}
+    pre{background:#0b1220;color:#d1fae5;padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px}
+  </style>
+</head>
+<body>
+  <input id="endpoint" value="https://sarah-envelope.phantrorfirmo08.workers.dev" />
+  <input id="texto" value="oi" placeholder="Mensagem" />
+  <button id="enviar" type="button">ENVIAR (CONTRATO FIXO)</button>
+  <pre id="resposta">Pronto.</pre>
+  <script>
+    const DNA = {
+      dnaNome: "AETHER-92 AI",
+      sistemaNome: "RARU NEXUS V11.2 PLUS • AETHER-92 AI",
+      schemaEnvelopeVistoria: "sarah-envelope.vistoria.v1"
+    };
+    const out = document.getElementById("resposta");
+    document.getElementById("enviar").onclick = async () => {
+      const url = document.getElementById("endpoint").value.trim().replace(/\/+$/, "");
+      const content = (document.getElementById("texto").value || "oi").trim();
+      out.textContent = "Enviando...";
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dna: DNA,
+            model: "llama-3.3-70b-versatile",
+            messages: [{ role: "user", content }]
+          })
+        });
+        const raw = await res.text();
+        out.textContent = `HTTP ${res.status}\n${raw}`;
+      } catch (err) {
+        out.textContent = `Falha de conexão no HTML: ${err && err.message ? err.message : err}`;
+      }
+    };
+  </script>
+</body>
+</html>
