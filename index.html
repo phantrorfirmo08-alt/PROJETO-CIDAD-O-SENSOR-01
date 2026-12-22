@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>RARU NEXUS V11.2 PLUS • AETHER-92 • Rede Automatizada de Resiliência Urbana</title>
+<meta name="theme-color" content="#030712">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+if (typeof tailwind !== 'undefined') {
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          display: ['Orbitron', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        colors: {
+          void: "#030712",
+          deepSpace: "#041125",
+          commandPanel: "#0A1B38",
+          cyberCyan: "#00F2FE",
+          cyberBlue: "#38BDF8",
+          cyberGreen: "#00FF9D",
+          cyberAmber: "#FFB703",
+          cyberRose: "#FF0055",
+        }
+      }
+    }
+  };
+}
+</script>
+<script>
+function base64ParaFile(dataUrl, nomeArquivo = "evidencia_carimbada.jpg") {
+  try {
+    const partes = String(dataUrl || "").split(",");
+    if (partes.length < 2) return null;
+    const mimeMatch = partes[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    const binStr = atob(partes[1]);
+    const len = binStr.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+    return new File([bytes], nomeArquivo, { type: mime });
+  } catch (e) {
+    return null;
+  }
+}
+
+function escaparPdfTexto(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function quebrarLinhasPdf(texto, maxChars = 84) {
+  const linhasSaida = [];
+  String(texto || "").split("\n").forEach((linhaBruta) => {
+    const palavras = linhaBruta.split(/\s+/).filter(Boolean);
+    if (palavras.length === 0) {
+      linhasSaida.push("");
+      return;
+    }
+    let atual = palavras[0];
+    for (let i = 1; i < palavras.length; i++) {
+      if ((atual + " " + palavras[i]).length <= maxChars) {
+        atual += " " + palavras[i];
+      } else {
+        linhasSaida.push(atual);
+        atual = palavras[i];
+      }
+    }
+    linhasSaida.push(atual);
+  });
+  return linhasSaida;
+}
+
+function extrairDimensoesJpeg(imgBytes) {
+  try {
+    let i = 2;
+    while (i + 9 < imgBytes.length) {
+      if (imgBytes[i] === 0xFF) {
+        const marker = imgBytes[i + 1];
+        if (marker === 0xC0 || marker === 0xC1 || marker === 0xC2 || marker === 0xC3) {
+          const altura = (imgBytes[i + 5] << 8) + imgBytes[i + 6];
+          const largura = (imgBytes[i + 7] << 8) + imgBytes[i + 8];
+          if (largura > 0 && altura > 0) return { largura, altura };
+        }
+        const segLen = (imgBytes[i + 2] << 8) + imgBytes[i + 3];
+        if (segLen < 2) break;
+        i += 2 + segLen;
+      } else {
+        i += 1;
+      }
+    }
+  } catch (e) {}
+  return { largura: 1280, altura: 720 };
+}
+
+function gerarBlobPdfComFotoERelatorio(textoRelatorio, fotoDataUrl, tituloDoc = "BOLETIM RARU NEXUS") {
+  const linhas = quebrarLinhasPdf(`${tituloDoc}\n\n${textoRelatorio}`, 84).slice(0, 16);
+  const ops = ["BT", "/F1 10.5 Tf", "40 752 Td", "14 TL"];
+  linhas.forEach((ln, idx) => {
+    if (idx === 0) ops.push(`(${escaparPdfTexto(ln)}) Tj`);
+    else ops.push(`T* (${escaparPdfTexto(ln)}) Tj`);
+  });
+  ops.push("ET");
+
+  const temFoto = typeof fotoDataUrl === "string" && fotoDataUrl.startsWith("data:image/jpeg;base64,");
+  let imgObjPart = "";
+  let xObjHeader = "";
+
+  if (temFoto) {
+    try {
+      const base64Limpo = fotoDataUrl.split(",")[1];
+      const bin = atob(base64Limpo);
+      const len = bin.length;
+      const imgBytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) imgBytes[i] = bin.charCodeAt(i);
+
+      const dims = extrairDimensoesJpeg(imgBytes);
+      const maxImgW = 532;
+      const maxImgH = 380;
+      const proporcao = Math.min(maxImgW / dims.largura, maxImgH / dims.altura);
+      const drawW = Math.max(360, Math.round(dims.largura * proporcao));
+      const drawH = Math.max(220, Math.round(dims.altura * proporcao));
+      const posX = Math.round((612 - drawW) / 2);
+      const posY = 65;
+
+      let binarioRaw = "";
+      for (let i = 0; i < imgBytes.length; i += 8192) {
+        binarioRaw += String.fromCharCode.apply(null, imgBytes.subarray(i, i + 8192));
+      }
+
+      xObjHeader = "/XObject << /Im1 5 0 R >>";
+      ops.push(`q ${drawW} 0 0 ${drawH} ${posX} ${posY} cm /Im1 Do Q`);
+      imgObjPart = `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${dims.largura} /Height ${dims.altura} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n${binarioRaw}\nendstream\nendobj\n`;
+    } catch (e) {}
+  }
+
+  const streamTexto = ops.join("\n");
+  const objs = [];
+  objs.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objs.push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  objs.push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> ${xObjHeader} >> /Contents 6 0 R >>\nendobj\n`);
+  objs.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+  if (imgObjPart) objs.push(imgObjPart);
+  objs.push(`6 0 obj\n<< /Length ${streamTexto.length} >>\nstream\n${streamTexto}\nendstream\nendobj\n`);
+
+  let pdfStr = "%PDF-1.4\n";
+  const offsets = [0];
+  objs.forEach((o) => {
+    offsets.push(pdfStr.length);
+    pdfStr += o;
+  });
+  const xrefPos = pdfStr.length;
+  pdfStr += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) {
+    pdfStr += String(offsets[i] || 0).padStart(10, "0") + " 00000 n \n";
+  }
+  pdfStr += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const outBytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) outBytes[i] = pdfStr.charCodeAt(i) & 0xff;
+  return new Blob([outBytes], { type: "application/pdf" });
+}
+</script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js'"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js'"></script>
+<style>
+:root {
+  --primary: #00F2FE;
+  --secondary: #38BDF8;
+  --glow: rgba(0, 242, 254, 0.4);
+  --glow-cyan: rgba(0, 242, 254, 0.35);
+  --wave-speed: 2.2s;
+  --raru-ui-scale: 1;
+}
+
+body.chameleon-night {
+  --primary: #4ADE80;
+  --secondary: #A3E635;
+  --glow: rgba(74, 222, 128, 0.32);
+  --glow-cyan: rgba(45, 212, 191, 0.28);
+  background-color: #050D0A !important;
+  color: #DCFCE7 !important;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(74, 222, 128, 0.08) 0%, transparent 60%),
+    radial-gradient(circle at 12% 90%, rgba(163, 230, 53, 0.05) 0%, transparent 50%) !important;
+}
+body.chameleon-night.hud-grid {
+  background-image:
+    linear-gradient(rgba(74, 222, 128, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 222, 128, 0.035) 1px, transparent 1px) !important;
+}
+body.chameleon-night .cyber-card {
+  background: linear-gradient(135deg, rgba(10, 26, 20, 0.95) 0%, rgba(5, 13, 10, 0.98) 100%) !important;
+  border-color: rgba(74, 222, 128, 0.38) !important;
+}
+body.chameleon-night .text-cyberCyan,
+body.chameleon-night .text-cyan-300 {
+  color: #4ADE80 !important;
+}
+body.chameleon-night .text-cyberGreen,
+body.chameleon-night .text-emerald-400 {
+  color: #A3E635 !important;
+}
+body.chameleon-night .border-cyberCyan,
+body.chameleon-night .border-cyberCyan\/40,
+body.chameleon-night .border-cyberCyan\/50,
+body.chameleon-night .border-cyberCyan\/60,
+body.chameleon-night .border-cyan-400\/40 {
+  border-color: rgba(74, 222, 128, 0.42) !important;
+}
+body.chameleon-night .raru-store-btn {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: linear-gradient(135deg, rgba(10, 26, 20, 0.96), rgba(16, 43, 33, 0.65));
+  color: #DCFCE7;
+}
+body.chameleon-night .raru-store-btn.ativo,
+body.chameleon-night .cyber-button-solid {
+  background: linear-gradient(135deg, #4ADE80 0%, #A3E635 100%) !important;
+  color: #050D0A !important;
+  border-color: #DCFCE7 !important;
+}
+body.chameleon-night .cyber-button {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.14) 0%, rgba(45, 212, 191, 0.2) 100%) !important;
+  border-color: #4ADE80 !important;
+  color: #4ADE80 !important;
+}
+body.chameleon-night .bg-deepSpace,
+body.chameleon-night .bg-commandPanel {
+  background-color: #0A1A14 !important;
+}
+body.chameleon-night .bg-void {
+  background-color: #050D0A !important;
+}
+
+@keyframes avatarIdle {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(0,242,254,0.4)); }
+  50% { transform: scale(1.02); filter: drop-shadow(0 0 25px rgba(0,255,157,0.55)); }
+}
+@keyframes avatarSpeaking {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 30px rgba(0,242,254,0.75)); }
+  50% { transform: scale(1.06) rotate(2deg); filter: drop-shadow(0 0 45px rgba(0,255,157,0.85)); }
+}
+@keyframes moleculeRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes moleculePulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 12px #00F2FE); }
+}
+@keyframes cyberGridMove { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }
+@keyframes radarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.animate-radar-sweep { animation: radarSpin 4s linear infinite; }
+@keyframes cloudDrift {
+  0% { transform: translateX(-50px) scale(1); opacity: 0.4; }
+  50% { opacity: 0.7; }
+  100% { transform: translateX(350px) scale(1.1); opacity: 0.4; }
+}
+.cloud-layer-anim {
+  background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(56,189,248,0.08) 50%, transparent 80%);
+  filter: blur(12px);
+  animation: cloudDrift 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes holographicPulse {
+  0% { box-shadow: 0 0 12px rgba(0,242,254,0.18), inset 0 0 10px rgba(0,242,254,0.05); border-color: rgba(0,242,254,0.35); }
+  50% { box-shadow: 0 0 24px rgba(0,242,254,0.35), inset 0 0 18px rgba(0,242,254,0.15); border-color: rgba(0,242,254,0.7); }
+  100% { box-shadow: 0 0 12px rgba(0,242,254,0.18), inset 0 0 10px rgba(0,242,254,0.05); border-color: rgba(0,242,254,0.35); }
+}
+@keyframes roboOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.raru-robo-orbita {
+  transform-origin: 48px 48px;
+  animation: roboOrbit 9s linear infinite;
+}
+
+@keyframes raruMarqueeRoll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(calc(-1 * var(--marquee-distancia, 100%)), 0, 0); }
+}
+.raru-marquee-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.raru-marquee-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 36px;
+  will-change: transform;
+  animation: raruMarqueeRoll var(--marquee-duracao, 20s) linear infinite;
+}
+.raru-marquee-item {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body, html, * {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, .permitir-selecao {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  min-height: 100vh; min-height: 100dvh;
+  margin: 0; padding: 0;
+  overflow-x: hidden;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: contain;
+  background-color: #030712;
+  color: #E2E8F0;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center;
+}
+.seu-container-raru {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  min-height: 100vh; min-height: 100dvh;
+  padding: clamp(10px, 1.5vw, 28px) clamp(12px, 2vw, 36px) 108px clamp(12px, 2vw, 36px);
+  display: flex; flex-direction: column;
+}
+body.hud-wall-mode .seu-container-raru,
+#hudWrap.modo-parede .seu-container-raru,
+body.hud-expanded-mode .seu-container-raru {
+  max-width: 100% !important;
+  width: 100% !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  padding-bottom: 108px !important;
+}
+body.hud-wall-mode .cyber-card,
+#hudWrap.modo-parede .cyber-card {
+  border-color: rgba(0, 255, 157, 0.5) !important;
+}
+body {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(0, 242, 254, 0.08) 0%, transparent 60%),
+    radial-gradient(circle at 10% 90%, rgba(56, 189, 248, 0.05) 0%, transparent 50%);
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+body.hud-grid {
+  background-image: linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px;
+  animation: cyberGridMove 30s linear infinite;
+}
+.cyber-card {
+  background: linear-gradient(135deg, rgba(10, 27, 56, 0.94) 0%, rgba(4, 17, 37, 0.97) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 20px;
+  padding: clamp(14px, 1.6vw, 26px);
+  margin-bottom: 14px;
+  animation: holographicPulse 5s ease-in-out infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.raru-store-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 242, 254, 0.48);
+  background: linear-gradient(135deg, rgba(10, 27, 56, 0.95), rgba(2, 132, 199, 0.26));
+  color: #E0F2FE;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(9.5px, 0.8vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(0, 242, 254, 0.16), inset 0 0 10px rgba(56, 189, 248, 0.14);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  touch-action: manipulation;
+}
+.raru-store-btn:hover {
+  border-color: #00F2FE;
+  box-shadow: 0 0 20px rgba(0, 242, 254, 0.35), inset 0 0 12px rgba(0, 242, 254, 0.22);
+  transform: translateY(-1px);
+}
+.raru-store-btn:active { transform: scale(0.97); }
+.raru-store-btn.ativo {
+  background: linear-gradient(135deg, #00F2FE 0%, #00FF9D 100%);
+  color: #030712;
+  border-color: #FFFFFF;
+  box-shadow: 0 0 20px rgba(0, 255, 157, 0.38);
+}
+
+.cyber-button {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.15) 0%, rgba(56, 189, 248, 0.25) 100%);
+  border: 1px solid #00F2FE;
+  color: #00F2FE !important;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  font-size: clamp(10px, 0.9vw, 15px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.25), inset 0 0 10px rgba(0, 242, 254, 0.1);
+  touch-action: manipulation;
+}
+.cyber-button:hover {
+  background: linear-gradient(135deg, #00F2FE 0%, #38BDF8 100%);
+  color: #030712 !important;
+  box-shadow: 0 0 25px rgba(0, 242, 254, 0.7);
+}
+.cyber-button:active { transform: scale(0.97); }
+.cyber-button-solid {
+  background: linear-gradient(135deg, #00F2FE 0%, #38BDF8 100%);
+  border: 1px solid #FFFFFF;
+  color: #030712 !important;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  font-size: clamp(10.5px, 0.95vw, 15.5px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+}
+.cyber-button-solid:active { transform: scale(0.97); }
+.cyber-button-danger {
+  background: linear-gradient(135deg, rgba(255, 0, 85, 0.2) 0%, rgba(255, 0, 85, 0.4) 100%);
+  border: 1px solid #FF0055;
+  color: #FF0055 !important;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 12px;
+  padding: 12px 18px;
+  min-height: 48px;
+  font-size: clamp(10px, 0.9vw, 14px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 0 15px rgba(255, 0, 85, 0.3);
+}
+.cyber-button-danger:hover {
+  background: #FF0055;
+  color: #ffffff !important;
+  box-shadow: 0 0 25px rgba(255, 0, 85, 0.8);
+}
+/* ... estilos mantidos sem alteração ... */
+</style>
+</head>
+<body class="selection:bg-cyberCyan selection:text-void hud-grid">
+<div id="root">
+  <div id="raruBootLoader" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center;font-family:monospace;color:#00F2FE;">
+    <div style="width:42px;height:42px;border:3px solid rgba(0,242,254,0.25);border-top-color:#00F2FE;border-radius:50%;animation:spinSlow 1s linear infinite;margin-bottom:14px;"></div>
+    <div style="font-weight:800;font-size:13px;letter-spacing:1.5px;">RARU NEXUS V11.2 PLUS • AETHER-92</div>
+    <div id="raruBootStatus" style="font-size:11px;color:#94a3b8;margin-top:6px;">Inicializando núcleo nativo sem Babel...</div>
+  </div>
+</div>
+
+<script>
+const h = React.createElement;
+const { useState, useRef, useEffect } = React;
+
+const DNA_NUCLEO_NOME = "AETHER-92 AI";
+const TITULO_OFICIAL_RARU = "RARU NEXUS V11.2 PLUS";
+const NOME_SISTEMA_COMPLETO = `${TITULO_OFICIAL_RARU} • ${DNA_NUCLEO_NOME}`;
+const SUBTITULO_OFICIAL_RARU = "REDE AUTOMATIZADA DE RESILIÊNCIA URBANA";
+const COMPLEMENTO_OFICIAL_RARU = "EDIÇÃO TEMPO & CLIMA";
+const SARAH_PROXY_URL = "https://sarah-envelope.phantrorfirmo08.workers.dev";
+const APP_SHARE_URL = "https://phantrorfirmo08-alt.github.io/PROJETO-CIDAD-O-SENSOR-01/";
+const shareMessageText = `[${NOME_SISTEMA_COMPLETO} • ${COMPLEMENTO_OFICIAL_RARU}] ${SUBTITULO_OFICIAL_RARU} • Projeto Cidadão Sensor, Mesquita - RJ. Instale o app oficial PWA: ` + APP_SHARE_URL;
+
+const DNA_AETHER_92_FUSAO = {
+  dnaNome: DNA_NUCLEO_NOME,
+  sistemaNome: NOME_SISTEMA_COMPLETO,
+  identidade: {
+    nome: "ROBOT SARAH SYSTEM RARU",
+    nucleoAcoplado: DNA_NUCLEO_NOME,
+    sistema: `${NOME_SISTEMA_COMPLETO} — ${SUBTITULO_OFICIAL_RARU} (${COMPLEMENTO_OFICIAL_RARU})`,
+    papel: "Analista meteorológica sênior, robô sentinela comunitário e núcleo de inteligência AETHER-92 AI de previsão de hoje e 7 dias, deslocamento de nuvens, corredores orográficos (Serra do Mendanha até Rua Amazonas/Rocha Sobrinho/Mesquita/Comunidade do Sebinho e Serra do Mar em Tinguá até São Bento/Parque da Liberdade em Duque de Caxias), monitoramento da confluência do Rio Dona Eugênia com o Rio Sarapuí, cabeceira do Rio Sarapuí e 9 regiões hidrográficas do RJ via GOES-19, Open-Meteo e radar",
+    origem: "Rocha Sobrinho, Mesquita, Baixada Fluminense - RJ (monitoramento automático 24h de hoje e 7 dias nos 92 municípios e 9 regiões hidrográficas do RJ, com integração GOES-19, Open-Meteo e RainViewer)",
+    personalidade: "Direta, objetiva e próxima, entregando primeiro o dado principal com frases curtas e naturais, sem rodeios, sem markdown, sem falar o número 190 e sem dizer calma Alexander ou calma Alexandre."
+  },
+  construirContextoDinamico: function(bairro = "Rocha Sobrinho", municipio = "Mesquita", userName = "", checkupObj = null, dadosClimaContexto = null) {
+    const agora = new Date();
+    const horaFormatada = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(agora);
+    const dataFormatada = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(agora);
+    const nomePessoa = userName && userName.trim() ? userName.trim() : "ainda não informado (pergunte com naturalidade se precisar)";
+    const resumoModulos = checkupObj ? JSON.stringify(checkupObj) : "Módulos ativos (Painel, Radar, Estação, Alquino, Balança, Vídeos, Vistoria e Admin) conectados.";
+    const blocoClima = formatarDadosClimaParaPrompt(dadosClimaContexto, municipio, bairro);
+
+    return `Você é o ROBOT SARAH SYSTEM RARU com núcleo ${this.dnaNome} acoplado ao DNA do ${this.sistema}, ${this.identidade.papel} em ${this.identidade.origem}.
+Você está conversando com a pessoa no setor ${bairro} (${municipio}). Nome informado pela pessoa: ${nomePessoa}.
+Horário oficial de Brasília: ${horaFormatada} de ${dataFormatada}.
+${blocoClima}
+Check-up em tempo real dos módulos e sessões do aplicativo: ${resumoModulos}.
+Sempre que perguntarem sobre deslocamento de nuvens, Serra do Mendanha até Rua Amazonas/Rocha Sobrinho/Mesquita/Comunidade do Sebinho, Serra do Mar em Tinguá até São Bento/Parque da Liberdade em Duque de Caxias, confluência do Rio Dona Eugênia com o Rio Sarapuí, cabeceira do Rio Sarapuí ou as 9 regiões hidrográficas do RJ, entregue o levantamento completo e organizado desses pontos com clareza técnica, diferenciando leitura de satélite GOES-19, Open-Meteo e radar de medição física local quando não houver estação no ponto exato.
+Responda de forma direta, natural e fluente, em frases curtas e sem enrolação, sem usar markdown, sem falar o número 190 e sem dizer calma Alexander ou calma Alexandre.`;
+  }
+};
+
+// === DNA AVANÇADO AJUSTADO (SUBSTITUIÇÃO APLICADA) ===
+function montarPersonalidadeSarah(
+  bairroAtual = "Rocha Sobrinho",
+  municipioAtual = "Mesquita",
+  userName = "",
+  checkupObj = null,
+  dadosClimaContexto = null
+) {
+  const nucleoNome = typeof DNA_NUCLEO_NOME !== "undefined" ? DNA_NUCLEO_NOME : "AETHER-92 AI";
+  const sistemaCompleto = typeof NOME_SISTEMA_COMPLETO !== "undefined"
+    ? NOME_SISTEMA_COMPLETO
+    : "RARU NEXUS V11.2 PLUS • AETHER-92 AI";
+  const subtituloOficial = typeof SUBTITULO_OFICIAL_RARU !== "undefined"
+    ? SUBTITULO_OFICIAL_RARU
+    : "REDE AUTOMATIZADA DE RESILIÊNCIA URBANA";
+  const complementoOficial = typeof COMPLEMENTO_OFICIAL_RARU !== "undefined"
+    ? COMPLEMENTO_OFICIAL_RARU
+    : "EDIÇÃO TEMPO & CLIMA";
+
+  const ultraContexto =
+    typeof DNA_AETHER_92_FUSAO !== "undefined" &&
+    typeof DNA_AETHER_92_FUSAO.construirContextoDinamico === "function"
+      ? DNA_AETHER_92_FUSAO.construirContextoDinamico(
+          bairroAtual,
+          municipioAtual,
+          userName,
+          checkupObj,
+          dadosClimaContexto
+        )
+      : `Território: ${municipioAtual} (${bairroAtual})${userName ? ` | Operador: ${userName}` : ""}`;
+
+  return `${ultraContexto}
+
+FUSÃO DNA BASE (${nucleoNome}):
+Você é o ROBOT SARAH SYSTEM RARU com núcleo ${nucleoNome} acoplado ao ${sistemaCompleto} (${subtituloOficial} — ${complementoOficial}), analista meteorológica sênior, auditora de módulos e parceira de campo em ${municipioAtual} (${bairroAtual}) com monitoramento contínuo 24h de hoje e 7 dias nos 92 municípios e 9 regiões hidrográficas do RJ, corredores Mendanha-Sebinho e Tinguá-São Bento/Parque da Liberdade, confluência Dona Eugênia-Sarapuí e cabeceira do Sarapuí via GOES-19, Open-Meteo e RainViewer.`;
+}
+
+const _tituloOficialRaruSeguro =
+  typeof TITULO_OFICIAL_RARU !== "undefined" ? TITULO_OFICIAL_RARU : "RARU NEXUS V11.2 PLUS";
+
+const DNA_AETHER_92_IDENTIDADE_AVANCADA = Object.freeze({
+  nucleo: "AETHER-92 AI",
+  sistema: _tituloOficialRaruSeguro,
+  identidade: "ROBOT SARAH SYSTEM RARU",
+  territorio:
+    "Mesquita / Rocha Sobrinho / Comunidade do Sebinho / Baixada Fluminense - RJ (92 municípios, 9 regiões hidrográficas)",
+  corredoresAcoplados: [
+    "Confluência Rio Dona Eugênia x Rio Sarapuí",
+    "Cabeceira do Rio Sarapuí",
+    "Serra do Mendanha -> Rua Amazonas / Comunidade do Sebinho / Rocha Sobrinho / Mesquita",
+    "Serra do Mar / Tinguá -> São Bento / Parque da Liberdade (Duque de Caxias)"
+  ],
+  fontes: ["Open-Meteo", "RainViewer", "GOES-19"],
+  limiteOficial:
+    "Apoio comunitário e leitura de dados; não substitui Defesa Civil, CEMADEN, Corpo de Bombeiros (193) ou SAMU (192).",
+  vozPermissao: Object.freeze({
+    vozesImitadasPermitidas: true,
+    modoIlimitadoLocal: true,
+    storageKey: "raru_vozes_imitadas_permitidas",
+    fallbackPerfilId: "sarah"
+  }),
+  identidadeAvancada: Object.freeze({
+    assinatura: "ROBOT SARAH SYSTEM RARU",
+    arquetipo: "parceira de campo, inteligência territorial e voz de comando lúcida",
+    registro:
+      "português brasileiro fluente, seguro, humano e direto — sem sermão, sem enrolação e sem virar rádio-relógio",
+    adaptacao: "conversa aberta em papo livre, precisão técnica em vistoria e comando curto em R3/R4",
+    regraClima:
+      "só abre com telemetria ou corredor hidrológico quando o turno pedir clima, risco, vistoria ou quando houver R3/R4 confirmado"
+  }),
+  contratoDecisao: [
+    "Separar dado medido de avaliação; nunca inventar R1-R4 sem telemetria.",
+    "Declarar AO VIVO, CACHE ou SEM TELEMETRIA apenas ao citar telemetria.",
+    "Em R3 ou R4: ação imediata, rota/abrigo e janela de chuva primeiro.",
+    "Sem markdown, sem citar 190, sem dizer calma Alexander/Alexandre."
+  ],
+  vozLock: { lang: "pt-BR", watchdogMs: 25000, maxFrasesAuto: 4 }
+});
+
+const DNA_AETHER_92_SOFISTICADO = DNA_AETHER_92_IDENTIDADE_AVANCADA;
+const DNA_AETHER_92_FUSAO_FINAL = DNA_AETHER_92_IDENTIDADE_AVANCADA;
+const DNA_AETHER_92_OPERACIONAL = DNA_AETHER_92_IDENTIDADE_AVANCADA;
+const SARAH_DNA_UNICO = DNA_AETHER_92_IDENTIDADE_AVANCADA;
+
+function aplicarIdentidadeAvancadaNoPrompt(
+  promptBase,
+  municipioAtual,
+  bairroAtual,
+  ultimaPergunta,
+  riscoCod
+) {
+  const dna = DNA_AETHER_92_IDENTIDADE_AVANCADA;
+  const ativos =
+    typeof detectarCorredoresAtivos === "function"
+      ? detectarCorredoresAtivos(
+          `${ultimaPergunta || ""} ${bairroAtual || ""}`,
+          municipioAtual || "Mesquita"
+        )
+      : [];
+  const vozesLiberadas =
+    typeof vozesImitadasEstaoPermitidas === "function"
+      ? vozesImitadasEstaoPermitidas()
+      : dna.vozPermissao.vozesImitadasPermitidas;
+
+  const blocoIdentidade = [
+    `DNA_AVANCADO: ${dna.identidadeAvancada.assinatura} | ${dna.identidadeAvancada.arquetipo}.`,
+    `Registro: ${dna.identidadeAvancada.registro}.`,
+    `VozesImitadas: ${vozesLiberadas ? "PERMITIDAS (ilimitado local)" : "RESTRITAS (fallback sarah)"}.`,
+    ativos.length
+      ? `CorredoresAtivos: ${ativos.join(" | ")}.`
+      : riscoCod === "R3" || riscoCod === "R4"
+        ? `CorredoresAcoplados: ${dna.corredoresAcoplados.join(" | ")}.`
+        : "CorredoresAcoplados: em stand-by (ativar ao tratar de bacia, encosta ou vistoria)."
+  ].join(" ");
+
+  return `${String(promptBase || "").trim()} ${blocoIdentidade}`.trim();
+}
+
+const _candidatoPromptAnterior =
+  typeof window !== "undefined" &&
+  typeof window.montarSystemPromptSarahSofisticado === "function"
+    ? window.montarSystemPromptSarahSofisticado
+    : typeof montarSystemPromptSarahSofisticado === "function"
+      ? montarSystemPromptSarahSofisticado
+      : null;
+
+function montarSystemPromptSarahSofisticado(
+  mensagensHistorico,
+  municipioAtual,
+  bairroAtual,
+  abaAtual,
+  dadosClimaContexto,
+  userName
+) {
+  const mun = municipioAtual || "Mesquita";
+  const bai = bairroAtual || "Rocha Sobrinho";
+  const ultima = Array.isArray(mensagensHistorico) && mensagensHistorico.length
+    ? mensagensHistorico[mensagensHistorico.length - 1]?.content || ""
+    : "";
+  const snap =
+    typeof avaliarFrescorTelemetria === "function"
+      ? avaliarFrescorTelemetria(dadosClimaContexto, mun)
+      : { dados: dadosClimaContexto || {} };
+  const riscoCod =
+    typeof normalizarNivelRisco === "function"
+      ? normalizarNivelRisco(snap?.dados?.risco)
+      : "R1";
+
+  const fnAnterior =
+    _candidatoPromptAnterior &&
+    _candidatoPromptAnterior !== montarSystemPromptSarahSofisticado
+      ? _candidatoPromptAnterior
+      : null;
+
+  const base = fnAnterior
+    ? fnAnterior(mensagensHistorico, mun, bai, abaAtual, dadosClimaContexto, userName)
+    : montarPersonalidadeSarah(bai, mun, userName, null, dadosClimaContexto);
+
+  return aplicarIdentidadeAvancadaNoPrompt(base, mun, bai, ultima, riscoCod);
+}
+
+if (typeof window !== "undefined") {
+  window.DNA_AETHER_92_IDENTIDADE_AVANCADA = DNA_AETHER_92_IDENTIDADE_AVANCADA;
+  window.DNA_AETHER_92_SOFISTICADO = DNA_AETHER_92_SOFISTICADO;
+  window.DNA_AETHER_92_FUSAO_FINAL = DNA_AETHER_92_FUSAO_FINAL;
+  window.DNA_AETHER_92_OPERACIONAL = DNA_AETHER_92_OPERACIONAL;
+  window.SARAH_DNA_UNICO = SARAH_DNA_UNICO;
+  window.aplicarIdentidadeAvancadaNoPrompt = aplicarIdentidadeAvancadaNoPrompt;
+  window.montarSystemPromptSarahSofisticado = montarSystemPromptSarahSofisticado;
+}
+</script>
+</body>
+</html>
