@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>RARU NEXUS V11.2 PLUS • Sala de Comando GADE (92 RJ)</title>
+  <style>
+    :root{--bg:#030712;--panel:#041125;--panel2:#0a1b38;--cyan:#00F2FE;--green:#00FF9D;--yellow:#FFEB00;--orange:#FF8C00;--red:#FF003C;--text:#E2E8F0;--muted:#94A3B8}
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{background:var(--bg);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;min-height:100dvh}
+    body{padding:10px;display:flex;justify-content:center}
+    @keyframes spin{to{transform:rotate(360deg)}} @keyframes dash{to{stroke-dashoffset:-24}}
+    .card{width:100%;max-width:1880px;background:linear-gradient(135deg,rgba(10,27,56,.97),rgba(4,17,37,.99));border:1px solid rgba(0,242,254,.45);border-radius:18px;padding:14px;box-shadow:0 0 36px rgba(0,242,254,.15)}
+    .card.simulada{position:fixed;inset:0;max-width:none;width:100vw;height:100dvh;overflow-y:auto;z-index:45;border-radius:0}
+    .topo,.bar,.rodape,.slider-wrap,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .topo{margin-bottom:10px}.titulo{color:var(--cyan);font-size:clamp(14px,1.5vw,22px);font-weight:800;text-transform:uppercase;letter-spacing:.04em}.sub{font-size:10px;color:var(--muted)}
+    .controles,.row{justify-content:flex-start;gap:6px}
+    select,button,input{font-family:inherit;font-size:11px;font-weight:800;border-radius:999px;padding:6px 11px;background:var(--panel);color:var(--cyan);border:1px solid rgba(0,242,254,.42);cursor:pointer}
+    input{cursor:text;color:var(--text)}button:disabled{opacity:.5;cursor:not-allowed}
+    button.ativo{background:linear-gradient(135deg,var(--cyan),var(--green));color:var(--bg);border-color:transparent}
+    button.sat{background:linear-gradient(135deg,#a855f7,var(--cyan));color:var(--bg);border-color:transparent}
+    button.alerta-btn{background:rgba(255,0,60,.2);border-color:var(--red);color:#fecdd3}
+    .grid-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:8px}
+    .c-card{background:rgba(3,7,18,.88);border:1px solid rgba(0,242,254,.28);border-radius:12px;padding:9px 11px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:10px}
+    .c-card.sel{border-color:var(--green);box-shadow:0 0 0 1px rgba(0,255,157,.25)}
+    .grid-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-bottom:8px}
+    .kpi{background:rgba(3,7,18,.86);border:1px solid rgba(0,242,254,.26);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+    .kpi small{font-size:9px;color:var(--muted);text-transform:uppercase}.kpi strong{font-size:17px;color:var(--cyan)}.kpi span{font-size:9.5px;color:var(--green)}
+    .bar{background:rgba(3,7,18,.9);border:1px solid rgba(0,242,254,.28);border-left:4px solid var(--green);border-radius:10px;padding:7px 11px;margin-bottom:7px;font-size:11px}
+    .bar.mod{border-left-color:var(--yellow)}.bar.forte{border-left-color:var(--orange)}.bar.sev{border-left-color:var(--red);background:rgba(255,0,60,.16)}
+    .visor{position:relative;width:100%;height:clamp(270px,50vh,660px);border-radius:14px;overflow:hidden;background:#02050d;border:1px solid rgba(0,242,254,.5)}
+    .visor img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+    .visor img.base{opacity:.65;filter:contrast(1.55) brightness(.85);z-index:1}.visor img.sat-aux{opacity:.22;mix-blend-mode:lighten;z-index:2}.visor img.radar{opacity:.92;mix-blend-mode:screen;z-index:3}
+    .sweep-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}
+    .sweep{width:min(88vw,72vh,760px);height:min(88vw,72vh,760px);border-radius:50%;background:conic-gradient(rgba(0,255,157,.3),rgba(0,242,254,.12) 55deg,transparent 105deg);animation:spin 3.6s linear infinite}
+    .sweep.pausa{animation-play-state:paused}
+    .alvo{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);z-index:6;border:2px solid var(--green);border-radius:50%;box-shadow:0 0 12px var(--green)}
+    .vetores{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}.linha{stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+    .badge-vetores{position:absolute;top:10px;right:10px;z-index:7;background:rgba(3,7,18,.9);border:1px solid rgba(0,255,157,.55);color:var(--green);border-radius:999px;padding:4px 10px;font-size:9.5px;font-weight:800;cursor:pointer}
+    .badge-vetores.off{border-color:rgba(148,163,184,.45);color:var(--muted)}
+    .rodape{position:absolute;left:10px;right:10px;bottom:10px;z-index:7;background:rgba(3,7,18,.94);border:1px solid rgba(0,242,254,.35);border-radius:10px;padding:6px 10px;font-size:10px;color:var(--cyan);flex-direction:column;align-items:flex-start;gap:3px}
+    .rodape-linha{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.rodape-fonte{font-size:9.5px;color:var(--green);font-weight:800}
+    .painel{margin-top:9px;background:rgba(3,7,18,.9);border:1px solid rgba(0,242,254,.26);border-radius:12px;padding:10px}
+    .leg-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+    .leg-item{border-radius:8px;padding:6px 4px;text-align:center;font-size:9px;font-weight:800;line-height:1.25;color:#030712}
+    @media (max-width:640px){.leg-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .grid-7{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;margin-top:6px}
+    .dia{background:rgba(10,27,56,.68);border:1px solid rgba(0,242,254,.22);border-radius:8px;padding:7px;font-size:9.5px;display:flex;flex-direction:column;gap:2px}
+    .dia.pico{border:2px solid var(--yellow);background:rgba(255,235,0,.14)}
+    .lista-92{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:5px;max-height:220px;overflow-y:auto;margin-top:8px}
+    .item-mun{text-align:left;border-radius:8px;padding:6px 8px;font-size:10px;color:var(--text)}.item-mun.ativo{border-color:var(--green);color:var(--green)}
+    .chat-box{display:flex;flex-direction:column;gap:6px}.chat-log{max-height:180px;overflow-y:auto;font-size:10.5px;display:flex;flex-direction:column;gap:5px}
+    .msg{padding:6px 9px;border-radius:8px;background:rgba(10,27,56,.78);border:1px solid rgba(0,242,254,.25)}.msg.emerg{border-color:var(--red);background:rgba(255,0,60,.16)}
+    .selo{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;border:1px solid rgba(0,242,254,.35);color:var(--cyan)}.selo.ok{border-color:rgba(0,255,157,.45);color:var(--green)}
+    .grafico-box{font-size:10.5px;line-height:1.45;color:var(--text);background:rgba(10,27,56,.55);border:1px solid rgba(0,242,254,.22);border-radius:8px;padding:8px}
+    .status{margin-top:8px;font-size:10.5px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <section class="card" id="salaCard" data-ibge="3302858" data-estacao-id="EST_GADE_MAIN">
+    <div class="topo">
+      <div>
+        <div class="titulo" style="display:flex;align-items:center;gap:8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00F2FE" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+          <span>Sala de Comando Observatório GADE • 92 RJ</span>
+        </div>
+        <div class="sub" id="subSala" data-estacao-id="EST_ALQUINO_REF">IBGE 7 dígitos • Dona Eugênia × Sarapuí • Ref. Estação Alquino (EST_ALQUINO_REF)</div>
+      </div>
+      <div class="controles">
+        <select id="selMun" aria-label="Município IBGE"></select>
+        <select id="selZoom" aria-label="Zoom"><option value="6">Z6</option><option value="7" selected>Z7</option><option value="8">Z8</option></select>
+        <button type="button" id="btnCamada">RADAR dBZ</button>
+        <button type="button" id="btnLoop" class="ativo">PAUSAR</button>
+        <button type="button" id="btnAtualizar">ATUALIZAR</button>
+        <button type="button" id="btnVoz">SARAH VOZ</button>
+        <button type="button" id="btnAutoSirene">AUTO: TRAVADO</button>
+        <button type="button" id="btnParar">PARAR</button>
+        <button type="button" id="btnMute" data-estacao-id="AUDIO_CTRL">AUDIO: ATIVO</button>
+        <button type="button" id="btn92">92 RJ</button>
+        <button type="button" id="btnSalvar">BOLETIM</button>
+        <button type="button" id="btnFull">TELA</button>
+      </div>
+    </div>
+
+    <div class="grid-c">
+      <div class="c-card sel" id="cardC1" data-estacao-id="EST_CORREDOR_01" onclick="focarPonto(-22.778,-43.439,'Corredor 1: R. Amazonas (Mesquita)',true,'3302858')"><strong>C01 • Mendanha → Rocha Sobrinho</strong><div class="row"><span>Serra: <b id="c1S">0.0</b></span><span>Dest: <b id="c1D">0.0</b></span><span>Vento: <b id="c1V">--</b></span></div></div>
+      <div class="c-card" id="cardC2" data-estacao-id="EST_CORREDOR_02" onclick="focarPonto(-22.728,-43.302,'Corredor 2: São Bento (Caxias)',true,'3301702')"><strong>C02 • Tinguá → Pq. Liberdade</strong><div class="row"><span>Serra: <b id="c2S">0.0</b></span><span>Dest: <b id="c2D">0.0</b></span><span>Vento: <b id="c2V">--</b></span></div></div>
+      <div class="c-card" id="cardConf" data-estacao-id="EST_ALQUINO_REF" onclick="focarPonto(-22.793,-43.412,'Confluência / Est. Alquino (Mesquita)',true,'3302858')"><strong>EIXO • Alquino × Sarapuí</strong><span style="color:var(--muted)">ID: EST_ALQUINO_REF • Alias: alkino</span></div>
+    </div>
+
+    <div class="grid-k">
+      <div class="kpi"><small>Chuva Agora</small><strong id="kChuva">0.0 mm/h</strong><span id="kPonto">3302858 • Mesquita</span></div>
+      <div class="kpi"><small>Acum. 1h / 24h / 72h</small><strong id="kA1">0.0 mm</strong><span id="kA24">24h: 0.0 • 72h: 0.0</span></div>
+      <div class="kpi"><small>Cabeceira</small><strong id="kSerra">0.0 mm/h</strong><span id="kOnda">Sem onda</span></div>
+      <div class="kpi"><small>Vazão GloFAS</small><strong id="kVazao">--</strong><span>Hidrologia</span></div>
+      <div class="kpi"><small>Índice</small><strong id="kCrit">NÍVEL 1/4</strong><span id="kNow">Nowcasting...</span></div>
+      <div class="kpi"><small>Pluviômetro Campo</small><strong id="kPluv">--</strong><span id="kCruz">Aguardando</span><div class="row"><input id="inPluv" type="number" step="0.1" min="0" placeholder="mm/1h" style="width:86px;border-radius:8px;padding:4px 6px"><button type="button" id="btnPluv">OK</button></div></div>
+    </div>
+
+    <div class="bar" id="alertaBar"><strong id="badgeNivel">NORMAL 1/4</strong><span id="txtAlerta">Sincronizando...</span></div>
+    <div class="bar" id="rioBar" data-estacao-id="EST_ALERTA_RIO_REF" style="border-left-color:var(--cyan)">
+      <strong>ALERTA RIO</strong><span id="txtRio">Av. Brasil/Mendanha</span><span class="selo" id="rioSyncBadge">AGUARDANDO</span>
+      <span class="row">
+        <button type="button" id="btnSyncRio" style="padding:3px 8px;font-size:9.5px">SYNC RIO</button>
+        <a href="https://www.sistema-alerta-rio.com.br/tabela-de-dados/" target="_blank" rel="noopener" style="color:var(--cyan);font-size:10px">TABELA</a>
+        <a href="https://www.sistema-alerta-rio.com.br/radar-sumare/imagens-recentes/" target="_blank" rel="noopener" style="color:var(--green);font-size:10px">SUMARÉ</a>
+      </span>
+    </div>
+
+    <div class="visor">
+      <img id="baseImg" class="base" alt="Base"><img id="satAuxImg" class="sat-aux" alt="Satélite IR coligado"><img id="radarImg" class="radar" alt="Radar">
+      <button type="button" class="badge-vetores" id="btnVetores">VETORES ATIVOS</button>
+      <div class="sweep-wrap"><div class="sweep" id="sweep"></div></div>
+      <svg class="vetores" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line id="l1" class="linha" stroke="#00F2FE" stroke-width=".6" style="display:none"/><circle id="o1" r="1.4" fill="#00F2FE" style="display:none"/>
+        <line id="l2" class="linha" stroke="#00FF9D" stroke-width=".6" style="display:none"/><circle id="o2" r="1.4" fill="#00FF9D" style="display:none"/>
+      </svg>
+      <div class="alvo" id="alvo"></div>
+      <div class="rodape">
+        <div class="rodape-fonte" id="infoFonte">RAINVIEWER dBZ • Z7</div>
+        <div class="rodape-linha"><span id="infoQ">RADAR...</span><span id="infoC">IBGE 3302858 • EST_ALQUINO_REF</span></div>
+      </div>
+    </div>
+
+    <div class="slider-wrap">
+      <input type="range" id="rngFrame" min="0" max="0" value="0" style="flex:1">
+      <span class="row" style="font-size:10px;color:var(--cyan)">
+        <label for="selCamadaRodape">CAMADA</label>
+        <select id="selCamadaRodape" aria-label="Camada" style="padding:4px 8px;font-size:10px"><option value="radar">RADAR dBZ</option><option value="sat">SATÉLITE IR</option></select>
+        <label for="rngSatAux">SAT AUX</label><input type="range" id="rngSatAux" min="0" max="60" value="22" style="width:68px">
+        <input type="range" id="rngOp" min="30" max="100" value="92" style="width:84px"><b id="lblOp">92%</b>
+      </span>
+    </div>
+
+    <div class="painel" id="legendaCamada">
+      <div id="legTitulo" style="font-size:10px;font-weight:800;color:var(--cyan)">ESCALA DE REFLETIVIDADE DO RADAR (INTENSIDADE DE CHUVA)</div>
+      <div id="legSensor" style="font-size:9.5px;color:var(--muted)">SENSOR: RADAR DOPPLER (dBZ)</div>
+      <div class="leg-grid" id="legEscala"></div>
+      <div id="legResumo" class="status">Operacional: 0 quadros Radar + 0 quadros Satélite IR • 2 Corredores Ativos.</div>
+    </div>
+
+    <div class="painel"><div class="row" style="justify-content:space-between"><strong style="font-size:10px;color:var(--cyan)">7 DIAS</strong><span id="lbl7" style="font-size:10px;color:var(--green)">3302858</span></div><div class="grid-7" id="grid7"></div></div>
+    <div class="painel" id="painel92" style="display:none"><input id="busca92" placeholder="Filtrar município ou IBGE..." style="width:100%;border-radius:8px"><div class="lista-92" id="lista92"></div></div>
+
+    <div class="painel chat-box" id="painelSarah" data-estacao-id="SARAH_CHAT_UNIVERSAL">
+      <div class="row" style="justify-content:space-between"><strong style="font-size:10px;color:var(--green)">SARAH • CHAT UNIVERSAL</strong><div class="row"><span class="selo ok" id="sarahIbgeLbl">IBGE 3302858</span><span class="selo" id="sarahEstLbl">EST_ALQUINO_REF</span></div></div>
+      <div class="grafico-box" id="sarahGraficoBox">Leitura de gráficos pronta. Use <b>SARAH VOZ</b> para narrar corredor, 24h, vazão, 7 dias e Alerta Rio.</div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="row" id="formSarah"><input id="inSarah" placeholder="Ex.: foca Duque de Caxias / nível agora / vistoria" style="flex:1;border-radius:8px"><button type="submit" id="btnEnviarSarah">ENVIAR</button></form>
+    </div>
+
+    <div class="status" id="status">Iniciando...</div>
+  </section>
+
+  <script id="raru-nucleo-inline">
+  (() => {
+    if (window.__RARU_NUCLEO_INLINE_OK__) return;
+    window.__RARU_NUCLEO_INLINE_OK__ = true;
+
+    const IBGE_PADRAO="3302858", ESTACAO_PADRAO="EST_ALQUINO_REF", WORKER_CHAT_URL="https://sarah-envelope.phantrorfirmo08.workers.dev/chat";
+    const SIRENES_OK=new Set(["cemaden","russo-militar","aviso","sirene-1","sirene-2"]), RETRY=new Set([408,429,502,503,504]);
+    const $=id=>document.getElementById(id), normIbge=v=>{const s=String(v??"").replace(/\D/g,"");return s.length===7?s:IBGE_PADRAO;};
+    const normTxt=t=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+    const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const limpa=(v,m=1800)=>String(v??"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,m);
+    const num=(v,a=-Infinity,b=Infinity)=>{const n=Number(v);return Number.isFinite(n)&&n>=a&&n<=b?Math.round(n*100)/100:null;};
+
+    const ESTACOES_ID_MAP={gade_main:"EST_GADE_MAIN",corredor_01:"EST_CORREDOR_01",corredor_02:"EST_CORREDOR_02",alerta_rio_ref:"EST_ALERTA_RIO_REF",alquino:ESTACAO_PADRAO,alkino:ESTACAO_PADRAO};
+    window.ESTACOES_ID_MAP=ESTACOES_ID_MAP;
+    window.resolverEstacaoId=k=>ESTACOES_ID_MAP[normTxt(k).replace(/[^a-z0-9]+/g,"_")]||String(k||ESTACAO_PADRAO);
+
+    const MUNICIPIOS_92_RJ=[
+      ["3300100","Angra dos Reis",-23.006,-44.318],["3300159","Aperibé",-21.621,-42.103],["3300209","Araruama",-22.872,-42.342],["3300225","Areal",-22.230,-43.105],["3300233","Armação dos Búzios",-22.746,-41.881],["3300258","Arraial do Cabo",-22.966,-42.027],
+      ["3300308","Barra do Piraí",-22.470,-43.825],["3300407","Barra Mansa",-22.544,-44.171],["3300456","Belford Roxo",-22.764,-43.399],["3300506","Bom Jardim",-22.151,-42.419],["3300605","Bom Jesus do Itabapoana",-21.133,-41.679],["3300704","Cabo Frio",-22.879,-42.018],
+      ["3300803","Cachoeiras de Macacu",-22.462,-42.653],["3300902","Cambuci",-21.575,-41.911],["3301009","Campos dos Goytacazes",-21.754,-41.324],["3301108","Cantagalo",-21.981,-42.368],["3300936","Carapebus",-22.186,-41.660],["3301157","Cardoso Moreira",-21.487,-41.615],
+      ["3301207","Carmo",-21.933,-42.608],["3301306","Casimiro de Abreu",-22.480,-42.204],["3300951","Comendador Levy Gasparian",-22.028,-43.204],["3301405","Conceição de Macabu",-22.085,-41.868],["3301504","Cordeiro",-22.028,-42.361],["3301603","Duas Barras",-22.051,-42.521],
+      ["3301702","Duque de Caxias",-22.785,-43.311],["3301801","Engenheiro Paulo de Frontin",-22.549,-43.678],["3301850","Guapimirim",-22.537,-42.981],["3301876","Iguaba Grande",-22.839,-42.228],["3301900","Itaboraí",-22.744,-42.859],["3302007","Itaguaí",-22.852,-43.775],
+      ["3302056","Italva",-21.420,-41.690],["3302106","Itaocara",-21.669,-42.076],["3302205","Itaperuna",-21.205,-41.887],["3302254","Itatiaia",-22.496,-44.563],["3302270","Japeri",-22.643,-43.653],["3302304","Laje do Muriaé",-21.209,-42.126],
+      ["3302403","Macaé",-22.370,-41.786],["3302452","Macuco",-21.983,-42.252],["3302502","Magé",-22.652,-43.040],["3302601","Mangaratiba",-22.959,-44.040],["3302700","Maricá",-22.919,-42.818],["3302809","Mendes",-22.526,-43.732],
+      ["3302858","Mesquita",-22.782,-43.431],["3302908","Miguel Pereira",-22.453,-43.468],["3303005","Miracema",-21.412,-42.196],["3303104","Natividade",-21.042,-41.973],["3303203","Nilópolis",-22.805,-43.414],["3303302","Niterói",-22.883,-43.103],
+      ["3303401","Nova Friburgo",-22.281,-42.531],["3303500","Nova Iguaçu",-22.755,-43.450],["3303609","Paracambi",-22.611,-43.708],["3303708","Paraíba do Sul",-22.161,-43.293],["3303807","Paraty",-23.217,-44.713],["3303856","Paty do Alferes",-22.428,-43.418],
+      ["3303906","Petrópolis",-22.505,-43.178],["3303955","Pinheiral",-22.512,-44.000],["3304003","Piraí",-22.629,-43.898],["3304102","Porciúncula",-20.962,-42.040],["3304110","Porto Real",-22.419,-44.290],["3304128","Quatis",-22.407,-44.258],
+      ["3304144","Queimados",-22.716,-43.555],["3304151","Quissamã",-22.106,-41.472],["3304201","Resende",-22.468,-44.446],["3304300","Rio Bonito",-22.708,-42.626],["3304409","Rio Claro",-22.723,-44.135],["3304508","Rio das Flores",-22.168,-43.585],
+      ["3304524","Rio das Ostras",-22.526,-41.945],["3304557","Rio de Janeiro",-22.906,-43.172],["3304607","Santa Maria Madalena",-21.955,-42.008],["3304706","Santo Antônio de Pádua",-21.539,-42.180],["3304805","São Fidélis",-21.647,-41.746],["3304755","São Francisco de Itabapoana",-21.470,-41.118],
+      ["3304904","São Gonçalo",-22.826,-43.053],["3305000","São João da Barra",-21.640,-41.051],["3305109","São João de Meriti",-22.803,-43.372],["3305133","São José de Ubá",-21.358,-41.940],["3305158","São José do Vale do Rio Preto",-22.151,-42.924],["3305208","São Pedro da Aldeia",-22.839,-42.102],
+      ["3305307","São Sebastião do Alto",-21.957,-42.134],["3305406","Sapucaia",-21.995,-42.914],["3305505","Saquarema",-22.920,-42.510],["3305554","Seropédica",-22.743,-43.707],["3305604","Silva Jardim",-22.650,-42.391],["3305703","Sumidouro",-22.049,-42.675],
+      ["3305752","Tanguá",-22.733,-42.714],["3305802","Teresópolis",-22.412,-42.965],["3305901","Trajano de Moraes",-22.063,-42.065],["3306008","Três Rios",-22.116,-43.209],["3306107","Valença",-22.245,-43.700],["3306156","Varre-Sai",-20.931,-41.868],
+      ["3306206","Vassouras",-22.403,-43.662],["3306305","Volta Redonda",-22.523,-44.104]
+    ];
+    const MAPA_IBGE_92_RJ=Object.fromEntries(MUNICIPIOS_92_RJ.map(([ibge,nome,lat,lon],i)=>[ibge,{ibge,nome,lat,lon,ordem:i+1}]));
+    window.MUNICIPIOS_92_RJ=MUNICIPIOS_92_RJ; window.MAPA_IBGE_92_RJ=MAPA_IBGE_92_RJ;
+    window.buscarMunicipioPorIbge=ibge=>MAPA_IBGE_92_RJ[normIbge(ibge)]||null;
+
+    // Sirene unificada: 300s (0-180 toca, 180-240 pausa, 240-300 toca, 300 encerra)
+    const DUR=3e5,B1=18e4,PF=24e4,KM="raru_audio_muted",KT="raru_sirene_auto_armada";
+    let mutado=(()=>{try{return localStorage.getItem(KM)==="1";}catch(_){return false;}})();
+    let autoArmada=(()=>{try{return sessionStorage.getItem(KT)==="1";}catch(_){return false;}})();
+    let ctx=null,tk=null,ini=0,sAtiva=false;
+    const chs={"sirene-1":{p:"a",n:null},"sirene-2":{p:"b",n:null}};
+    const stopCh=c=>{if(!c.n)return;["lfo","osc"].forEach(k=>{try{c.n[k]?.stop();}catch(_){}});["lfoGain","osc","gain"].forEach(k=>{try{c.n[k]?.disconnect();}catch(_){}});c.n=null;};
+    const stopAll=()=>{stopCh(chs["sirene-1"]);stopCh(chs["sirene-2"]);};
+    const emitAudio=()=>window.dispatchEvent(new CustomEvent("raru:audio-state",{detail:{muted:mutado,ativa:sAtiva,autoArmada}}));
+    const pararCiclo=()=>{clearInterval(tk);tk=null;sAtiva=false;ini=0;stopAll();if(ctx){const c=ctx;ctx=null;try{c.close().catch(()=>{});}catch(_){}}emitAudio();};
+    const tocarCh=c=>{
+      if(mutado||!sAtiva)return stopCh(c);
+      const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+      if(!ctx)ctx=new C();if(ctx.state==="suspended")ctx.resume().catch(()=>{});if(c.n)return;
+      const t=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator(),lfo=ctx.createOscillator(),lfoGain=ctx.createGain();
+      if(c.p==="b"){osc.type="sawtooth";osc.frequency.setValueAtTime(420,t);lfo.type="sine";lfo.frequency.setValueAtTime(.22,t);lfoGain.gain.setValueAtTime(190,t);gain.gain.setValueAtTime(.055,t);}
+      else{osc.type="triangle";osc.frequency.setValueAtTime(740,t);lfo.type="square";lfo.frequency.setValueAtTime(1.6,t);lfoGain.gain.setValueAtTime(110,t);gain.gain.setValueAtTime(.05,t);}
+      lfo.connect(lfoGain);lfoGain.connect(osc.frequency);osc.connect(gain);gain.connect(ctx.destination);lfo.start(t);osc.start(t);c.n={osc,lfo,lfoGain,gain};
+    };
+    const tickCiclo=()=>{if(mutado)return pararCiclo();const d=Date.now()-ini;if(d>=DUR)return pararCiclo();if(d<B1||d>=PF){tocarCh(chs["sirene-1"]);tocarCh(chs["sirene-2"]);}else stopAll();};
+    const iniciarCiclo=(o={})=>{if(mutado||(!o.manual&&!autoArmada))return false;clearInterval(tk);stopAll();sAtiva=true;ini=Date.now();tickCiclo();tk=setInterval(tickCiclo,1000);emitAudio();return true;};
+
+    window.RaruSirene={
+      isMutada:()=>mutado,isAtiva:()=>sAtiva,isAutoArmada:()=>autoArmada,
+      armarAuto(f){autoArmada=Boolean(f);try{sessionStorage.setItem(KT,autoArmada?"1":"0");}catch(_){}emitAudio();},
+      mutar(f){mutado=Boolean(f);try{localStorage.setItem(KM,mutado?"1":"0");}catch(_){}if(mutado){autoArmada=false;try{sessionStorage.setItem(KT,"0");}catch(_){}pararCiclo();}else emitAudio();},
+      parar:pararCiclo,dispararCanal:(_i,o={manual:true})=>iniciarCiclo(o),async disparar(_t="sirene-1",o={}){return iniciarCiclo(o);}
+    };
+    window.RaruVoz={
+      isFalando:()=>Boolean(window.speechSynthesis?.speaking),
+      cancelar(){try{window.speechSynthesis?.cancel();}catch(_){}},
+      async falar(txt,o={}){if(mutado||!("speechSynthesis"in window))return false;const l=limpa(String(txt||"").replace(/[#*_`~>|]+/g," "),900);if(!l)return false;if(o.sireneTipo)await window.RaruSirene.disparar(o.sireneTipo,{manual:Boolean(o.manual)});window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(l);u.lang="pt-BR";u.rate=1.05;window.speechSynthesis.speak(u);return true;}
+    };
+
+    window.RaruEstado={ibge:IBGE_PADRAO,estacaoId:ESTACAO_PADRAO,radar:null,vistoria:null};
+    window.RaruSarahBridge={
+      registrarRadar(p){const i=normIbge(p?.ibge);window.RaruEstado.ibge=i;window.RaruEstado.radar={...p,ibge:i,ts:Date.now()};},
+      registrarVistoria(p){const i=normIbge(p?.ibge),e=window.resolverEstacaoId(p?.estacaoId||"alquino");window.RaruEstado.ibge=i;window.RaruEstado.estacaoId=e;window.RaruEstado.vistoria={...p,ibge:i,estacaoId:e,ts:Date.now()};},
+      montarContextoChat(q=""){const{ibge,estacaoId,radar,vistoria}=window.RaruEstado;return{ibge,estacaoId,municipio:MAPA_IBGE_92_RJ[ibge]?.nome||"Mesquita",radar,vistoria,pergunta:limpa(q,1000)};}
+    };
+    window.resolverIdentidadeVistoria=(e={})=>{const i=normIbge(e.ibge||window.RaruEstado.ibge);return{ibge:i,municipio:e.municipio||MAPA_IBGE_92_RJ[i]?.nome||"Mesquita",estacaoId:window.resolverEstacaoId(e.estacaoChave||e.estacaoId||window.RaruEstado.estacaoId||"alquino")};};
+
+    let ultimoFoco={ibge:"",ts:0},turnoCtrl=null;
+    window.resolverDestinoMunicipio=q=>{
+      const r=String(q||""),n=normTxt(r),m=r.match(/\b(33\d{5})\b/);
+      if(m&&MAPA_IBGE_92_RJ[m[1]])return{...MAPA_IBGE_92_RJ[m[1]],motivo:"ibge"};
+      if(!/\b(foca|focar|muda|mudar|troca|abre|vai para|ir para|mostra|radar em|vistoria em)\b/.test(n))return null;
+      for(const [ibge,nome,lat,lon] of [...MUNICIPIOS_92_RJ].sort((a,b)=>b[1].length-a[1].length)){
+        if(new RegExp(`(^|\\b)${normTxt(nome).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(\\b|$)`).test(n))return{ibge,nome,lat,lon,motivo:"nome"};
+      }
+      return null;
+    };
+    window.montarPayloadSarahWorker=(q,ex={})=>{
+      const pq=limpa(q,1000);if(!pq)throw new Error("SARAH_PAYLOAD_INVALIDO");
+      const ibge=normIbge(ex.ibge||window.RaruEstado.ibge),r=ex.radar??window.RaruEstado.radar,v=ex.vistoria??window.RaruEstado.vistoria;
+      const estacaoId=window.resolverEstacaoId(ex.estacaoId||v?.estacaoId||window.RaruEstado.estacaoId||"alquino");
+      const radar=r?{modo:r.modo==="satelite"||r.modo==="sat"?"satelite":"radar",criticidade:[1,2,3,4].includes(+r.criticidade)?+r.criticidade:null,chuvaAgora:num(r.chuvaAgora,0,500),acum1h:num(r.acum1h,0,1000),acum24h:num(r.acum24h,0,2000),acum72h:num(r.acum72h,0,4000),vazaoM3s:num(r.vazaoM3s,0,5e5),ondaCheiaMsg:limpa(r.ondaCheiaMsg,140)||null,alertaRio:limpa(typeof r.alertaRio==="object"?r.alertaRio?.estacao:r.alertaRio,80)||null,hora:limpa(r.ultimaAtualizacao||r.hora,16)||null}:null;
+      const vistoria=v?{estacaoId:window.resolverEstacaoId(v.estacaoId||estacaoId),total:Math.max(0,Math.floor(+(v.totalVistorias??v.total)||0)),ultimoId:limpa(v.ultimaVistoriaId||v.ultimoId,64)||null,risco:limpa(v.risco,32)||null,resumo:limpa(v.resumo,220)||null}:null;
+      const municipio=limpa(ex.municipio||MAPA_IBGE_92_RJ[ibge]?.nome||"Mesquita",80);
+      return{schemaVersion:"raru.sarah.v1",ibge,estacaoId,municipio,pergunta:pq,contextoSistema:`Município: ${municipio} (IBGE ${ibge}) | Estação: ${estacaoId} | Radar: ${radar?`N${radar.criticidade??"N/D"}/4 chuva ${radar.chuvaAgora??"N/D"}mm/h 24h ${radar.acum24h??0}mm`:"N/D"} | Vistoria: ${vistoria?`${vistoria.total} reg., risco ${vistoria.risco||"N/D"}`:"N/D"}`,snapshot:{ibge,estacaoId,radar,vistoria},meta:{origem:limpa(ex.origem||"chat-universal",32),enviadoEm:new Date().toISOString()}};
+    };
+    window.fetchSarahComTimeoutERetry=async(url,payload,o={})=>{
+      const ms=+(o.timeoutMs??9000),bo=+(o.backoffMs??450),sig=o.signal,body=JSON.stringify(payload);
+      for(let t=0;t<2;t++){
+        const c=new AbortController();let to=false;const on=()=>c.abort();sig?.addEventListener("abort",on,{once:true});const tid=setTimeout(()=>{to=true;c.abort();},ms);
+        try{const resp=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:c.signal,body});if(resp.ok||t===1||!RETRY.has(resp.status))return{resp,tentativas:t+1};}
+        catch(err){if(sig?.aborted)throw Object.assign(new Error("ABORTED_BY_USER"),{name:"AbortError",motivo:"usuario"});if(t===1)throw Object.assign(err,{name:to?"TimeoutError":err?.name||"Error"});}
+        finally{clearTimeout(tid);sig?.removeEventListener("abort",on);}
+        await new Promise((res,rej)=>{if(sig?.aborted)return rej(Object.assign(new Error("ABORTED_BY_USER"),{motivo:"usuario"}));const id=setTimeout(res,bo+Math.floor(Math.random()*160));sig?.addEventListener("abort",()=>{clearTimeout(id);rej(Object.assign(new Error("ABORTED_BY_USER"),{motivo:"usuario"}));},{once:true});});
+      }
+    };
+    window.validarRespostaSarahWorker=(raw,o={})=>{
+      if(!raw||typeof raw!=="object"||Array.isArray(raw))return{ok:false,motivo:"JSON_INVALIDO",texto:"",emergencia:false};
+      const texto=limpa(raw.resposta??raw.texto??raw.reply??"",1800);if(!texto)return{ok:false,motivo:"TEXTO_VAZIO",texto:"",emergencia:false};
+      const iE=/^\d{7}$/.test(String(o.ibgeEsperado||"").replace(/\D/g,""))?String(o.ibgeEsperado).replace(/\D/g,""):null;
+      const iR=/^\d{7}$/.test(String(raw.ibge||"").replace(/\D/g,""))?String(raw.ibge).replace(/\D/g,""):null;
+      const emergencia=raw.emergencia===true,nR=+(raw.nivelEmergencia??raw.nivel??o.nivelRadar??0),nv=Number.isInteger(nR)&&nR>=1&&nR<=4?nR:0,sB=String(raw.sireneTipo||"").trim();
+      return{ok:true,motivo:iE&&iR&&iE!==iR?"IBGE_DIVERGENTE":"OK",texto,ibge:iR||iE,estacaoId:raw.estacaoId?limpa(raw.estacaoId,48):null,ibgeDivergente:Boolean(iE&&iR&&iE!==iR),emergencia,nivelEmergencia:nv,sireneTipo:emergencia?(SIRENES_OK.has(sB)?sB:(nv>=4?"russo-militar":"sirene-1")):""};
+    };
+
+    const CORREDORES={c1:{o:{lat:-22.813,lon:-43.520},d:{lat:-22.778,lon:-43.439}},c2:{o:{lat:-22.545,lon:-43.385},d:{lat:-22.728,lon:-43.302}}};
+    const ALERTA_RIO_ESTACOES=[{id:"AR_MENDANHA",nome:"Av. Brasil/Mendanha",lat:-22.856,lon:-43.541},{id:"AR_BANGU",nome:"Bangu",lat:-22.876,lon:-43.465},{id:"AR_ANCHIETA",nome:"Anchieta",lat:-22.825,lon:-43.403},{id:"AR_IRAJA",nome:"Irajá",lat:-22.827,lon:-43.326},{id:"AR_MADUREIRA",nome:"Madureira",lat:-22.871,lon:-43.341}];
+    window.ALERTA_RIO_ESTACOES=ALERTA_RIO_ESTACOES;
+
+    const estado={host:"https://tilecache.rainviewer.com",radar:[],sat:[],modo:"radar",idx:0,playing:true,op:.92,satAuxOp:.22,zoom:7,vetores:true,ibge:IBGE_PADRAO,estacaoId:ESTACAO_PADRAO,nome:"Corredor 1: R. Amazonas (Mesquita)",lat:-22.778,lon:-43.439,acum1h:0,acum24h:0,acum72h:0,crit:1,vazao:null,onda:"",rio:"Av. Brasil/Mendanha",alertaRio:{estacaoId:"AR_MENDANHA",estacao:"Av. Brasil/Mendanha",status:"AGUARDANDO",estagioEstimado:1,ultimaChecagem:"--:--",fonte:"RMRJ-REF"},dias:[],salaAtiva:false};
+    window.estado=estado;
+
+    const tileXY=(lat,lon,z)=>{const n=2**z,xE=((lon+180)/360)*n,r=lat*Math.PI/180,yE=((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2)*n;return{x:Math.floor(xE),y:Math.floor(yE),px:(xE-Math.floor(xE))*100,py:(yE-Math.floor(yE))*100};};
+    const gradeSvg=(z,x,y)=>`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#041125"/><text x="14" y="26" fill="#00FF9D" font-family="monospace" font-size="12">GRID Z${z} ${x}/${y}</text></svg>`)}`;
+    const datasSat=()=>[0,1,2].map(d=>new Date(Date.now()-d*864e5).toISOString().slice(0,10));
+    const filaSat=()=>[...(estado.sat||[]).filter(f=>f?.path).map(f=>({fonte:"rv",path:f.path})),...datasSat().map(data=>({fonte:"gibs",data}))];
+    const urlSat=(fr,lat,lon,et=0)=>{const z=6,t=tileXY(lat,lon,z);if(fr?.fonte==="rv"&&fr.path&&et===0)return{url:`${estado.host}${fr.path}/256/${z}/${t.x}/${t.y}/0/0_0.png`,rot:"SATÉLITE IR • RV"};const ds=datasSat(),d=ds[Math.min(et,ds.length-1)]||fr?.data||ds[1];return{url:`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/${d}/GoogleMapsCompatible_Level6/${z}/${t.y}/${t.x}.png`,rot:`SATÉLITE IR • GIBS (${d})`};};
+
+    const renderAlertaRioUI=()=>{const ar=estado.alertaRio,b=$("rioSyncBadge");$("txtRio").textContent=`Ref. ${ar.estacao} (RMRJ) • ${ar.estagioEstimado}/4 (${ar.ultimaChecagem})`;b.textContent=`${ar.status} • ${ar.fonte}`;b.classList.toggle("ok",ar.status==="ONLINE");$("rioBar").style.borderLeftColor=ar.estagioEstimado>=4?"var(--red)":ar.estagioEstimado===3?"var(--orange)":ar.estagioEstimado===2?"var(--yellow)":"var(--cyan)";};
+    async function monitorarAlertaRio(lat=estado.lat,lon=estado.lon){
+      const ref=ALERTA_RIO_ESTACOES.reduce((b,c)=>Math.hypot(c.lat-lat,c.lon-lon)<Math.hypot(b.lat-lat,b.lon-lon)?c:b,ALERTA_RIO_ESTACOES[0]);
+      const est=estado.crit>=4||estado.acum1h>=50||estado.acum24h>=120?4:estado.crit===3||estado.acum1h>=25||estado.acum24h>=80?3:estado.crit===2||estado.acum1h>=5||estado.acum24h>=40?2:1;
+      estado.alertaRio={estacaoId:ref.id,estacao:ref.nome,status:"CRUZADO",estagioEstimado:est,ultimaChecagem:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),fonte:"OPEN-METEO"};estado.rio=ref.nome;
+      try{const c=new AbortController(),tid=setTimeout(()=>c.abort(),3500),r=await fetch("https://www.sistema-alerta-rio.com.br/tabela-de-dados/",{mode:"cors",signal:c.signal});clearTimeout(tid);if(r.ok){estado.alertaRio.status="ONLINE";estado.alertaRio.fonte="TABELA-OK";}}catch(_){}
+      renderAlertaRioUI();
+      window.RaruSarahBridge.registrarRadar({ibge:estado.ibge,nome:estado.nome,modo:estado.modo,criticidade:estado.crit,chuvaAgora:estado.acum1h,acum1h:estado.acum1h,acum24h:estado.acum24h,acum72h:estado.acum72h,vazaoM3s:estado.vazao,ondaCheiaMsg:estado.onda,alertaRio:`${ref.nome} (${estado.alertaRio.status} ${estado.alertaRio.ultimaChecagem})`});
+    }
+
+    function renderLegenda(){
+      const s=estado.modo==="sat";
+      $("legTitulo").textContent=s?"TEMPERATURA DO TOPO DAS NUVENS (SATÉLITE INFRAVERMELHO)":"ESCALA DE REFLETIVIDADE DO RADAR (INTENSIDADE DE CHUVA)";
+      $("legSensor").textContent=s?"SENSOR: SATÉLITE GEOESTACIONÁRIO":"SENSOR: RADAR DOPPLER (dBZ)";
+      const f=s?[["NUVEM BAIXA","-10°C","#38bdf8"],["MÉDIA","-30°C","#22d3ee"],["CONVECTIVA","-45°C","#00FF9D"],["TEMPESTADE","-55°C","#FFEB00"],["SEVERA","-65°C","#FF8C00"],["TOPO FRIO","-75°C+","#FF003C"]]:[["15-25 dBZ","GAROA","#38bdf8"],["25-35 dBZ","FRACA","#00FF9D"],["35-45 dBZ","MODERADA","#FFEB00"],["45-55 dBZ","FORTE","#FF8C00"],["55-65 dBZ","TORÓ","#FF003C"],["+65 dBZ","SEVERO","#e879f9"]];
+      $("legEscala").innerHTML=f.map(([a,b,c])=>`<div class="leg-item" style="background:${c}">${a}<br>${b}</div>`).join("");
+      $("legResumo").textContent=`Operacional: ${estado.radar.length} quadros Radar + ${filaSat().length} quadros Satélite IR • 2 Corredores Ativos.`;
+    }
+
+    function renderFrame(){
+      const z=Math.min(Math.max(estado.zoom,6),7),t=tileXY(estado.lat,estado.lon,z),s=estado.modo==="sat",fs=filaSat(),frS=fs[estado.idx%Math.max(1,fs.length)]||fs[fs.length-1],sa=$("satAuxImg"),ri=$("radarImg");
+      $("baseImg").src=`https://tile.openstreetmap.org/${z}/${t.x}/${t.y}.png`;$("alvo").style.left=`${t.px}%`;$("alvo").style.top=`${t.py}%`;
+      const sInfo=urlSat(frS,estado.lat,estado.lon,+(sa.dataset.satDiaFallback||"0"));
+      sa.src=sInfo.url;sa.style.opacity=String(s?estado.op:estado.satAuxOp);sa.style.mixBlendMode=s?"screen":"lighten";ri.style.opacity=s?"0":String(estado.op);
+      if(s){$("rngFrame").max=Math.max(0,fs.length-1);$("rngFrame").value=Math.min(estado.idx,Math.max(0,fs.length-1));$("infoQ").textContent=`${sInfo.rot} • ${Math.min(estado.idx+1,fs.length)}/${fs.length}`;$("infoFonte").textContent="GOES-EAST IR PÚBLICO • Z6 (24h)";}
+      else{const fr=estado.radar[estado.idx]||estado.radar[estado.radar.length-1];if(fr?.path){ri.src=`${estado.host}${fr.path}/256/${z}/${t.x}/${t.y}/2/1_1.png`;$("rngFrame").max=Math.max(0,estado.radar.length-1);$("rngFrame").value=estado.idx;$("infoQ").textContent=`RADAR • ${estado.idx+1}/${estado.radar.length}`;}else{ri.src=gradeSvg(z,t.x,t.y);$("infoQ").textContent="RADAR AGUARDANDO";}$("infoFonte").textContent=`RAINVIEWER dBZ • ${estado.zoom>=8?"Z8 (Clamp Z7)":`Z${z}`}`;}
+      $("infoC").textContent=`IBGE ${estado.ibge} • ${estado.estacaoId} • ${estado.nome}`;$("selCamadaRodape").value=estado.modo;$("btnCamada").textContent=s?"SATÉLITE IR":"RADAR dBZ";$("btnCamada").classList.toggle("sat",s);
+      $("sarahIbgeLbl").textContent=`IBGE ${estado.ibge}`;$("sarahEstLbl").textContent=estado.estacaoId;$("salaCard").dataset.ibge=estado.ibge;$("salaCard").dataset.estacaoId=estado.estacaoId;
+      const p1=tileXY(CORREDORES.c1.o.lat,CORREDORES.c1.o.lon,z),p1d=tileXY(CORREDORES.c1.d.lat,CORREDORES.c1.d.lon,z),p2=tileXY(CORREDORES.c2.o.lat,CORREDORES.c2.o.lon,z),p2d=tileXY(CORREDORES.c2.d.lat,CORREDORES.c2.d.lon,z),sh=estado.vetores&&p1.x===t.x&&p1.y===t.y;
+      ["l1","o1","l2","o2"].forEach(id=>$(id).style.display=sh?"block":"none");
+      if(sh){$("o1").setAttribute("cx",p1.px);$("o1").setAttribute("cy",p1.py);$("l1").setAttribute("x1",p1.px);$("l1").setAttribute("y1",p1.py);$("l1").setAttribute("x2",p1d.px);$("l1").setAttribute("y2",p1d.py);$("o2").setAttribute("cx",p2.px);$("o2").setAttribute("cy",p2.py);$("l2").setAttribute("x1",p2.px);$("l2").setAttribute("y1",p2.py);$("l2").setAttribute("x2",p2d.px);$("l2").setAttribute("y2",p2d.py);}
+      renderLegenda();
+    }
+    const satFallback=el=>{const e=+(el.dataset.satDiaFallback||"0"),ds=datasSat();if(e<ds.length){el.dataset.satDiaFallback=String(e+1);const t=tileXY(estado.lat,estado.lon,6);el.src=`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/${ds[e]}/GoogleMapsCompatible_Level6/6/${t.y}/${t.x}.png`;return true;}return false;};
+    $("baseImg").onerror=()=>{const z=Math.min(estado.zoom,7),t=tileXY(estado.lat,estado.lon,z);$("baseImg").src=gradeSvg(z,t.x,t.y);};
+    $("radarImg").onerror=()=>{if(estado.modo==="sat"&&satFallback($("radarImg")))return;const z=Math.min(estado.zoom,6),t=tileXY(estado.lat,estado.lon,z);$("radarImg").src=gradeSvg(z,t.x,t.y);};
+    $("satAuxImg").onerror=()=>{if(!satFallback($("satAuxImg")))$("satAuxImg").style.opacity="0";};
+
+    async function atualizarTelemetria(lat,lon,nome,falar=false){
+      try{
+        const lats=[lat,CORREDORES.c1.o.lat,CORREDORES.c1.d.lat,CORREDORES.c2.o.lat,CORREDORES.c2.d.lat].join(","),lons=[lon,CORREDORES.c1.o.lon,CORREDORES.c1.d.lon,CORREDORES.c2.o.lon,CORREDORES.c2.d.lon].join(",");
+        const [arr,vaz]=await Promise.all([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=precipitation,wind_speed_10m&hourly=precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&past_days=3&forecast_days=7&timezone=America%2FSao_Paulo`).then(r=>r.json()),fetch(`https://flood-api.open-meteo.com/v1/flood?latitude=${lat}&longitude=${lon}&daily=river_discharge&forecast_days=1`).then(r=>r.json())]);
+        const [dL,c1S,c1D,c2S,c2D]=Array.isArray(arr)?arr:[arr,arr,arr,arr,arr];
+        $("c1S").textContent=(c1S.current?.precipitation??0).toFixed(1);$("c1D").textContent=(c1D.current?.precipitation??0).toFixed(1);$("c1V").textContent=`${Math.round(c1S.current?.wind_speed_10m??0)}km/h`;
+        $("c2S").textContent=(c2S.current?.precipitation??0).toFixed(1);$("c2D").textContent=(c2D.current?.precipitation??0).toFixed(1);$("c2V").textContent=`${Math.round(c2S.current?.wind_speed_10m??0)}km/h`;
+        const mm=+(dL.current?.precipitation??0),h=(dL.hourly?.precipitation||[]).map(Number),serra=+(c1S.current?.precipitation??0);
+        estado.acum1h=h.length?h[h.length-1]:mm;estado.acum24h=h.slice(-24).reduce((a,b)=>a+b,0);estado.acum72h=h.slice(-72).reduce((a,b)=>a+b,0);estado.vazao=vaz.daily?.river_discharge?.[0]??null;
+        estado.crit=Math.max(1,Math.min(4,((mm>=25||serra>=20)?2:(mm>=5||serra>=8)?1:0)+((estado.acum24h>=80||estado.acum72h>=140)?2:(estado.acum24h>=40||estado.acum72h>=80)?1:0)+(estado.vazao>=120?1:0)||1));
+        estado.onda=serra>=12&&estado.acum1h<4?"Antecipação Mendanha ativa.":estado.vazao>=120?"Vazão fluvial elevada.":"Sem onda de cheia.";
+        $("kChuva").textContent=`${mm.toFixed(1)} mm/h`;$("kPonto").textContent=`${estado.ibge} • ${nome.slice(0,18)}`;$("kA1").textContent=`${estado.acum1h.toFixed(1)} mm`;$("kA24").textContent=`24h: ${estado.acum24h.toFixed(1)} • 72h: ${estado.acum72h.toFixed(1)}`;
+        $("kSerra").textContent=`${serra.toFixed(1)} mm/h`;$("kOnda").textContent=estado.onda;$("kVazao").textContent=estado.vazao!=null?`${(+estado.vazao).toFixed(1)} m³/s`:"N/D";$("kCrit").textContent=`NÍVEL ${estado.crit}/4`;$("kNow").textContent=`Nowcasting • ${estado.rio}`;
+        $("alertaBar").className="bar"+(estado.crit>=4?" sev":estado.crit===3?" forte":estado.crit===2?" mod":"");$("badgeNivel").textContent=`NÍVEL ${estado.crit}/4`;$("txtAlerta").textContent=`${estado.onda} • 24h ${estado.acum24h.toFixed(1)} mm`;
+        const dl=dL.daily?.time||[],maxP=Math.max(0,...(dL.daily?.precipitation_sum||[0]));
+        estado.dias=dl.slice(0,7).map((t,i)=>({dia:t.slice(5).split("-").reverse().join("/"),min:dL.daily.temperature_2m_min?.[i]??0,max:dL.daily.temperature_2m_max?.[i]??0,chuva:+(dL.daily.precipitation_sum?.[i]??0),prob:dL.daily.precipitation_probability_max?.[i]??0}));
+        $("lbl7").textContent=`${estado.ibge} • ${nome.slice(0,24)}`;$("grid7").innerHTML=estado.dias.map(d=>`<div class="dia ${maxP>0&&d.chuva===maxP?"pico":""}"><b>${d.dia}</b><span>${Math.round(d.min)}°/${Math.round(d.max)}°</span><span>${d.chuva.toFixed(1)}mm (${Math.round(d.prob)}%)</span></div>`).join("");
+        await monitorarAlertaRio(lat,lon);
+        if(falar)window.RaruVoz.falar(`${nome}, IBGE ${estado.ibge}, nível ${estado.crit} de 4, chuva ${mm.toFixed(1)} milímetros por hora.`,{origem:"radar",ibge:estado.ibge,nivel:estado.crit});
+      }catch(_){$("status").textContent="Falha parcial na telemetria.";}
+    }
+
+    const renderLista92=(f="")=>{const t=normTxt(f);$("lista92").innerHTML=MUNICIPIOS_92_RJ.filter(([i,n])=>i.includes(t)||normTxt(n).includes(t)).map(([i,n,lat,lon])=>`<button type="button" class="item-mun ${estado.ibge===i?"ativo":""}" onclick="focarPonto(${lat},${lon},'${n.replace(/'/g,"\\'")}',true,'${i}',true)">${i} • ${esc(n)}</button>`).join("");};
+    window.focarPonto=(lat,lon,nome,falar=true,ibge=null,emitir=true,estacaoId=ESTACAO_PADRAO)=>{
+      estado.ibge=normIbge(ibge||estado.ibge);estado.estacaoId=window.resolverEstacaoId(estacaoId||estado.estacaoId);estado.lat=lat;estado.lon=lon;estado.nome=nome;
+      $("selMun").value=estado.ibge;renderLista92($("busca92").value);renderFrame();atualizarTelemetria(lat,lon,nome,falar);
+      if(emitir)window.dispatchEvent(new CustomEvent("raru:ibge-change",{detail:{ibge:estado.ibge,estacaoId:estado.estacaoId,registro:MAPA_IBGE_92_RJ[estado.ibge]||{ibge:estado.ibge,nome,lat,lon},origem:"radar"}}));
+    };
+    const syncAudio=()=>{
+      const m=window.RaruSirene.isMutada(),a=window.RaruSirene.isAutoArmada(),at=window.RaruSirene.isAtiva(),ef=a&&!m;
+      $("btnMute").textContent=m?"AUDIO: MUDO":"AUDIO: ATIVO";$("btnMute").classList.toggle("ativo",!m);$("btnMute").classList.toggle("alerta-btn",m);
+      $("btnAutoSirene").textContent=ef?"AUTO: ARMADO":"AUTO: TRAVADO";$("btnAutoSirene").classList.toggle("ativo",ef);$("btnAutoSirene").classList.toggle("alerta-btn",!ef);$("btnAutoSirene").disabled=m;
+      $("btnParar").classList.toggle("alerta-btn",at||window.RaruVoz.isFalando());
+    };
+    async function carregarRadar(sil=false){
+      if(!sil)$("status").textContent="Sincronizando RainViewer...";
+      try{
+        const d=await fetch("https://api.rainviewer.com/public/weather-maps.json").then(r=>r.json());
+        estado.host=d.host||"https://tilecache.rainviewer.com";estado.radar=[...(d?.radar?.past||[]),...(d?.radar?.nowcast||[])];estado.sat=d?.satellite?.infrared||[];
+        estado.idx=Math.max(0,(estado.modo==="sat"?filaSat():estado.radar).length-1);renderFrame();await atualizarTelemetria(estado.lat,estado.lon,estado.nome,false);
+        $("status").textContent=`Online • 92 RJ (IBGE) • ${estado.estacaoId} • Satélite 24h ativo`;
+      }catch(_){if(!sil)$("status").textContent="Erro RainViewer.";}
+    }
+
+    window.sarahLerGraficos=async()=>{
+      const chuva=$("kChuva").innerText,acum=$("kA24").innerText.split("•")[0].replace("24h:","").trim()+" mm",serra=$("kSerra").innerText,vazao=$("kVazao").innerText,p=estado.nome,ds=estado.dias;
+      let t7="estável nos próximos 7 dias";
+      if(ds.length>=2){const m=Math.max(...ds.map(d=>+d.chuva||0)),dm=ds.find(d=>(+d.chuva||0)===m);t7=m>10?`pico de ${m.toFixed(1)} mm em ${dm?.dia||"breve"}, gráfico subindo`:m>2?`chuva leve com pico de ${m.toFixed(1)} mm`:"próximos 7 dias quase zerados";}
+      const nS=parseFloat(serra)||0,nL=parseFloat(chuva)||0;
+      const cor=nS>nL+2?`Cabeceira acima (${serra}) versus ${p} (${chuva}). Risco de descida para a Baixada.`:nL>nS+2?`Chuva já em ${p} (${chuva}), serra em ${serra}.`:nL>5?`Chuva forte simultânea em ${p} e na serra. Risco no Dona Eugênia e Sarapuí.`:`Corredor estável: serra ${serra} e ${p} ${chuva}.`;
+      const txt=`Leitura do gráfico para ${p}. ${cor} Acumulado 24h em ${acum}. Vazão em ${vazao}. Nos próximos 7 dias, ${t7}. Alerta Rio ref. ${estado.alertaRio.estacao} (${estado.alertaRio.status}). Fim da leitura.`;
+      $("sarahGraficoBox").innerHTML=`<b style="color:#00F2FE">SARAH LENDO O GRÁFICO • ${esc(p)}</b><br>${esc(txt)}`;
+      if(!window.RaruSirene.isMutada())await window.RaruVoz.falar(txt,{origem:"sarah-grafico"});
+      return txt;
+    };
+
+    window.enviarChatSarahUniversal=async(q,o={})=>{
+      const ql=limpa(q,1000);if(!ql)return null;if(turnoCtrl)turnoCtrl.abort();turnoCtrl=new AbortController();
+      const dest=window.resolverDestinoMunicipio(ql);
+      if(dest?.ibge&&!(dest.ibge===ultimoFoco.ibge&&Date.now()-ultimoFoco.ts<1500)){ultimoFoco={ibge:dest.ibge,ts:Date.now()};window.RaruRadarBridge.focarPorIbge(dest.ibge,false);}
+      const payload=window.montarPayloadSarahWorker(ql,{ibge:dest?.ibge||estado.ibge,estacaoId:o.estacaoId||estado.estacaoId,origem:"chat-universal"});
+      try{
+        const {resp}=await window.fetchSarahComTimeoutERetry(o.url||WORKER_CHAT_URL,payload,{signal:turnoCtrl.signal});
+        if(!resp.ok)return{ok:false,ibge:payload.ibge,estacaoId:payload.estacaoId,texto:`Erro HTTP ${resp.status} para IBGE ${payload.ibge}.`};
+        const v=window.validarRespostaSarahWorker(await resp.json(),{ibgeEsperado:payload.ibge,nivelRadar:payload.snapshot.radar?.criticidade});
+        if(!v.ok)return{ok:false,ibge:payload.ibge,estacaoId:payload.estacaoId,texto:"Resposta inválida da SARAH."};
+        if(v.emergencia&&!window.RaruSirene.isMutada()&&window.RaruSirene.isAutoArmada())await window.RaruSirene.disparar(v.sireneTipo||"sirene-1");
+        if(o.falarResposta!==false&&!window.RaruSirene.isMutada())await window.RaruVoz.falar(v.texto,{prioridade:v.emergencia,origem:"sarah",ibge:payload.ibge,nivel:v.nivelEmergencia||undefined});
+        return{ok:true,ibge:payload.ibge,estacaoId:v.estacaoId||payload.estacaoId,texto:v.texto,emergencia:v.emergencia};
+      }catch(err){
+        if(err?.motivo==="usuario")return null;
+        const c=window.RaruSarahBridge.montarContextoChat(ql),fb=/vistoria|laudo|risco/.test(normTxt(ql))?(c.vistoria?`Vistoria IBGE ${c.ibge} (${c.estacaoId}): ${c.vistoria.total||0} reg., risco ${c.vistoria.risco||"N/D"}.`:`Sem vistoria na sessão para IBGE ${c.ibge} (${c.estacaoId}).`):`IBGE ${c.ibge} (${c.municipio}, ${c.estacaoId}): nível ${estado.crit}/4, chuva 24h ${estado.acum24h.toFixed(1)} mm, ref. ${estado.rio}.`;
+        if(o.falarResposta!==false&&!window.RaruSirene.isMutada())window.RaruVoz.falar(fb,{prioridade:true,origem:"sarah",ibge:c.ibge});
+        return{ok:false,ibge:c.ibge,estacaoId:c.estacaoId,texto:fb,emergencia:false};
+      }
+    };
+
+    MUNICIPIOS_92_RJ.forEach(([i,n])=>{const o=document.createElement("option");o.value=i;o.textContent=`${i} • ${n}`;$("selMun").appendChild(o);});
+    $("selMun").value=IBGE_PADRAO;renderLista92();syncAudio();renderAlertaRioUI();renderLegenda();
+    const trocar=m=>{estado.modo=m==="sat"?"sat":"radar";estado.idx=Math.max(0,(estado.modo==="sat"?filaSat():estado.radar).length-1);delete $("radarImg").dataset.satDiaFallback;delete $("satAuxImg").dataset.satDiaFallback;renderFrame();};
+    $("selMun").onchange=e=>{const m=MAPA_IBGE_92_RJ[normIbge(e.target.value)];if(m)focarPonto(m.lat,m.lon,m.nome,true,m.ibge,true);};
+    $("selZoom").onchange=e=>{estado.zoom=+e.target.value||7;renderFrame();};
+    $("btnCamada").onclick=()=>trocar(estado.modo==="radar"?"sat":"radar");
+    $("selCamadaRodape").onchange=e=>trocar(e.target.value);
+    $("btnVetores").onclick=function(){estado.vetores=!estado.vetores;this.textContent=estado.vetores?"VETORES ATIVOS":"VETORES OFF";this.classList.toggle("off",!estado.vetores);renderFrame();};
+    $("btnLoop").onclick=function(){estado.playing=!estado.playing;this.textContent=estado.playing?"PAUSAR":"ANIMAR";this.classList.toggle("ativo",estado.playing);$("sweep").classList.toggle("pausa",!estado.playing);};
+    $("btnAtualizar").onclick=()=>carregarRadar(false);$("btnSyncRio").onclick=()=>monitorarAlertaRio(estado.lat,estado.lon);$("btnVoz").onclick=()=>window.sarahLerGraficos();
+    $("btnAutoSirene").onclick=()=>{window.RaruSirene.armarAuto(window.RaruSirene.isMutada()?false:!window.RaruSirene.isAutoArmada());syncAudio();};
+    $("btnParar").onclick=()=>{window.RaruVoz.cancelar();window.RaruSirene.parar();syncAudio();};
+    $("btnMute").onclick=()=>{const n=!window.RaruSirene.isMutada();if(n)window.RaruVoz.cancelar();window.RaruSirene.mutar(n);syncAudio();};
+    $("btn92").onclick=()=>{$("painel92").style.display=$("painel92").style.display==="none"?"block":"none";};$("busca92").oninput=e=>renderLista92(e.target.value);
+    $("rngSatAux").oninput=e=>{estado.satAuxOp=+e.target.value/100;if(estado.modo!=="sat")$("satAuxImg").style.opacity=String(estado.satAuxOp);};
+    $("rngOp").oninput=e=>{estado.op=+e.target.value/100;$("lblOp").textContent=`${e.target.value}%`;(estado.modo==="sat"?$("satAuxImg"):$("radarImg")).style.opacity=String(estado.op);};
+    $("rngFrame").oninput=e=>{estado.playing=false;$("sweep").classList.add("pausa");estado.idx=+e.target.value||0;renderFrame();};
+    $("btnPluv").onclick=()=>{const v=parseFloat($("inPluv").value);if(isNaN(v)||v<0)return;localStorage.setItem("raru_pluv_dona_eugenia_1h",String(v));$("kPluv").textContent=`${v.toFixed(1)} mm/1h`;$("kCruz").textContent=Math.abs(v-estado.acum1h)>=5?"Divergência campo/modelo":"Alinhado";};
+    $("btnSalvar").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`IBGE ${estado.ibge} | ${estado.nome} | ${estado.estacaoId} | Nível ${estado.crit}/4 | 24h ${estado.acum24h.toFixed(1)}mm | AlertaRio ${estado.alertaRio.estacao} (${estado.alertaRio.status})`],{type:"text/plain"}));a.download=`boletim-${estado.ibge}.txt`;a.click();};
+    $("btnFull").onclick=()=>{if(window.__RARU_EMBEDDED__){$("salaCard").classList.toggle("simulada");estado.salaAtiva=$("salaCard").classList.contains("simulada");return;}if(!document.fullscreenElement&&$("salaCard").requestFullscreen)$("salaCard").requestFullscreen().catch(()=>$("salaCard").classList.toggle("simulada"));else if(document.fullscreenElement)document.exitFullscreen();else $("salaCard").classList.toggle("simulada");};
+    $("formSarah").onsubmit=async e=>{e.preventDefault();const q=$("inSarah").value.trim();if(!q)return;$("inSarah").value="";window.RaruVoz.cancelar();$("btnEnviarSarah").disabled=true;try{const r=await window.enviarChatSarahUniversal(q,{falarResposta:!window.RaruSirene.isMutada()});if(r){$("chatLog").insertAdjacentHTML("beforeend",`<div class="msg ${r.emergencia?"emerg":""}"><b>Você (${esc(r.ibge)}):</b> ${esc(q)}<br><b>SARAH (${esc(r.estacaoId)}):</b> ${esc(r.texto)}</div>`);$("chatLog").scrollTop=$("chatLog").scrollHeight;}}finally{$("btnEnviarSarah").disabled=false;}};
+
+    window.addEventListener("raru:audio-state",syncAudio);
+    window.addEventListener("raru:ibge-change",ev=>{const d=ev?.detail||{};if(!d.ibge||d.origem==="radar")return;const m=MAPA_IBGE_92_RJ[normIbge(d.ibge)];if(m&&m.ibge!==estado.ibge)focarPonto(m.lat,m.lon,m.nome,false,m.ibge,false,d.estacaoId||estado.estacaoId);});
+    window.RaruRadarBridge={listarMunicipios:()=>MUNICIPIOS_92_RJ.map(([ibge,nome,lat,lon],i)=>({ibge,nome,lat,lon,ordem:i+1})),focarPorIbge:(i,f=false)=>{const m=MAPA_IBGE_92_RJ[normIbge(i)];if(!m)return false;focarPonto(m.lat,m.lon,m.nome,f,m.ibge,true);return true;}};
+
+    setInterval(()=>{const l=estado.modo==="sat"?filaSat():estado.radar;if(estado.playing&&l.length){estado.idx=(estado.idx+1)%l.length;renderFrame();}},700);
+    setInterval(()=>carregarRadar(true),3e5);setInterval(()=>monitorarAlertaRio(estado.lat,estado.lon),18e4);
+    setInterval(()=>{delete $("radarImg").dataset.satDiaFallback;delete $("satAuxImg").dataset.satDiaFallback;renderFrame();},6e5);
+    carregarRadar(false);
+  })();
+  </script>
+</body>
+</html>
