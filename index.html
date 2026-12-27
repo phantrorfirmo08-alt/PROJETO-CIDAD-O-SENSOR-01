@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#02040a" />
+  <title>RARU NEXUS V11.2 PLUS - AETHER-92</title>
+  <style>
+    :root {
+      --bg-0: #02040a;
+      --bg-1: #060b16;
+      --panel: #0b1324;
+      --line: #172844;
+      --cyan: #00f2fe;
+      --orange: #ff8c00;
+      --text: #e6eefc;
+      --muted: #8ea4c8;
+      --ok: #1fd18b;
+      --warn: #ffb020;
+      --err: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Anti-copy protection outside editable fields */
+    body.anticopy,
+    body.anticopy *:not(input):not(textarea):not(select) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(0, 242, 254, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 242, 254, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Boot / Splash Screen */
+    #boot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg-0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #boot-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 4px solid rgba(0, 242, 254, 0.16);
+      border-top-color: var(--cyan);
+      animation: spin 0.85s linear infinite;
+      margin-bottom: 18px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .boot-title {
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .boot-status {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 340px;
+      line-height: 1.4;
+    }
+    .boot-actions {
+      margin-top: 18px;
+      display: none;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .boot-actions.visible {
+      display: flex;
+    }
+
+    /* App Shell */
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 14px 86px;
+      display: none;
+    }
+    #app.ready {
+      display: block;
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(11, 19, 36, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-titles h1 {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-titles p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .status-pill {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(31, 209, 139, 0.35);
+      background: rgba(31, 209, 139, 0.12);
+      color: var(--ok);
+      white-space: nowrap;
+    }
+
+    nav.tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) {
+      nav.tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-1);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--bg-0);
+      background: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    section.module {
+      display: none;
+      background: rgba(11, 19, 36, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    section.module.active {
+      display: block;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--text);
+    }
+    .desc {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--cyan);
+    }
+    .metric {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-0);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--cyan);
+      color: var(--bg-0);
+      border-color: var(--cyan);
+    }
+    .btn.warn {
+      background: rgba(255, 140, 0, 0.16);
+      color: var(--orange);
+      border-color: rgba(255, 140, 0, 0.45);
+    }
+    .btn.danger {
+      background: rgba(255, 77, 109, 0.16);
+      color: var(--err);
+      border-color: rgba(255, 77, 109, 0.45);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+    }
+
+    #diag-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 176, 32, 0.08);
+      border: 1px solid rgba(255, 176, 32, 0.35);
+      color: var(--warn);
+      font-size: 12px;
+      display: none;
+      white-space: pre-wrap;
+    }
+    #diag-box.visible {
+      display: block;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      border: 1px solid var(--cyan);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 10000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+    svg.icon {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+  </style>
+</head>
+<body class="anticopy">
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <!-- Splash / Boot Screen with guaranteed fallback -->
+  <div id="boot-overlay" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="boot-title">RARU NEXUS V11.2 PLUS - AETHER-92</div>
+    <div id="boot-status" class="boot-status">Inicializando nucleo nativo sem Babel...</div>
+    <div id="boot-actions" class="boot-actions">
+      <button type="button" class="btn primary" id="btn-force-enter">Entrar Agora</button>
+      <button type="button" class="btn danger" id="btn-hard-reset">Limpar Cache e SW</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#00f2fe" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+        </svg>
+        <div class="brand-titles">
+          <h1>RARU NEXUS V11.2 PLUS</h1>
+          <p>AETHER-92 - Defesa Civil e Resiliencia RJ</p>
+        </div>
+      </div>
+      <div id="net-status" class="status-pill">NUCLEO ATIVO</div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="gade">Estacao GADE</button>
+      <button type="button" class="tab-btn" data-tab="rotas">Rotas de Fuga</button>
+      <button type="button" class="tab-btn" data-tab="radar">Radar RJ-92</button>
+      <button type="button" class="tab-btn" data-tab="esg">Balanca e ESG</button>
+      <button type="button" class="tab-btn" data-tab="sarah">Sarah AI</button>
+    </nav>
+
+    <!-- 1. Estacao GADE -->
+    <section id="tab-gade" class="module active">
+      <h2>Estacao GADE</h2>
+      <p class="desc">Coordenacao comunitaria, SOS Vizinhanca com GPS e checklist de kit de sobrevivencia.</p>
+      <div class="row">
+        <div class="card">
+          <h3>Coordenadas GPS</h3>
+          <div id="gps-readout" class="metric">Aguardando GPS</div>
+          <div id="gps-acc" class="sub">Toque em Capturar GPS para registrar.</div>
+        </div>
+        <div class="card">
+          <h3>Canal Comunitario</h3>
+          <label for="gade-wa-url">Link do Grupo WhatsApp</label>
+          <input id="gade-wa-url" type="url" placeholder="https://chat.whatsapp.com/..." />
+          <div class="btn-group">
+            <button type="button" class="btn" id="btn-save-wa">Salvar Link</button>
+            <button type="button" class="btn primary" id="btn-open-wa">Abrir Grupo</button>
+          </div>
+        </div>
+      </div>
+      <div class="btn-group" style="margin-bottom:14px;">
+        <button type="button" class="btn primary" id="btn-gps">Capturar GPS</button>
+        <button type="button" class="btn warn" id="btn-sos-copy">Copiar SOS Vizinhanca</button>
+        <button type="button" class="btn danger" id="btn-reset-app">Resetar Cache e SW</button>
+      </div>
+      <div class="card">
+        <h3>Checklist Kit de Sobrevivencia</h3>
+        <div id="kit-list"></div>
+      </div>
+    </section>
+
+    <!-- 2. Rotas de Fuga -->
+    <section id="tab-rotas" class="module">
+      <h2>Painel Rotas de Fuga</h2>
+      <p class="desc">Rotas de evacuacao e abrigos ativos sincronizados via localStorage.</p>
+      <div class="row">
+        <div>
+          <label for="rota-nome">Nome da Rota / Abrigo</label>
+          <input id="rota-nome" type="text" placeholder="Ex.: Escola Municipal -> Ponto Alto" />
+        </div>
+        <div>
+          <label for="rota-status">Status</label>
+          <select id="rota-status">
+            <option value="LIBERADA">LIBERADA</option>
+            <option value="ATENCAO">ATENCAO</option>
+            <option value="INTERDITADA">INTERDITADA</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn primary" id="btn-add-rota">Adicionar Rota</button>
+      <ul id="rotas-list" class="list"></ul>
+    </section>
+
+    <!-- 3. Radar Meteorologico & GOES-19 -->
+    <section id="tab-radar" class="module">
+      <h2>Radar Meteorologico e GOES-19</h2>
+      <p class="desc">Telemetria via Open-Meteo para os municipios do Rio de Janeiro (com fallback local).</p>
+      <div class="row">
+        <div>
+          <label for="mun-select">Municipio (RJ-92)</label>
+          <select id="mun-select"></select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button type="button" class="btn primary" id="btn-fetch-meteo" style="width:100%;">Atualizar Telemetria</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="card">
+          <h3>Temperatura</h3>
+          <div id="meteo-temp" class="metric">-- C</div>
+          <div id="meteo-wind" class="sub">Vento: -- km/h</div>
+        </div>
+        <div class="card">
+          <h3>Precipitacao</h3>
+          <div id="meteo-rain" class="metric">-- mm</div>
+          <div id="meteo-time" class="sub">Atualizacao: --</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Balanca & ESG -->
+    <section id="tab-esg" class="module">
+      <h2>Balanca e ESG</h2>
+      <p class="desc">Controle de pesagem de reciclaveis e impacto ambiental acumulado.</p>
+      <div class="row">
+        <div>
+          <label for="esg-material">Material</label>
+          <select id="esg-material">
+            <option value="PET">PET</option>
+            <option value="Aluminio">Aluminio</option>
+            <option value="Ferro">Ferro</option>
+            <option value="Papelao">Papelao</option>
+            <option value="Vidro">Vidro</option>
+            <option value="Oleo Usado">Oleo Usado</option>
+          </select>
+        </div>
+        <div>
+          <label for="esg-kg">Peso (kg)</label>
+          <input id="esg-kg" type="number" step="0.1" min="0.1" placeholder="Ex.: 12.5" />
+        </div>
+      </div>
+      <button type="button" class="btn primary" id="btn-add-esg">Registrar Pesagem</button>
+      <div class="row" style="margin-top:12px;">
+        <div class="card">
+          <h3>Total Coletado</h3>
+          <div id="esg-total-kg" class="metric">0.0 kg</div>
+          <div class="sub">Volume total registrado</div>
+        </div>
+        <div class="card">
+          <h3>CO2 Evitado (est.)</h3>
+          <div id="esg-co2" class="metric">0.0 kg</div>
+          <div id="esg-water" class="sub">Agua preservada: 0 L</div>
+        </div>
+      </div>
+      <ul id="esg-list" class="list"></ul>
+    </section>
+
+    <!-- 5. Sarah AI Voice Supervisor -->
+    <section id="tab-sarah" class="module">
+      <h2>Sarah AI Voice Supervisor</h2>
+      <p class="desc">Assistente operacional local com sintese de voz (speechSynthesis).</p>
+      <label for="sarah-voice">Voz do Sistema</label>
+      <select id="sarah-voice"></select>
+      <label for="sarah-input">Comando ou Alerta</label>
+      <textarea id="sarah-input" placeholder="Digite um informe operacional para leitura em voz alta..."></textarea>
+      <div class="btn-group">
+        <button type="button" class="btn primary" id="btn-sarah-speak">Falar Agora</button>
+        <button type="button" class="btn" id="btn-sarah-stop">Parar Voz</button>
+      </div>
+      <div id="sarah-log" class="sub" style="margin-top:10px;">Pronta para despacho.</div>
+    </section>
+
+    <div id="diag-box"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "RARU_NEXUS_V11_2_STATE";
+      var MUNICIPIOS_RJ = [
+        { name: "Mesquita", lat: -22.7825, lon: -43.4314 },
+        { name: "Rio de Janeiro", lat: -22.9068, lon: -43.1729 },
+        { name: "Nova Iguacu", lat: -22.7592, lon: -43.4511 },
+        { name: "Duque de Caxias", lat: -22.7856, lon: -43.3054 },
+        { name: "Sao Joao de Meriti", lat: -22.8014, lon: -43.3722 },
+        { name: "Belford Roxo", lat: -22.7642, lon: -43.3994 },
+        { name: "Niteroi", lat: -22.8833, lon: -43.1036 },
+        { name: "Petropolis", lat: -22.505, lon: -43.1789 },
+        { name: "Volta Redonda", lat: -22.5231, lon: -44.1042 },
+        { name: "Campos dos Goytacazes", lat: -21.7545, lon: -41.3244 }
+      ];
+
+      var DEFAULT_STATE = {
+        waUrl: "",
+        gps: null,
+        kit: [
+          { id: "agua", label: "Agua potavel (minimo 4L por pessoa)", checked: false },
+          { id: "lanterna", label: "Lanterna e pilhas reservas", checked: false },
+          { id: "docs", label: "Documentos em saco plastico selado", checked: false },
+          { id: "radio", label: "Radio / carregador portatil", checked: false },
+          { id: "kit1", label: "Kit primeiros socorros e medicacao", checked: false }
+        ],
+        rotas: [
+          { nome: "Setor Sul -> Abrigo Comunitario Central", status: "LIBERADA" }
+        ],
+        pesagens: []
+      };
+
+      var state = cloneDefault();
+      var bootDone = false;
+      var errors = [];
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function toast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2400);
+      }
+
+      function logError(label, err) {
+        var text = label + ": " + (err && err.message ? err.message : String(err));
+        errors.push(text);
+        var box = document.getElementById("diag-box");
+        if (box) {
+          box.textContent = "Diagnostico de inicializacao:\n" + errors.join("\n");
+          box.classList.add("visible");
+        }
+      }
+
+      function showApp(reason) {
+        if (bootDone) return;
+        bootDone = true;
+        var overlay = document.getElementById("boot-overlay");
+        var app = document.getElementById("app");
+        if (overlay) overlay.classList.add("hidden");
+        if (app) app.classList.add("ready");
+        if (reason) toast(reason);
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.waUrl = typeof parsed.waUrl === "string" ? parsed.waUrl : "";
+            state.gps = parsed.gps || null;
+            if (Array.isArray(parsed.kit) && parsed.kit.length) state.kit = parsed.kit;
+            if (Array.isArray(parsed.rotas)) state.rotas = parsed.rotas;
+            if (Array.isArray(parsed.pesagens)) state.pesagens = parsed.pesagens;
+          }
+        } catch (err) {
+          logError("localStorage", err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          logError("saveState", err);
+        }
+      }
+
+      function setupTabs() {
+        var buttons = document.querySelectorAll(".tab-btn");
+        buttons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var target = btn.getAttribute("data-tab");
+            buttons.forEach(function (b) { b.classList.remove("active"); });
+            btn.classList.add("active");
+            document.querySelectorAll("section.module").forEach(function (sec) {
+              sec.classList.toggle("active", sec.id === "tab-" + target);
+            });
+          });
+        });
+      }
+
+      function renderGade() {
+        var waInput = document.getElementById("gade-wa-url");
+        if (waInput) waInput.value = state.waUrl || "";
+
+        var gpsEl = document.getElementById("gps-readout");
+        var accEl = document.getElementById("gps-acc");
+        if (state.gps && gpsEl && accEl) {
+          gpsEl.textContent = state.gps.lat.toFixed(5) + ", " + state.gps.lon.toFixed(5);
+          accEl.textContent = "Precisao: +/-" + Math.round(state.gps.acc || 0) + "m";
+        }
+
+        var kitBox = document.getElementById("kit-list");
+        if (!kitBox) return;
+        kitBox.innerHTML = "";
+        state.kit.forEach(function (item, idx) {
+          var row = document.createElement("label");
+          row.className = "check-row";
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = Boolean(item.checked);
+          cb.addEventListener("change", function () {
+            state.kit[idx].checked = cb.checked;
+            saveState();
+          });
+          var span = document.createElement("span");
+          span.textContent = item.label;
+          row.appendChild(cb);
+          row.appendChild(span);
+          kitBox.appendChild(row);
+        });
+      }
+
+      function renderRotas() {
+        var ul = document.getElementById("rotas-list");
+        if (!ul) return;
+        ul.innerHTML = "";
+        state.rotas.forEach(function (r, idx) {
+          var li = document.createElement("li");
+          var span = document.createElement("span");
+          span.textContent = r.nome + " [" + r.status + "]";
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn danger";
+          del.textContent = "Remover";
+          del.addEventListener("click", function () {
+            state.rotas.splice(idx, 1);
+            saveState();
+            renderRotas();
+          });
+          li.appendChild(span);
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+      }
+
+      function renderEsg() {
+        var total = 0;
+        var ul = document.getElementById("esg-list");
+        if (ul) ul.innerHTML = "";
+        state.pesagens.forEach(function (p, idx) {
+          total += Number(p.kg) || 0;
+          if (!ul) return;
+          var li = document.createElement("li");
+          var span = document.createElement("span");
+          span.textContent = p.material + ": " + Number(p.kg).toFixed(1) + " kg";
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn danger";
+          del.textContent = "X";
+          del.addEventListener("click", function () {
+            state.pesagens.splice(idx, 1);
+            saveState();
+            renderEsg();
+          });
+          li.appendChild(span);
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+        var totalEl = document.getElementById("esg-total-kg");
+        var co2El = document.getElementById("esg-co2");
+        var waterEl = document.getElementById("esg-water");
+        if (totalEl) totalEl.textContent = total.toFixed(1) + " kg";
+        if (co2El) co2El.textContent = (total * 1.8).toFixed(1) + " kg";
+        if (waterEl) waterEl.textContent = "Agua preservada: " + Math.round(total * 42) + " L";
+      }
+
+      function setupMunicipios() {
+        var sel = document.getElementById("mun-select");
+        if (!sel) return;
+        sel.innerHTML = "";
+        MUNICIPIOS_RJ.forEach(function (m, i) {
+          var opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = m.name;
+          sel.appendChild(opt);
+        });
+      }
+
+      function fetchMeteo() {
+        var sel = document.getElementById("mun-select");
+        var idx = sel ? Number(sel.value) || 0 : 0;
+        var m = MUNICIPIOS_RJ[idx] || MUNICIPIOS_RJ[0];
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + m.lat + "&longitude=" + m.lon + "&current=temperature_2m,precipitation,wind_speed_10m";
+
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+        fetch(url, controller ? { signal: controller.signal } : undefined)
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            var c = data && data.current ? data.current : {};
+            document.getElementById("meteo-temp").textContent = (c.temperature_2m != null ? c.temperature_2m : "--") + " C";
+            document.getElementById("meteo-wind").textContent = "Vento: " + (c.wind_speed_10m != null ? c.wind_speed_10m : "--") + " km/h";
+            document.getElementById("meteo-rain").textContent = (c.precipitation != null ? c.precipitation : 0) + " mm";
+            document.getElementById("meteo-time").textContent = m.name + " - Atualizado agora";
+          })
+          .catch(function (err) {
+            document.getElementById("meteo-time").textContent = m.name + " - Sem resposta da rede (modo local)";
+            logError("Open-Meteo", err);
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      function setupSarah() {
+        var sel = document.getElementById("sarah-voice");
+        function populateVoices() {
+          if (!sel || !("speechSynthesis" in window)) return;
+          var voices = window.speechSynthesis.getVoices() || [];
+          sel.innerHTML = "";
+          voices.forEach(function (v, i) {
+            var opt = document.createElement("option");
+            opt.value = String(i);
+            opt.textContent = v.name + " (" + v.lang + ")";
+            if (/pt/i.test(v.lang)) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          if (!sel.options.length) {
+            var opt = document.createElement("option");
+            opt.value = "";
+            opt.textContent = "Voz padrao do sistema";
+            sel.appendChild(opt);
+          }
+        }
+        populateVoices();
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        document.getElementById("btn-sarah-speak").addEventListener("click", function () {
+          var txt = (document.getElementById("sarah-input").value || "").trim() || "Sistema RARU Nexus operacional.";
+          var log = document.getElementById("sarah-log");
+          if (!("speechSynthesis" in window)) {
+            log.textContent = "Sintese de voz indisponivel neste navegador.";
+            return;
+          }
+          window.speechSynthesis.cancel();
+          var utter = new SpeechSynthesisUtterance(txt);
+          var voices = window.speechSynthesis.getVoices() || [];
+          var vIdx = Number(sel.value);
+          if (voices[vIdx]) utter.voice = voices[vIdx];
+          utter.lang = "pt-BR";
+          log.textContent = "Falando: " + txt;
+          window.speechSynthesis.speak(utter);
+        });
+
+        document.getElementById("btn-sarah-stop").addEventListener("click", function () {
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          document.getElementById("sarah-log").textContent = "Leitura interrompida.";
+        });
+      }
+
+      function hardResetCacheAndSW() {
+        var tasks = [];
+        if ("serviceWorker" in navigator) {
+          tasks.push(
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              return Promise.all(regs.map(function (r) { return r.unregister(); }));
+            }).catch(function () {})
+          );
+        }
+        if ("caches" in window) {
+          tasks.push(
+            caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+            }).catch(function () {})
+          );
+        }
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        Promise.all(tasks).finally(function () {
+          toast("Cache e Service Workers limpos. Recarregando...");
+          setTimeout(function () {
+            window.location.reload();
+          }, 500);
+        });
+      }
+
+      function bindActions() {
+        document.getElementById("btn-force-enter").addEventListener("click", function () {
+          showApp("Modo seguro ativado");
+        });
+        document.getElementById("btn-hard-reset").addEventListener("click", hardResetCacheAndSW);
+        document.getElementById("btn-reset-app").addEventListener("click", hardResetCacheAndSW);
+
+        document.getElementById("btn-save-wa").addEventListener("click", function () {
+          state.waUrl = (document.getElementById("gade-wa-url").value || "").trim();
+          saveState();
+          toast("Link do grupo salvo");
+        });
+        document.getElementById("btn-open-wa").addEventListener("click", function () {
+          if (!state.waUrl) return toast("Informe um link valido primeiro");
+          window.open(state.waUrl, "_blank", "noopener,noreferrer");
+        });
+
+        document.getElementById("btn-gps").addEventListener("click", function () {
+          if (!navigator.geolocation) return toast("GPS indisponivel");
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            state.gps = {
+              lat: pos.coords.latitude,
+              lon: pos.coords.longitude,
+              acc: pos.coords.accuracy
+            };
+            saveState();
+            renderGade();
+            toast("GPS atualizado");
+          }, function () {
+            toast("Permissao de GPS negada ou indisponivel");
+          }, { enableHighAccuracy: true, timeout: 8000 });
+        });
+
+        document.getElementById("btn-sos-copy").addEventListener("click", function () {
+          var coords = state.gps ? (state.gps.lat.toFixed(5) + ", " + state.gps.lon.toFixed(5)) : "sem GPS";
+          var msg = "SOS VIZINHACA - RARU NEXUS AETHER-92 | Coordenadas: " + coords;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(msg).then(function () {
+              toast("SOS copiado para area de transferencia");
+            }).catch(function () {
+              toast(msg);
+            });
+          } else {
+            toast(msg);
+          }
+        });
+
+        document.getElementById("btn-add-rota").addEventListener("click", function () {
+          var nome = (document.getElementById("rota-nome").value || "").trim();
+          var status = document.getElementById("rota-status").value;
+          if (!nome) return toast("Digite o nome da rota");
+          state.rotas.unshift({ nome: nome, status: status });
+          document.getElementById("rota-nome").value = "";
+          saveState();
+          renderRotas();
+          toast("Rota adicionada");
+        });
+
+        document.getElementById("btn-fetch-meteo").addEventListener("click", fetchMeteo);
+
+        document.getElementById("btn-add-esg").addEventListener("click", function () {
+          var mat = document.getElementById("esg-material").value;
+          var kg = parseFloat(document.getElementById("esg-kg").value);
+          if (!kg || kg <= 0) return toast("Informe um peso valido");
+          state.pesagens.unshift({ material: mat, kg: kg });
+          document.getElementById("esg-kg").value = "";
+          saveState();
+          renderEsg();
+          toast("Pesagem registrada");
+        });
+      }
+
+      // Global error traps so nothing ever hangs the splash screen silently
+      window.addEventListener("error", function (ev) {
+        logError("window.error", ev.error || ev.message);
+        document.getElementById("boot-actions").classList.add("visible");
+        showApp("Carregado com aviso de diagnostico");
+      });
+      window.addEventListener("unhandledrejection", function (ev) {
+        logError("promise", ev.reason);
+        document.getElementById("boot-actions").classList.add("visible");
+      });
+
+      // Boot sequence with hard 1.8s safety release
+      var safetyTimer = setTimeout(function () {
+        document.getElementById("boot-actions").classList.add("visible");
+        showApp("Nucleo liberado pelo temporizador de seguranca");
+      }, 1800);
+
+      try {
+        loadState();
+        setupTabs();
+        setupMunicipios();
+        bindActions();
+        setupSarah();
+        renderGade();
+        renderRotas();
+        renderEsg();
+        clearTimeout(safetyTimer);
+        showApp();
+        fetchMeteo();
+      } catch (err) {
+        clearTimeout(safetyTimer);
+        logError("boot", err);
+        document.getElementById("boot-status").textContent = "Falha durante o boot. Use os botoes abaixo.";
+        document.getElementById("boot-actions").classList.add("visible");
+        showApp("Modo de contingencia ativo");
+      }
+    })();
+  </script>
+</body>
+</html>
