@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>RARU NEXUS V11.2 PLUS • AETHER-92 • Rede Automatizada de Resiliência Urbana</title>
+<meta name="theme-color" content="#030712">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+if (typeof tailwind !== 'undefined') {
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          display: ['Orbitron', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        colors: {
+          void: "#030712",
+          deepSpace: "#041125",
+          commandPanel: "#0A1B38",
+          cyberCyan: "#00F2FE",
+          cyberBlue: "#38BDF8",
+          cyberGreen: "#00FF9D",
+          cyberAmber: "#FFB703",
+          cyberRose: "#FF0055",
+        }
+      }
+    }
+  };
+}
+</script>
+<script>
+function base64ParaFile(dataUrl, nomeArquivo = "evidencia_carimbada.jpg") {
+  try {
+    const partes = String(dataUrl || "").split(",");
+    if (partes.length < 2) return null;
+    const mimeMatch = partes[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    const binStr = atob(partes[1]);
+    const len = binStr.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+    return new File([bytes], nomeArquivo, { type: mime });
+  } catch (e) {
+    return null;
+  }
+}
+
+function escaparPdfTexto(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function quebrarLinhasPdf(texto, maxChars = 84) {
+  const linhasSaida = [];
+  String(texto || "").split("\n").forEach((linhaBruta) => {
+    const palavras = linhaBruta.split(/\s+/).filter(Boolean);
+    if (palavras.length === 0) {
+      linhasSaida.push("");
+      return;
+    }
+    let atual = palavras[0];
+    for (let i = 1; i < palavras.length; i++) {
+      if ((atual + " " + palavras[i]).length <= maxChars) {
+        atual += " " + palavras[i];
+      } else {
+        linhasSaida.push(atual);
+        atual = palavras[i];
+      }
+    }
+    linhasSaida.push(atual);
+  });
+  return linhasSaida;
+}
+
+function extrairDimensoesJpeg(imgBytes) {
+  try {
+    let i = 2;
+    while (i + 9 < imgBytes.length) {
+      if (imgBytes[i] === 0xFF) {
+        const marker = imgBytes[i + 1];
+        if (marker === 0xC0 || marker === 0xC1 || marker === 0xC2 || marker === 0xC3) {
+          const altura = (imgBytes[i + 5] << 8) + imgBytes[i + 6];
+          const largura = (imgBytes[i + 7] << 8) + imgBytes[i + 8];
+          if (largura > 0 && altura > 0) return { largura, altura };
+        }
+        const segLen = (imgBytes[i + 2] << 8) + imgBytes[i + 3];
+        if (segLen < 2) break;
+        i += 2 + segLen;
+      } else {
+        i += 1;
+      }
+    }
+  } catch (e) {}
+  return { largura: 1280, altura: 720 };
+}
+
+function gerarBlobPdfComFotoERelatorio(textoRelatorio, fotoDataUrl, tituloDoc = "BOLETIM RARU NEXUS") {
+  const linhas = quebrarLinhasPdf(`${tituloDoc}\n\n${textoRelatorio}`, 84).slice(0, 16);
+  const ops = ["BT", "/F1 10.5 Tf", "40 752 Td", "14 TL"];
+  linhas.forEach((ln, idx) => {
+    if (idx === 0) ops.push(`(${escaparPdfTexto(ln)}) Tj`);
+    else ops.push(`T* (${escaparPdfTexto(ln)}) Tj`);
+  });
+  ops.push("ET");
+
+  const temFoto = typeof fotoDataUrl === "string" && fotoDataUrl.startsWith("data:image/jpeg;base64,");
+  let imgObjPart = "";
+  let xObjHeader = "";
+
+  if (temFoto) {
+    try {
+      const base64Limpo = fotoDataUrl.split(",")[1];
+      const bin = atob(base64Limpo);
+      const len = bin.length;
+      const imgBytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) imgBytes[i] = bin.charCodeAt(i);
+
+      const dims = extrairDimensoesJpeg(imgBytes);
+      const maxImgW = 532;
+      const maxImgH = 380;
+      const proporcao = Math.min(maxImgW / dims.largura, maxImgH / dims.altura);
+      const drawW = Math.max(360, Math.round(dims.largura * proporcao));
+      const drawH = Math.max(220, Math.round(dims.altura * proporcao));
+      const posX = Math.round((612 - drawW) / 2);
+      const posY = 65;
+
+      let binarioRaw = "";
+      for (let i = 0; i < imgBytes.length; i += 8192) {
+        binarioRaw += String.fromCharCode.apply(null, imgBytes.subarray(i, i + 8192));
+      }
+
+      xObjHeader = "/XObject << /Im1 5 0 R >>";
+      ops.push(`q ${drawW} 0 0 ${drawH} ${posX} ${posY} cm /Im1 Do Q`);
+      imgObjPart = `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${dims.largura} /Height ${dims.altura} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n${binarioRaw}\nendstream\nendobj\n`;
+    } catch (e) {}
+  }
+
+  const streamTexto = ops.join("\n");
+  const objs = [];
+  objs.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objs.push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  objs.push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> ${xObjHeader} >> /Contents 6 0 R >>\nendobj\n`);
+  objs.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+  if (imgObjPart) objs.push(imgObjPart);
+  objs.push(`6 0 obj\n<< /Length ${streamTexto.length} >>\nstream\n${streamTexto}\nendstream\nendobj\n`);
+
+  let pdfStr = "%PDF-1.4\n";
+  const offsets = [0];
+  objs.forEach((o) => {
+    offsets.push(pdfStr.length);
+    pdfStr += o;
+  });
+  const xrefPos = pdfStr.length;
+  pdfStr += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) {
+    pdfStr += String(offsets[i] || 0).padStart(10, "0") + " 00000 n \n";
+  }
+  pdfStr += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const outBytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) outBytes[i] = pdfStr.charCodeAt(i) & 0xff;
+  return new Blob([outBytes], { type: "application/pdf" });
+}
+</script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js'"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js'"></script>
+<style>
+:root {
+  --primary: #00F2FE;
+  --secondary: #38BDF8;
+  --glow: rgba(0, 242, 254, 0.4);
+  --glow-cyan: rgba(0, 242, 254, 0.35);
+  --wave-speed: 2.2s;
+  --raru-ui-scale: 1;
+}
+
+body.chameleon-night {
+  --primary: #4ADE80;
+  --secondary: #A3E635;
+  --glow: rgba(74, 222, 128, 0.32);
+  --glow-cyan: rgba(45, 212, 191, 0.28);
+  background-color: #050D0A !important;
+  color: #DCFCE7 !important;
+}
+body.chameleon-night .cyber-card,
+body.chameleon-night #vistoriaRoot .card {
+  background: linear-gradient(135deg, rgba(10, 26, 20, 0.95) 0%, rgba(5, 13, 10, 0.98) 100%) !important;
+  border-color: rgba(74, 222, 128, 0.38) !important;
+}
+body.chameleon-night .text-cyberCyan,
+body.chameleon-night .text-cyan-300 {
+  color: #4ADE80 !important;
+}
+body.chameleon-night .raru-store-btn.ativo,
+body.chameleon-night .cyber-button-solid {
+  background: linear-gradient(135deg, #4ADE80 0%, #A3E635 100%) !important;
+  color: #050D0A !important;
+}
+
+@keyframes avatarIdle {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(0,242,254,0.4)); }
+  50% { transform: scale(1.02); filter: drop-shadow(0 0 25px rgba(0,255,157,0.55)); }
+}
+@keyframes avatarSpeaking {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 30px rgba(0,242,254,0.75)); }
+  50% { transform: scale(1.06) rotate(2deg); filter: drop-shadow(0 0 45px rgba(0,255,157,0.85)); }
+}
+@keyframes moleculeRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes moleculePulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 12px #00F2FE); }
+}
+@keyframes cyberGridMove { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }
+@keyframes radarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.animate-radar-sweep { animation: radarSpin 4s linear infinite; }
+@keyframes cloudDrift {
+  0% { transform: translateX(-50px) scale(1); opacity: 0.4; }
+  50% { opacity: 0.7; }
+  100% { transform: translateX(350px) scale(1.1); opacity: 0.4; }
+}
+.cloud-layer-anim {
+  background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(56,189,248,0.08) 50%, transparent 80%);
+  filter: blur(12px);
+  animation: cloudDrift 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes holographicPulse {
+  0% { box-shadow: 0 0 12px rgba(0,242,254,0.18), inset 0 0 10px rgba(0,242,254,0.05); border-color: rgba(0,242,254,0.35); }
+  50% { box-shadow: 0 0 24px rgba(0,242,254,0.35), inset 0 0 18px rgba(0,242,254,0.15); border-color: rgba(0,242,254,0.7); }
+  100% { box-shadow: 0 0 12px rgba(0,242,254,0.18), inset 0 0 10px rgba(0,242,254,0.05); border-color: rgba(0,242,254,0.35); }
+}
+@keyframes roboOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.raru-robo-orbita {
+  transform-origin: 48px 48px;
+  animation: roboOrbit 9s linear infinite;
+}
+@keyframes raruMarqueeRoll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(calc(-1 * var(--marquee-distancia, 100%)), 0, 0); }
+}
+.raru-marquee-viewport { position: relative; width: 100%; overflow: hidden; white-space: nowrap; }
+.raru-marquee-track { display: inline-flex; align-items: center; gap: 36px; will-change: transform; animation: raruMarqueeRoll var(--marquee-duracao, 20s) linear infinite; }
+.raru-marquee-item { display: inline-block; flex-shrink: 0; }
+
+#vistoriaRoot { width: 100%; padding: 8px 0 24px; color: #f8fafc; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+#vistoriaRoot .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: rgba(3, 7, 18, 0.95); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+#vistoriaRoot .topo h2 { font-size: 15px; font-weight: 900; color: #00f2fe; letter-spacing: 0.6px; }
+#vistoriaRoot .topo small { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
+#vistoriaRoot .hud-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+#vistoriaRoot .hud-pill { font-size: 10px; font-weight: 800; color: #00ff9d; background: rgba(0, 255, 157, 0.08); border: 1px solid rgba(0, 255, 157, 0.3); border-radius: 999px; padding: 4px 10px; }
+#vistoriaRoot .card { position: relative; background: rgba(4, 17, 37, 0.95); border: 1px solid rgba(0, 242, 254, 0.28); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+#vistoriaRoot .card h3 { font-size: 12px; font-weight: 900; color: #00f2fe; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+#vistoriaRoot .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+#vistoriaRoot label { display: block; font-size: 10px; font-weight: 800; color: #67e8f9; text-transform: uppercase; margin-bottom: 4px; }
+#vistoriaRoot input, #vistoriaRoot select, #vistoriaRoot textarea { width: 100%; background: #030712; color: #f8fafc; border: 1px solid #26354d; border-radius: 10px; padding: 9px 11px; font-size: 12px; }
+#vistoriaRoot .linha-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+#vistoriaRoot .btn { border: 1px solid transparent; border-radius: 999px; padding: 8px 13px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#vistoriaRoot .btn-small { padding: 6px 10px; font-size: 10px; }
+#vistoriaRoot .btn-cyan { background: linear-gradient(135deg, #06b6d4, #0284c7); color: #fff; }
+#vistoriaRoot .btn-green { background: linear-gradient(135deg, #00ff9d, #10b981); color: #020617; }
+#vistoriaRoot .btn-amber { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #020617; }
+#vistoriaRoot .btn-red { background: #dc2626; color: #fff; }
+#vistoriaRoot .btn-ghost { background: rgba(15, 23, 42, 0.92); color: #e2e8f0; border-color: #334155; }
+#vistoriaRoot .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+#vistoriaRoot .chip { background: #050b18; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px; padding: 6px 11px; font-size: 10px; font-weight: 800; cursor: pointer; }
+#vistoriaRoot .chip.ativo { background: rgba(0, 242, 254, 0.16); color: #00f2fe; border-color: #00f2fe; }
+#vistoriaRoot .risco-box { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(0, 255, 157, 0.35); background: rgba(0, 255, 157, 0.08); }
+#vistoriaRoot .cam-box { position: relative; width: 100%; min-height: 240px; max-height: 400px; background: #000; border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+#vistoriaRoot .cam-box video, #vistoriaRoot .foto-prev { width: 100%; max-height: 400px; object-fit: contain; display: none; }
+#vistoriaRoot .scan-line { display: none; position: absolute; left: 0; right: 0; top: 50%; height: 2px; pointer-events: none; z-index: 3; }
+#vistoriaRoot .hud-cam { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#vistoriaRoot .hud-cam.on { display: block; }
+#vistoriaRoot .hud-corner { position: absolute; width: 22px; height: 22px; }
+#vistoriaRoot .hud-centro { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+#vistoriaRoot .anel { position: absolute; width: 90px; height: 90px; border: 1px dashed; border-radius: 50%; opacity: 0.7; }
+#vistoriaRoot .anel2 { position: absolute; width: 56px; height: 56px; border: 1px solid; border-radius: 50%; opacity: 0.45; }
+#vistoriaRoot .cruz-h { position: absolute; width: 120px; height: 1px; background: rgba(255, 255, 255, 0.25); }
+#vistoriaRoot .cruz-v { position: absolute; width: 1px; height: 120px; background: rgba(255, 255, 255, 0.25); }
+#vistoriaRoot .ponto { position: absolute; width: 7px; height: 7px; border-radius: 50%; }
+#vistoriaRoot .grade { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: 32px 32px; }
+#vistoriaRoot .zoom-box { margin-top: 10px; background: #030712; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; }
+#vistoriaRoot .zoom-topo { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 6px; }
+#vistoriaRoot .zoom-btns { display: flex; gap: 6px; }
+#vistoriaRoot .hash-txt { font-size: 10px; color: #67e8f9; margin-top: 6px; word-break: break-all; }
+#vistoriaRoot .rel-area { min-height: 120px; font-family: ui-monospace, monospace; }
+#vistoriaRoot .preview-carimbada-box { display: none; margin-top: 12px; background: #030712; border: 1px solid rgba(0, 255, 157, 0.35); border-radius: 12px; padding: 10px; }
+#vistoriaRoot .preview-carimbada-box img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 8px; margin-top: 8px; }
+#vistoriaRoot .pdf-frame { display: none; width: 100%; height: 420px; border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 12px; margin-top: 12px; background: #030712; }
+#vistoriaRoot .sarah-box { display: flex; flex-direction: column; gap: 8px; }
+#vistoriaRoot .sarah-log { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; background: #030712; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; }
+#vistoriaRoot .sarah-msg { font-size: 11px; padding: 7px 10px; border-radius: 10px; max-width: 88%; }
+#vistoriaRoot .sarah-msg.bot { background: rgba(0, 242, 254, 0.12); color: #e0f2fe; align-self: flex-start; }
+#vistoriaRoot .sarah-msg.usr { background: rgba(0, 255, 157, 0.14); color: #dcfce7; align-self: flex-end; }
+#vistoriaRoot .toast { display: none; position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: #041125; color: #00ff9d; border: 1px solid #00ff9d; border-radius: 999px; padding: 8px 16px; font-size: 11px; font-weight: 800; z-index: 90; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body, html, * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, .permitir-selecao { -webkit-user-select: text; user-select: text; }
+html, body { width: 100%; min-height: 100vh; overflow-x: hidden; background-color: #030712; color: #E2E8F0; }
+#root { width: 100%; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+.seu-container-raru { width: 100%; max-width: 100%; min-height: 100vh; padding: clamp(10px, 1.5vw, 28px) clamp(12px, 2vw, 36px) 108px; display: flex; flex-direction: column; }
+body.hud-grid { background-image: linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px); background-size: 28px 28px; animation: cyberGridMove 30s linear infinite; }
+.cyber-card { background: linear-gradient(135deg, rgba(10, 27, 56, 0.94) 0%, rgba(4, 17, 37, 0.97) 100%); border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 20px; padding: clamp(14px, 1.6vw, 26px); margin-bottom: 14px; animation: holographicPulse 5s ease-in-out infinite; }
+.raru-store-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(0, 242, 254, 0.48); background: linear-gradient(135deg, rgba(10, 27, 56, 0.95), rgba(2, 132, 199, 0.26)); color: #E0F2FE; font-family: 'Orbitron', sans-serif; font-size: clamp(9.5px, 0.8vw, 13px); font-weight: 800; text-transform: uppercase; cursor: pointer; }
+.raru-store-btn.ativo { background: linear-gradient(135deg, #00F2FE 0%, #00FF9D 100%); color: #030712; border-color: #FFFFFF; }
+.cyber-button { background: linear-gradient(135deg, rgba(0, 242, 254, 0.15) 0%, rgba(56, 189, 248, 0.25) 100%); border: 1px solid #00F2FE; color: #00F2FE !important; font-family: 'Orbitron', sans-serif; font-weight: 800; text-transform: uppercase; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-size: clamp(10px, 0.9vw, 15px); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.cyber-button-solid { background: linear-gradient(135deg, #00F2FE 0%, #38BDF8 100%); border: 1px solid #FFFFFF; color: #030712 !important; font-family: 'Orbitron', sans-serif; font-weight: 900; text-transform: uppercase; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-size: clamp(10.5px, 0.95vw, 15.5px); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.cyber-button-danger { background: linear-gradient(135deg, rgba(255, 0, 85, 0.2) 0%, rgba(255, 0, 85, 0.4) 100%); border: 1px solid #FF0055; color: #FF0055 !important; font-family: 'Orbitron', sans-serif; font-weight: 800; text-transform: uppercase; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-size: clamp(10px, 0.9vw, 14px); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.sarah-avatar-stage { position: relative; width: 100%; max-width: 76px; aspect-ratio: 1/1; margin: 0 auto; display: flex; justify-content: center; align-items: center; cursor: pointer; animation: avatarIdle 5s ease-in-out infinite; }
+.sarah-avatar-stage.speaking { animation: avatarSpeaking 1.5s ease-in-out infinite alternate; }
+.wave-ring { position: absolute; border-radius: 50%; border: 1.5px solid var(--primary); animation: pulseWave var(--wave-speed) infinite cubic-bezier(0.215, 0.61, 0.355, 1); pointer-events: none; }
+.wave-ring:nth-child(1) { animation-delay: 0s; }
+.wave-ring:nth-child(2) { animation-delay: calc(var(--wave-speed) * 0.33); }
+.wave-ring:nth-child(3) { animation-delay: calc(var(--wave-speed) * 0.66); }
+.cyan-outer-boundary { position: absolute; inset: -5px; border-radius: 50%; border: 1px dashed var(--secondary); opacity: 0.7; animation: spinSlow 30s linear infinite; }
+.avatar-aura { position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(circle, var(--glow) 0%, var(--glow-cyan) 45%, transparent 70%); filter: blur(10px); animation: auraPulse 3.5s infinite ease-in-out; opacity: 0.85; }
+.avatar-core-wrapper { position: relative; width: 85%; height: 85%; border-radius: 50%; z-index: 10; background: radial-gradient(circle, #091328 0%, #040914 60%, #02040a 100%); border: 2px solid #00F2FE; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.molecule-rotate-slow { animation: moleculeRotate 20s linear infinite; transform-origin: center; }
+.molecule-rotate-reverse { animation: moleculeRotate 14s linear infinite reverse; transform-origin: center; }
+.molecule-node-pulse { animation: moleculePulse 3s ease-in-out infinite alternate; }
+@keyframes pulseWave { 0% { width: 60%; height: 60%; opacity: 0.95; transform: scale(0.85); } 50% { opacity: 0.6; } 100% { width: 130%; height: 130%; opacity: 0; transform: scale(1.15); } }
+@keyframes auraPulse { 0%, 100% { transform: scale(0.96); opacity: 0.7; } 50% { transform: scale(1.12); opacity: 0.95; } }
+@keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.glass-overlay { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.05) 40%, transparent 70%); pointer-events: none; z-index: 15; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(0,242,254,0.3); border-radius: 9999px; }
+</style>
+</head>
+<body class="selection:bg-cyberCyan selection:text-void hud-grid">
+<div id="root">
+  <div id="raruBootLoader" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center;font-family:monospace;color:#00F2FE;">
+    <div style="width:42px;height:42px;border:3px solid rgba(0,242,254,0.25);border-top-color:#00F2FE;border-radius:50%;animation:spinSlow 1s linear infinite;margin-bottom:14px;"></div>
+    <div style="font-weight:800;font-size:13px;letter-spacing:1.5px;">RARU NEXUS V11.2 PLUS • AETHER-92</div>
+    <div id="raruBootStatus" style="font-size:11px;color:#94a3b8;margin-top:6px;">Inicializando núcleo nativo sem Babel...</div>
+  </div>
+</div>
+
+<script>
+window.RARU_MEM_CACHE = window.RARU_MEM_CACHE || {};
+window.safeStorage = {
+  get: function(key, fallback) {
+    try {
+      var val = window.localStorage.getItem(key);
+      if (val !== null) return val;
+      if (Object.prototype.hasOwnProperty.call(window.RARU_MEM_CACHE, key)) return window.RARU_MEM_CACHE[key];
+      return fallback;
+    } catch (e) {
+      return Object.prototype.hasOwnProperty.call(window.RARU_MEM_CACHE, key) ? window.RARU_MEM_CACHE[key] : fallback;
+    }
+  },
+  set: function(key, val) {
+    var strVal = String(val);
+    window.RARU_MEM_CACHE[key] = strVal;
+    try { window.localStorage.setItem(key, strVal); } catch (e) {}
+  },
+  remove: function(key) {
+    delete window.RARU_MEM_CACHE[key];
+    try { window.localStorage.removeItem(key); } catch (e) {}
+  }
+};
+
+function textoSeguro(val, fallback = "") {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") return String(val);
+  if (Array.isArray(val)) return val.map(v => textoSeguro(v, "")).filter(Boolean).join(", ") || fallback;
+  if (typeof val === "object") {
+    if (val.texto) return String(val.texto);
+    if (val.nome) return String(val.nome);
+    if (val.endereco) return String(val.endereco);
+    try { const s = JSON.stringify(val); return s && s !== "{}" ? s : fallback; } catch (e) { return fallback; }
+  }
+  return fallback;
+}
+window.textoSeguro = textoSeguro;
+
+document.addEventListener("contextmenu", function(e) {
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.closest && t.closest(".permitir-selecao")))) return;
+  e.preventDefault();
+});
+document.addEventListener("copy", function(e) {
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || (t.closest && t.closest(".permitir-selecao")))) return;
+  e.preventDefault();
+});
+document.addEventListener("cut", function(e) {
+  var t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || (t.closest && t.closest(".permitir-selecao")))) return;
+  e.preventDefault();
+});
+</script>
+
+<script>
+const h = React.createElement;
+const { useState, useRef, useEffect } = React;
+
+class RaruErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false, errorMsg: "" }; }
+  static getDerivedStateFromError(error) { return { hasError: true, errorMsg: textoSeguro(error && error.message, "Erro interno na interface.") }; }
+  render() {
+    if (this.state.hasError) {
+      return h("div", { style: { padding: 24, maxWidth: 480, margin: "40px auto", background: "#041125", border: "1px solid #FF0055", borderRadius: 16, color: "#fff", fontFamily: "monospace", textAlign: "center" } },
+        h("div", { style: { color: "#FF0055", fontWeight: "bold", marginBottom: 8 } }, "RECUPERAÇÃO DE INTERFACE • RARU NEXUS"),
+        h("div", { style: { fontSize: 12, color: "#cbd5e1", marginBottom: 14 } }, this.state.errorMsg),
+        h("button", { type: "button", onClick: () => this.setState({ hasError: false, errorMsg: "" }), style: { background: "#00F2FE", color: "#030712", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: "bold", cursor: "pointer" } }, "RECARREGAR PAINEL")
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const DNA_NUCLEO_NOME = "AETHER-92 AI";
+const TITULO_OFICIAL_RARU = "RARU NEXUS V11.2 PLUS";
+const NOME_SISTEMA_COMPLETO = `${TITULO_OFICIAL_RARU} • ${DNA_NUCLEO_NOME}`;
+const SUBTITULO_OFICIAL_RARU = "REDE AUTOMATIZADA DE RESILIÊNCIA URBANA";
+const COMPLEMENTO_OFICIAL_RARU = "EDIÇÃO TEMPO & CLIMA";
+const SARAH_PROXY_URL = "https://sarah-envelope.phantrorfirmo08.workers.dev";
+const APP_SHARE_URL = "https://phantrorfirmo08-alt.github.io/PROJETO-CIDAD-O-SENSOR-01/";
+const shareMessageText = `[${NOME_SISTEMA_COMPLETO} • ${COMPLEMENTO_OFICIAL_RARU}] ${SUBTITULO_OFICIAL_RARU} • Projeto Cidadão Sensor, Mesquita - RJ. Instale o app oficial PWA: ` + APP_SHARE_URL;
+
+const MUNICIPIOS_92 = [
+  {n:"Mesquita",lat:-22.78,lon:-43.43,ip:"10.10.21.15",baciaId:"guandu"},
+  {n:"Duque de Caxias",lat:-22.78,lon:-43.31,ip:"10.10.23.14",baciaId:"piratininga"},
+  {n:"Angra dos Reis",lat:-23.00,lon:-44.31,ip:"10.10.60.01",baciaId:"lagunas"},
+  {n:"Aperibé",lat:-21.62,lon:-42.10,ip:"10.10.60.02",baciaId:"paraiba"},
+  {n:"Araruama",lat:-22.87,lon:-42.33,ip:"10.10.60.03",baciaId:"lagunas"},
+  {n:"Areal",lat:-22.23,lon:-43.11,ip:"10.10.60.04",baciaId:"paraiba"},
+  {n:"Armação dos Búzios",lat:-22.75,lon:-41.88,ip:"10.10.60.05",baciaId:"sao_joao"},
+  {n:"Arraial do Cabo",lat:-22.96,lon:-42.02,ip:"10.10.60.06",baciaId:"lagunas"},
+  {n:"Barra do Piraí",lat:-22.47,lon:-43.81,ip:"10.10.60.07",baciaId:"guandu"},
+  {n:"Barra Mansa",lat:-22.54,lon:-44.17,ip:"10.10.60.08",baciaId:"guandu"},
+  {n:"Belford Roxo",lat:-22.76,lon:-43.39,ip:"10.10.60.09",baciaId:"guandu"},
+  {n:"Bom Jardim",lat:-22.15,lon:-42.41,ip:"10.10.60.10",baciaId:"paraiba"},
+  {n:"Bom Jesus do Itabapoana",lat:-21.14,lon:-41.67,ip:"10.10.60.11",baciaId:"paraiba"},
+  {n:"Cabo Frio",lat:-22.88,lon:-42.01,ip:"10.10.41.20",baciaId:"lagunas"},
+  {n:"Cachoeiras de Macacu",lat:-22.46,lon:-42.65,ip:"10.10.60.12",baciaId:"piratininga"},
+  {n:"Cambuci",lat:-21.56,lon:-41.90,ip:"10.10.60.13",baciaId:"paraiba"},
+  {n:"Campos dos Goytacazes",lat:-21.75,lon:-41.32,ip:"10.10.51.92",baciaId:"paraiba"},
+  {n:"Cantagalo",lat:-21.97,lon:-42.36,ip:"10.10.60.14",baciaId:"paraiba"},
+  {n:"Carapebus",lat:-22.21,lon:-41.65,ip:"10.10.60.15",baciaId:"macae"},
+  {n:"Cardoso Moreira",lat:-21.48,lon:-41.21,ip:"10.10.60.80",baciaId:"paraiba"},
+  {n:"Carmo",lat:-21.92,lon:-42.61,ip:"10.10.60.17",baciaId:"paraiba"},
+  {n:"Casimiro de Abreu",lat:-22.48,lon:-42.20,ip:"10.10.60.18",baciaId:"sao_joao"},
+  {n:"Comendador Levy Gasparian",lat:-22.03,lon:-43.20,ip:"10.10.60.16",baciaId:"paraiba"},
+  {n:"Conceição de Macabu",lat:-22.08,lon:-41.86,ip:"10.10.60.81",baciaId:"macae"},
+  {n:"Cordeiro",lat:-22.02,lon:-42.36,ip:"10.10.60.82",baciaId:"paraiba"},
+  {n:"Duas Barras",lat:-22.05,lon:-42.52,ip:"10.10.60.83",baciaId:"paraiba"},
+  {n:"Engenheiro Paulo de Frontin",lat:-22.54,lon:-43.68,ip:"10.10.60.19",baciaId:"guandu"},
+  {n:"Guapimirim",lat:-22.53,lon:-42.98,ip:"10.10.60.20",baciaId:"piratininga"},
+  {n:"Iguaba Grande",lat:-22.84,lon:-42.22,ip:"10.10.60.21",baciaId:"lagunas"},
+  {n:"Itaboraí",lat:-22.74,lon:-42.85,ip:"10.10.60.22",baciaId:"piratininga"},
+  {n:"Itaguaí",lat:-22.85,lon:-43.77,ip:"10.10.60.23",baciaId:"guandu"},
+  {n:"Italva",lat:-21.42,lon:-41.74,ip:"10.10.60.24",baciaId:"paraiba"},
+  {n:"Itaocara",lat:-21.47,lon:-42.07,ip:"10.10.60.25",baciaId:"paraiba"},
+  {n:"Itaperuna",lat:-21.20,lon:-41.88,ip:"10.10.60.26",baciaId:"paraiba"},
+  {n:"Itatiaia",lat:-22.49,lon:-44.56,ip:"10.10.60.27",baciaId:"guandu"},
+  {n:"Japeri",lat:-22.64,lon:-43.65,ip:"10.10.60.28",baciaId:"guandu"},
+  {n:"Laje do Muriaé",lat:-21.20,lon:-42.12,ip:"10.10.60.29",baciaId:"paraiba"},
+  {n:"Macaé",lat:-22.37,lon:-41.78,ip:"10.10.60.30",baciaId:"macae"},
+  {n:"Macuco",lat:-21.98,lon:-42.49,ip:"10.10.60.31",baciaId:"paraiba"},
+  {n:"Magé",lat:-22.65,lon:-43.04,ip:"10.10.60.32",baciaId:"piratininga"},
+  {n:"Mangaratiba",lat:-22.95,lon:-44.04,ip:"10.10.60.33",baciaId:"guandu"},
+  {n:"Maricá",lat:-22.91,lon:-42.81,ip:"10.10.60.34",baciaId:"piratininga"},
+  {n:"Mendes",lat:-22.52,lon:-43.73,ip:"10.10.60.35",baciaId:"guandu"},
+  {n:"Miguel Pereira",lat:-22.45,lon:-43.46,ip:"10.10.60.36",baciaId:"guandu"},
+  {n:"Miracema",lat:-21.41,lon:-42.19,ip:"10.10.60.37",baciaId:"paraiba"},
+  {n:"Natividade",lat:-21.04,lon:-41.97,ip:"10.10.60.38",baciaId:"paraiba"},
+  {n:"Nilópolis",lat:-22.81,lon:-43.41,ip:"10.10.60.39",baciaId:"guandu"},
+  {n:"Niterói",lat:-22.88,lon:-43.11,ip:"10.10.12.08",baciaId:"piratininga"},
+  {n:"Nova Friburgo",lat:-22.28,lon:-42.53,ip:"10.10.60.40",baciaId:"paraiba"},
+  {n:"Nova Iguaçu",lat:-22.75,lon:-43.45,ip:"10.10.22.12",baciaId:"guandu"},
+  {n:"Paracambi",lat:-22.61,lon:-43.71,ip:"10.10.60.41",baciaId:"guandu"},
+  {n:"Paraíba do Sul",lat:-22.16,lon:-43.29,ip:"10.10.60.42",baciaId:"paraiba"},
+  {n:"Paraty",lat:-23.22,lon:-44.71,ip:"10.10.60.43",baciaId:"lagunas"},
+  {n:"Paty do Alferes",lat:-22.42,lon:-43.43,ip:"10.10.60.44",baciaId:"guandu"},
+  {n:"Petrópolis",lat:-22.50,lon:-43.17,ip:"10.10.31.05",baciaId:"paraiba"},
+  {n:"Pinheiral",lat:-22.51,lon:-44.00,ip:"10.10.60.45",baciaId:"guandu"},
+  {n:"Piraí",lat:-22.62,lon:-43.89,ip:"10.10.60.46",baciaId:"guandu"},
+  {n:"Porciúncula",lat:-20.97,lon:-42.04,ip:"10.10.60.47",baciaId:"paraiba"},
+  {n:"Porto Real",lat:-22.41,lon:-44.28,ip:"10.10.60.48",baciaId:"guandu"},
+  {n:"Quatis",lat:-22.41,lon:-44.25,ip:"10.10.60.49",baciaId:"guandu"},
+  {n:"Queimados",lat:-22.71,lon:-43.55,ip:"10.10.60.50",baciaId:"guandu"},
+  {n:"Quissamã",lat:-22.10,lon:-41.47,ip:"10.10.60.51",baciaId:"macae"},
+  {n:"Resende",lat:-22.47,lon:-44.44,ip:"10.10.60.52",baciaId:"guandu"},
+  {n:"Rio Bonito",lat:-22.70,lon:-42.62,ip:"10.10.60.53",baciaId:"piratininga"},
+  {n:"Rio Claro",lat:-22.73,lon:-44.13,ip:"10.10.60.54",baciaId:"guandu"},
+  {n:"Rio das Ostras",lat:-22.52,lon:-41.94,ip:"10.10.60.55",baciaId:"macae"},
+  {n:"Rio de Janeiro",lat:-22.90,lon:-43.17,ip:"10.10.11.10",baciaId:"piratininga"},
+  {n:"Santa Maria Madalena",lat:-21.95,lon:-42.00,ip:"10.10.60.56",baciaId:"paraiba"},
+  {n:"Santo Antônio de Pádua",lat:-21.53,lon:-42.18,ip:"10.10.60.57",baciaId:"paraiba"},
+  {n:"São Fidélis",lat:-21.64,lon:-41.74,ip:"10.10.60.58",baciaId:"paraiba"},
+  {n:"São Francisco de Itabapoana",lat:-21.46,lon:-41.11,ip:"10.10.60.59",baciaId:"paraiba"},
+  {n:"São Gonçalo",lat:-22.82,lon:-43.05,ip:"10.10.60.60",baciaId:"piratininga"},
+  {n:"São João da Barra",lat:-21.64,lon:-41.05,ip:"10.10.60.61",baciaId:"paraiba"},
+  {n:"São João de Meriti",lat:-22.80,lon:-43.37,ip:"10.10.60.62",baciaId:"guandu"},
+  {n:"São José de Ubá",lat:-21.35,lon:-41.94,ip:"10.10.60.63",baciaId:"paraiba"},
+  {n:"São José do Vale do Rio Preto",lat:-22.15,lon:-43.15,ip:"10.10.60.64",baciaId:"paraiba"},
+  {n:"São Pedro da Aldeia",lat:-22.84,lon:-42.10,ip:"10.10.60.65",baciaId:"lagunas"},
+  {n:"São Sebastião do Alto",lat:-21.95,lon:-42.13,ip:"10.10.60.66",baciaId:"paraiba"},
+  {n:"Sapucaia",lat:-21.99,lon:-43.13,ip:"10.10.60.67",baciaId:"paraiba"},
+  {n:"Saquarema",lat:-22.91,lon:-42.50,ip:"10.10.60.68",baciaId:"lagunas"},
+  {n:"Seropédica",lat:-22.74,lon:-43.70,ip:"10.10.60.69",baciaId:"guandu"},
+  {n:"Silva Jardim",lat:-22.65,lon:-42.38,ip:"10.10.60.70",baciaId:"sao_joao"},
+  {n:"Sumidouro",lat:-22.04,lon:-42.67,ip:"10.10.60.71",baciaId:"paraiba"},
+  {n:"Tanguá",lat:-22.72,lon:-42.70,ip:"10.10.60.72",baciaId:"piratininga"},
+  {n:"Teresópolis",lat:-22.41,lon:-42.96,ip:"10.10.60.73",baciaId:"paraiba"},
+  {n:"Trajano de Moraes",lat:-22.06,lon:-42.06,ip:"10.10.60.74",baciaId:"paraiba"},
+  {n:"Três Rios",lat:-22.11,lon:-43.21,ip:"10.10.60.75",baciaId:"paraiba"},
+  {n:"Valença",lat:-22.25,lon:-43.70,ip:"10.10.60.76",baciaId:"paraiba"},
+  {n:"Varre-Sai",lat:-20.93,lon:-41.86,ip:"10.10.60.77",baciaId:"paraiba"},
+  {n:"Vassouras",lat:-22.40,lon:-43.66,ip:"10.10.60.78",baciaId:"guandu"},
+  {n:"Volta Redonda",lat:-22.52,lon:-44.10,ip:"10.10.60.79",baciaId:"guandu"}
+];
+
+const PONTOS_BACIAS_RADAR = [
+  { rh: 'RH I', nome: 'Baía da Ilha Grande', lat: -23.05, lon: -44.35 },
+  { rh: 'RH II', nome: 'Guandu', lat: -22.65, lon: -43.70 },
+  { rh: 'RH III', nome: 'Médio Paraíba do Sul', lat: -22.45, lon: -44.15 },
+  { rh: 'RH IV', nome: 'Piabanha', lat: -22.35, lon: -43.05 },
+  { rh: 'RH V', nome: 'Baía de Guanabara', lat: -22.75, lon: -43.15 },
+  { rh: 'RH VI', nome: 'Lagos São João', lat: -22.85, lon: -42.30 },
+  { rh: 'RH VII', nome: 'Rio Dois Rios', lat: -22.00, lon: -42.35 },
+  { rh: 'RH VIII', nome: 'Macaé e das Ostras', lat: -22.30, lon: -41.95 },
+  { rh: 'RH IX', nome: 'Baixo Paraíba do Sul', lat: -21.55, lon: -41.45 }
+];
+
+const ESTADO_CLIMA_AUTOMATICO_92 = {
+  atualizadoEm: null,
+  statusRede: "Iniciando automação 24h (7 dias + check-up)...",
+  rainviewerHost: "https://tilecache.rainviewer.com",
+  rainviewerFrames: [],
+  goesStatus: "GOES-19 GEOCOLOR / IR ATIVO (NOAA NESDIS)",
+  municipios: {},
+  resumoCriticoRJ: []
+};
+
+const PERFIS_VOZ_OFICIAIS = [
+  { id: 'sarah', nome: 'Sarah', cargo: 'Analista Clima & Campo', pitch: 1.00, rate: 1.02, volume: 1.0, pausaFrase: 320, variacao: 0.02, cor: '#FF6B6B', saudacao: `Núcleo ${DNA_NUCLEO_NOME} ativo no ${TITULO_OFICIAL_RARU}.` },
+  { id: 'brenda', nome: 'Brenda', cargo: 'Comentarista Meteorológica', pitch: 1.18, rate: 1.06, volume: 1.0, pausaFrase: 280, variacao: 0.06, cor: '#FFD93D', saudacao: `Radar, GOES-19 e projeção de 7 dias no ar com ${DNA_NUCLEO_NOME}.` },
+  { id: 'milane', nome: 'Milane', cargo: 'Atendimento Comunitário', pitch: 1.14, rate: 1.00, volume: 0.96, pausaFrase: 360, variacao: 0.04, cor: '#6BCB77', saudacao: 'Oi. Estou aqui para passar o tempo de hoje e os próximos 7 dias.' },
+  { id: 'lorrane', nome: 'Lorrane', cargo: 'Radialista de Alerta', pitch: 0.90, rate: 0.96, volume: 0.94, pausaFrase: 380, variacao: 0.02, cor: '#4D96FF', saudacao: `Leitura clara e contínua ativa com ${DNA_NUCLEO_NOME}.` },
+  { id: 'kailane', nome: 'Kailane', cargo: 'Apresentadora de Telemetria', pitch: 1.04, rate: 1.01, volume: 1.0, pausaFrase: 310, variacao: 0.03, cor: '#9B5DE5', saudacao: `Monitorando os 92 municípios do RJ no ${NOME_SISTEMA_COMPLETO}.` },
+  { id: 'elza', nome: 'Elza', cargo: 'Orientação Preventiva', pitch: 0.86, rate: 0.95, volume: 0.95, pausaFrase: 400, variacao: 0.01, cor: '#F15BB5', saudacao: 'Atenção e prevenção. Vamos direto ao ponto.' }
+];
+
+let globalSaudacaoEmitida = false;
+let cachedPtVoices = [];
+let raruSpeechToken = 0;
+let raruSpeechTimer = null;
+let raruSpeakingListener = null;
+
+function setGlobalSpeaking(val) {
+  if (typeof raruSpeakingListener === "function") { try { raruSpeakingListener(Boolean(val)); } catch (e) {} }
+}
+function avaliarRiscoMeteorologico(chuvaMm = 0, probChuva = 0, ventoKmh = 0, rajadaKmh = 0) {
+  const ch = Number(chuvaMm) || 0, pr = Number(probChuva) || 0, vn = Math.max(Number(ventoKmh) || 0, Number(rajadaKmh) || 0);
+  if (ch >= 15 || vn >= 65) return { nivel: "R4 - EVACUAÇÃO / SEVERO", severidade: "CRÍTICO" };
+  if (ch >= 5 || pr >= 75 || vn >= 45) return { nivel: "R3 - ALTO / ENXURRADA", severidade: "ALTO" };
+  if (ch >= 1 || pr >= 45 || vn >= 30) return { nivel: "R2 - MODERADO / ATENÇÃO", severidade: "MODERADO" };
+  return { nivel: "R1 - BAIXO / PREVENTIVO", severidade: "ESTÁVEL" };
+}
+function limparTextoParaFala(texto) {
+  return String(texto || "").replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim();
+}
+function falarImitada(texto, perfilId = 'sarah') {
+  if (!("speechSynthesis" in window)) return;
+  const limpo = limparTextoParaFala(texto);
+  if (!limpo) return;
+  const perfil = PERFIS_VOZ_OFICIAIS.find(p => p.id === perfilId) || PERFIS_VOZ_OFICIAIS[0];
+  raruSpeechToken += 1;
+  const meuToken = raruSpeechToken;
+  if (raruSpeechTimer) clearTimeout(raruSpeechTimer);
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  setGlobalSpeaking(true);
+  try {
+    const u = new SpeechSynthesisUtterance(limpo);
+    u.lang = "pt-BR";
+    u.pitch = perfil.pitch;
+    u.rate = perfil.rate;
+    u.volume = perfil.volume;
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    if (voices.length) cachedPtVoices = voices;
+    const pt = cachedPtVoices.find(v => (v.lang || "").toLowerCase().includes("pt"));
+    if (pt) u.voice = pt;
+    const fim = () => { if (meuToken === raruSpeechToken) setGlobalSpeaking(false); };
+    u.onend = fim; u.onerror = fim;
+    window.speechSynthesis.speak(u);
+    raruSpeechTimer = setTimeout(fim, Math.max(2500, limpo.length * 80));
+  } catch (e) { setGlobalSpeaking(false); }
+}
+window.falarImitada = falarImitada;
+
+async function sincronizarTelemetria92RJ(onComplete = null) {
+  try {
+    const lats = MUNICIPIOS_92.map(c => c.lat).join(',');
+    const lons = MUNICIPIOS_92.map(c => c.lon).join(',');
+    const urlClima = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,surface_pressure&hourly=temperature_2m,precipitation_probability,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&timezone=America%2FSao_Paulo&forecast_days=7`;
+    const [resClima, resRadar] = await Promise.allSettled([
+      fetch(urlClima).then(r => r.json()),
+      fetch("https://api.rainviewer.com/public/weather-maps.json").then(r => r.json())
+    ]);
+    if (resRadar.status === "fulfilled" && resRadar.value) {
+      const rvData = resRadar.value;
+      const past = (rvData && rvData.radar && rvData.radar.past) || [];
+      const nowcast = (rvData && rvData.radar && rvData.radar.nowcast) || [];
+      ESTADO_CLIMA_AUTOMATICO_92.rainviewerHost = rvData.host || "https://tilecache.rainviewer.com";
+      ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames = [...past, ...nowcast];
+    }
+    if (resClima.status === "fulfilled" && resClima.value) {
+      const arr = Array.isArray(resClima.value) ? resClima.value : [resClima.value];
+      const hora = new Date().getHours();
+      const mapa = {};
+      const listaResumo = [];
+      arr.forEach((item, i) => {
+        const c = MUNICIPIOS_92[i];
+        if (!c || !item || !item.current) return;
+        const tempNum = item.current.temperature_2m;
+        const chuvaNum = item.current.precipitation != null ? item.current.precipitation : 0;
+        const probNum = (item.hourly && item.hourly.precipitation_probability && item.hourly.precipitation_probability[hora]) || 0;
+        const ventoNum = item.current.wind_speed_10m != null ? item.current.wind_speed_10m : 0;
+        const rajadaNum = item.current.wind_gusts_10m != null ? item.current.wind_gusts_10m : ventoNum;
+        const umiNum = item.current.relative_humidity_2m != null ? item.current.relative_humidity_2m : "--";
+        const pressaoNum = item.current.surface_pressure != null ? item.current.surface_pressure : "--";
+        const riscoObj = avaliarRiscoMeteorologico(chuvaNum, probNum, ventoNum, rajadaNum);
+        const dDaily = item.daily || {};
+        const forecast7d = (dDaily.time || []).slice(0, 7).map((dataDia, idxDia) => {
+          const tMax = (dDaily.temperature_2m_max && dDaily.temperature_2m_max[idxDia]) != null ? dDaily.temperature_2m_max[idxDia] : "--";
+          const tMin = (dDaily.temperature_2m_min && dDaily.temperature_2m_min[idxDia]) != null ? dDaily.temperature_2m_min[idxDia] : "--";
+          const pSum = (dDaily.precipitation_sum && dDaily.precipitation_sum[idxDia]) != null ? dDaily.precipitation_sum[idxDia] : 0;
+          const pProb = (dDaily.precipitation_probability_max && dDaily.precipitation_probability_max[idxDia]) != null ? dDaily.precipitation_probability_max[idxDia] : 0;
+          const rMax = (dDaily.wind_gusts_10m_max && dDaily.wind_gusts_10m_max[idxDia]) != null ? dDaily.wind_gusts_10m_max[idxDia] : ((dDaily.wind_speed_10m_max && dDaily.wind_speed_10m_max[idxDia]) || 0);
+          const rDia = avaliarRiscoMeteorologico(pSum / 4, pProb, 0, rMax);
+          return { data: dataDia, tMin, tMax, chuvaTotalMm: pSum, probMaxPct: pProb, rajadaMaxKmh: rMax, risco: rDia.nivel };
+        });
+        const registro = { nome: c.n, temp: `${tempNum}°C`, tempNum, umi: `${umiNum}%`, chuva: `${chuvaNum} mm`, chuvaNum, probChuva: `${probNum}%`, probNum, vento: `${ventoNum} km/h`, ventoNum, rajada: `${rajadaNum} km/h`, rajadaNum, pressao: pressaoNum, risco: riscoObj.nivel, severidade: riscoObj.severidade, riscoObj, condicao: riscoObj.severidade === "CRÍTICO" ? "ALERTA SEVERO" : riscoObj.severidade === "ALTO" ? "ALERTA ALTO" : riscoObj.severidade === "MODERADO" ? "ATENÇÃO" : "ESTÁVEL", hourly: item.hourly, forecast7d };
+        mapa[c.n] = registro;
+        listaResumo.push(registro);
+      });
+      listaResumo.sort((a, b) => (b.chuvaNum * 10 + b.probNum) - (a.chuvaNum * 10 + a.probNum));
+      ESTADO_CLIMA_AUTOMATICO_92.municipios = mapa;
+      ESTADO_CLIMA_AUTOMATICO_92.resumoCriticoRJ = listaResumo;
+      ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      ESTADO_CLIMA_AUTOMATICO_92.statusRede = `92 MUNICÍPIOS + 7D + GOES-19 + RAINVIEWER (${DNA_NUCLEO_NOME})`;
+    }
+  } catch (e) { ESTADO_CLIMA_AUTOMATICO_92.statusRede = "MODO RESILIÊNCIA / CACHE ATIVO"; }
+  if (onComplete) onComplete(ESTADO_CLIMA_AUTOMATICO_92);
+}
+
+async function chamarSarah(mensagensHistorico, municipioAtual, bairroAtual, abaAtual, userName = "") {
+  const sys = `Você é o ROBOT SARAH SYSTEM RARU (${NOME_SISTEMA_COMPLETO}) em ${bairroAtual} (${municipioAtual}), aba ${abaAtual}, operador ${userName || "não informado"}. Responda de forma direta, objetiva e sem markdown.`;
+  try {
+    const r = await fetch(SARAH_PROXY_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: [{ role: "system", content: sys }, ...mensagensHistorico], temperature: 0.7, max_tokens: 450 }) });
+    const d = await r.json();
+    const txt = d && d.choices && d.choices[0] && d.choices[0].message && (d.choices[0].message.content || d.choices[0].message.reasoning_content);
+    if (txt && txt.trim()) { globalSaudacaoEmitida = true; return limparTextoParaFala(txt); }
+  } catch (e) {}
+  return `Em ${municipioAtual} (${bairroAtual}), telemetria ativa. Como posso ajudar?`;
+}
+
+function Ic({ d, size = 16, color = "currentColor", sw = 2 }) {
+  const paths = Array.isArray(d) ? d.map((p, i) => h("path", { key: i, d: p })) : h("path", { d });
+  return h("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: sw, strokeLinecap: "round", strokeLinejoin: "round", style: { flexShrink: 0, display: 'inline-block', verticalAlign: 'middle' } }, paths);
+}
+const IconDashboard = (p) => h(Ic, Object.assign({}, p, { d: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"] }));
+const IconRadar = (p) => h(Ic, Object.assign({}, p, { d: ["M12 2a10 10 0 1 0 10 10", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10", "M2 12h20"] }));
+const IconVistoria = (p) => h(Ic, Object.assign({}, p, { d: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M16 13H8", "M16 17H8"] }));
+const IconEstacao = (p) => h(Ic, Object.assign({}, p, { d: ["M4 14a8 8 0 0 1 16 0", "M7 14a5 5 0 0 1 10 0", "M12 14v7", "M8 21h8"] }));
+const IconAlquino = (p) => h(Ic, Object.assign({}, p, { d: ["M12 2v4", "M12 18v4", "M4.93 4.93l2.83 2.83", "M16.24 16.24l2.83 2.83", "M2 12h4", "M18 12h4", "M4.93 19.07l2.83-2.83", "M16.24 7.76l2.83-2.83"] }));
+const IconBalanca = (p) => h(Ic, Object.assign({}, p, { d: ["M12 3v18", "M5 8l7-5 7 5", "M5 8l-3 7a4 4 0 0 0 8 0L5 8zm14 0l-3 7a4 4 0 0 0 8 0l-5-7z"] }));
+const IconVideos = (p) => h(Ic, Object.assign({}, p, { d: ["M23 7l-7 5 7 5V7z", "M1 5h15v14H1z"] }));
+const IconAdmin = (p) => h(Ic, Object.assign({}, p, { d: ["M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z", "M12 11v6", "M12 9h.01"] }));
+const IconExpand = (p) => h(Ic, Object.assign({}, p, { d: ["M15 3h6v6", "M9 21H3v-6", "M21 3l-7 7", "M3 21l7-7"] }));
+const IconChameleon = (p) => h(Ic, Object.assign({}, p, { d: ["M19 12c0-3.8-3.1-7-7-7-3.4 0-6.2 2.4-6.8 5.6L2 12l3.2 1.4C5.8 16.6 8.6 19 12 19c3.9 0 7-3.2 7-7z", "M9.5 10.5h.01", "M14 9l3-2"] }));
+
+function EscudoRaruSVG({ size = 18, color = "#00F2FE" }) {
+  return h("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: "2.1", strokeLinecap: "round", strokeLinejoin: "round" },
+    h("path", { d: "M12 2L4 5.5v6.5c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11V5.5L12 2z" }),
+    h("path", { d: "M12 7v10" }),
+    h("path", { d: "M8.5 11.5L12 8l3.5 3.5" })
+  );
+}
+
+function SarahVectorAvatar() {
+  return h("svg", { viewBox: "0 0 100 100", className: "w-full h-full", fill: "none" },
+    h("circle", { cx: "50", cy: "50", r: "46", fill: "#040D1A", stroke: "#00F2FE", strokeWidth: "1.5" }),
+    h("circle", { cx: "50", cy: "50", r: "10", fill: "#00F2FE", className: "molecule-node-pulse" }),
+    h("circle", { cx: "50", cy: "24", r: "4.5", fill: "#00FF9D" }),
+    h("circle", { cx: "73", cy: "63", r: "4.5", fill: "#FF9100" }),
+    h("circle", { cx: "27", cy: "63", r: "4.5", fill: "#38BDF8" })
+  );
+}
+
+function SarahFabButton({ openSarahChat, isSpeaking }) {
+  return h("div", { className: "fixed bottom-24 right-4 z-50 flex items-center justify-center" },
+    h("button", { type: "button", onClick: openSarahChat, className: `relative w-12 h-12 rounded-full bg-deepSpace border-2 border-cyberCyan flex items-center justify-center cursor-pointer ${isSpeaking ? 'speaking' : ''}`, title: `Abrir ${DNA_NUCLEO_NOME}` },
+      h("div", { className: "w-10 h-10 rounded-full overflow-hidden flex items-center justify-center" }, h(SarahVectorAvatar))
+    )
+  );
+}
+
+function FaixaMarqueeConstante({ texto, velocidadePxPorSeg = 72, className = "" }) {
+  const trackRef = useRef(null), itemRef = useRef(null);
+  useEffect(() => {
+    const calibrar = () => {
+      const track = trackRef.current, item = itemRef.current;
+      if (!track || !item) return;
+      const largura = item.getBoundingClientRect().width;
+      if (!largura) return;
+      const dist = largura + 36;
+      track.style.setProperty("--marquee-distancia", `${dist}px`);
+      track.style.setProperty("--marquee-duracao", `${Math.max(8, dist / velocidadePxPorSeg).toFixed(2)}s`);
+    };
+    const raf = requestAnimationFrame(calibrar);
+    window.addEventListener("resize", calibrar);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", calibrar); };
+  }, [texto, velocidadePxPorSeg]);
+  return h("div", { className: `raru-marquee-viewport ${className}` },
+    h("div", { ref: trackRef, className: "raru-marquee-track" },
+      h("span", { ref: itemRef, className: "raru-marquee-item permitir-selecao" }, texto),
+      h("span", { className: "raru-marquee-item permitir-selecao", "aria-hidden": "true" }, texto)
+    )
+  );
+}
+
+function VistoriaModulo({ municipioSel, onSelecionarMunicipio, showToast }) {
+  const containerRef = useRef(null);
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    let desmontado = false, rascunhoTimer = null, toastTimer = null;
+    const qs = id => root.querySelector("#" + id);
+    const setText = (id, t) => { const e = qs(id); if (e) e.textContent = String(t || ""); };
+    const setStyle = (id, css) => { const e = qs(id); if (e) Object.assign(e.style, css); };
+    const agora = () => new Date().toLocaleString("pt-BR");
+    const codData = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`; };
+    const ROT_RISCO = { 1: "R1 - Baixo", 2: "R2 - Médio", 3: "R3 - Alto", 4: "R4 - Máximo" };
+    const TIPOS = [
+      { grupo: "MANUTENÇÃO / ZELADORIA URBANA", itens: ["MATO ALTO", "BUEIRO ENTUPIDO", "BUEIRO SEM TAMPA", "PODA DE ÁRVORE", "BURACOS NA VIA", "DESCARTE IRREGULAR DE LIXO"] },
+      { grupo: "ALERTA / RISCO SOCIOAMBIENTAL", itens: ["ALAGAMENTO", "ENXURRADA", "INUNDAÇÃO / RIO CHEIO", "DESLIZAMENTO", "RISCO DE DESABAMENTO", "EROSÃO / TALUDE"] }
+    ];
+    const FRENTES = ["Projeto Cidadão Sensor - Baixada Fluminense", "Grupo Comunitário A Chave da Esperança - Sebinho", "Bom Dia Comunidade - Mesquita/RJ"];
+    const K = { rascunho: "raru_nexus_mod_vist_rascunho", lista: "raru_nexus_mod_vist_boletins", sessao: "raru_nexus_mod_vist_sessao", cor: "raru_nexus_mod_vist_cor" };
+    const munInicial = (municipioSel && MUNICIPIOS_92.find(x => x.n === municipioSel.n)) || MUNICIPIOS_92[0];
+    const st = { stream: null, track: null, zoom: 1, foto: "", fotoCarimbada: "", hashFoto: "", gps: null, clima: null, umidade: null, vento: 0, chuva: 0, riscos: [], tiposSel: [], selMun: munInicial, selFrente: FRENTES[0], nomeAss: "", cpfAss: "", matAss: "", dataHoraAss: "", hashAss: "", sessao: [] };
+
+    const notificar = (msg) => {
+      if (desmontado) return;
+      if (typeof showToast === "function") showToast(msg);
+      const e = qs("toastAviso");
+      if (!e) return;
+      e.textContent = msg; e.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { if (!desmontado && e) e.style.display = "none"; }, 3000);
+    };
+    const carregarLista = () => { try { const a = JSON.parse(localStorage.getItem(K.lista) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    const salvarRascunho = () => {
+      if (desmontado) return;
+      try {
+        localStorage.setItem(K.rascunho, JSON.stringify({ mun: st.selMun.n, frente: st.selFrente, bairro: qs("bairro")?.value || "", rua: qs("rua")?.value || "", ref: qs("ref")?.value || "", obs: qs("obs")?.value || "", foto: st.foto, fotoCarimbada: st.fotoCarimbada, hash: st.hashFoto, gps: st.gps, riscos: st.riscos, tiposSel: st.tiposSel, nomeAss: st.nomeAss, cpfAss: st.cpfAss, matAss: st.matAss, dataHoraAss: st.dataHoraAss, hashAss: st.hashAss }));
+      } catch (e) {}
+    };
+    const agendarSalvar = () => { if (rascunhoTimer) clearTimeout(rascunhoTimer); rascunhoTimer = setTimeout(salvarRascunho, 250); };
+
+    const sha256Txt = async (s) => {
+      try {
+        const b = new TextEncoder().encode(s);
+        const h = await crypto.subtle.digest("SHA-256", b);
+        return Array.from(new Uint8Array(h)).map(x => x.toString(16).padStart(2, "0")).join("");
+      } catch (e) { return "sha256-local-" + Date.now(); }
+    };
+
+    const montarHUD = (cor = "#00F2FE") => {
+      const hud = qs("hud"); if (!hud) return;
+      hud.innerHTML = "";
+      [["top:10px;left:10px",`border-top:3px solid ${cor};border-left:3px solid ${cor}`],["top:10px;right:10px",`border-top:3px solid ${cor};border-right:3px solid ${cor}`],["bottom:10px;left:10px",`border-bottom:3px solid ${cor};border-left:3px solid ${cor}`],["bottom:10px;right:10px",`border-bottom:3px solid ${cor};border-right:3px solid ${cor}`]].forEach(([p, b]) => {
+        const d = document.createElement("div"); d.className = "hud-corner"; d.style.cssText = `${p};${b}`; hud.appendChild(d);
+      });
+      hud.innerHTML += `<div class="hud-centro"><div class="anel" style="border-color:${cor}"></div><div class="anel2" style="border-color:${cor}"></div><div class="cruz-h"></div><div class="cruz-v"></div><div class="ponto" style="background:${cor}"></div></div><div class="grade"></div>`;
+    };
+
+    const renderSessao = () => {
+      const box = qs("boxSessao");
+      setText("badgeSessao", `${st.sessao.length} boletim(ns) na sessão`);
+      if (!box) return;
+      box.innerHTML = st.sessao.length ? "" : '<div style="font-size:11px;color:#94a3b8">Nenhum boletim na sessão ainda.</div>';
+      st.sessao.forEach((b, i) => {
+        const d = document.createElement("div");
+        d.style.cssText = "background:#030712;border:1px solid rgba(0,242,254,.25);border-radius:10px;padding:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
+        d.innerHTML = `<span style="font-size:11px;color:#00ff9d;font-weight:800">${b.codigo} - ${b.bairro || b.mun}</span><button type="button" class="btn btn-cyan btn-small" data-i="${i}">Abrir</button>`;
+        d.querySelector("button").onclick = () => { if (qs("relatorio")) qs("relatorio").value = b.texto; setText("tipoDocAtivo", b.codigo); };
+        box.appendChild(d);
+      });
+    };
+
+    const renderLista = () => {
+      const box = qs("listaVistorias"), arr = carregarLista();
+      setText("contVistorias", `${arr.length} registros`);
+      if (!box) return;
+      box.innerHTML = arr.length ? "" : '<div style="font-size:11px;color:#94a3b8">Nenhum boletim salvo ainda.</div>';
+      arr.forEach((it) => {
+        const d = document.createElement("div");
+        d.style.cssText = "background:#030712;border:1px solid rgba(0,242,254,.2);border-radius:10px;padding:9px;margin-bottom:6px;font-size:11px";
+        d.innerHTML = `<b style="color:#00f2fe">${it.codigo || "BRP"} - ${it.mun}</b> <span style="color:#94a3b8">${it.data || ""}</span><div style="color:#e2e8f0;margin-top:2px">${it.bairro || ""} ${it.rua || ""}</div>`;
+        box.appendChild(d);
+      });
+    };
+
+    const syncRisco = () => {
+      Array.from(root.querySelectorAll(".chip.risco-comunitario")).forEach((b, i) => {
+        b.classList.toggle("ativo", i === 0 ? st.riscos.length === 0 : st.riscos.includes(i));
+      });
+      setText("riscosTexto", "Classificação: " + (st.riscos.length ? st.riscos.map(n => ROT_RISCO[n]).join(" | ") : "Sem risco identificado."));
+    };
+
+    const montarTipos = () => {
+      const box = qs("tiposBox"); if (!box) return;
+      box.innerHTML = "";
+      TIPOS.forEach(g => {
+        const t = document.createElement("div"); t.style.cssText = "font-size:10px;font-weight:900;color:#67e8f9;margin:8px 0 4px"; t.textContent = g.grupo; box.appendChild(t);
+        const grid = document.createElement("div"); grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px";
+        g.itens.forEach(item => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (st.tiposSel.includes(item) ? " ativo" : ""); b.textContent = item;
+          b.onclick = () => {
+            st.tiposSel = st.tiposSel.includes(item) ? st.tiposSel.filter(x => x !== item) : [...st.tiposSel, item];
+            b.classList.toggle("ativo", st.tiposSel.includes(item));
+            setText("tiposTexto", "Selecionados: " + (st.tiposSel.length ? st.tiposSel.join(", ") : "nenhum."));
+            salvarRascunho();
+          };
+          grid.appendChild(b);
+        });
+        box.appendChild(grid);
+      });
+    };
+
+    const montarSelects = () => {
+      const s = qs("selMun");
+      if (s) {
+        s.innerHTML = "";
+        MUNICIPIOS_92.forEach((m, i) => { const o = document.createElement("option"); o.value = m.n; o.textContent = `${String(i + 1).padStart(2, "0")}. ${m.n} (${m.baciaId} • ${m.ip})`; s.appendChild(o); });
+        s.value = st.selMun.n;
+        s.onchange = () => {
+          st.selMun = MUNICIPIOS_92.find(x => x.n === s.value) || MUNICIPIOS_92[0];
+          if (typeof onSelecionarMunicipio === "function") onSelecionarMunicipio(st.selMun);
+          salvarRascunho();
+        };
+      }
+      const sf = qs("selFrente");
+      if (sf) {
+        sf.innerHTML = "";
+        FRENTES.forEach(f => { const o = document.createElement("option"); o.value = f; o.textContent = f; sf.appendChild(o); });
+        sf.value = st.selFrente;
+        sf.onchange = () => { st.selFrente = sf.value; salvarRascunho(); };
+      }
+    };
+
+    const desligarCamera = () => {
+      if (st.stream) st.stream.getTracks().forEach(t => t.stop());
+      st.stream = null; st.track = null;
+      setStyle("video", { display: "none" }); setStyle("scanLine", { display: "none" });
+      qs("hud")?.classList.remove("on");
+      setText("statusCam", "Câmera desligada");
+    };
+
+    const ligarCamera = async () => {
+      try {
+        desligarCamera();
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        st.stream = s; st.track = s.getVideoTracks()[0] || null;
+        const v = qs("video"); if (v) { v.srcObject = s; v.style.display = "block"; }
+        setStyle("scanLine", { display: "block" }); qs("hud")?.classList.add("on");
+        setText("statusCam", "Câmera ativa");
+      } catch (e) { setText("statusCam", "Erro câmera: " + e.message); }
+    };
+
+    const aplicarFoto = async (u) => {
+      st.foto = u; st.hashFoto = "SHA-256: " + await sha256Txt(u.slice(0, 4000));
+      const p = qs("fotoPreview"); if (p) { p.src = u; p.style.display = "block"; }
+      setStyle("video", { display: "none" }); setStyle("scanLine", { display: "none" }); qs("hud")?.classList.remove("on");
+      setText("hashFoto", st.hashFoto);
+      salvarRascunho();
+    };
+
+    const capturarFoto = async () => {
+      const v = qs("video");
+      if (!st.stream || !v?.videoWidth) return notificar("Ligue a câmera primeiro.");
+      const cv = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight;
+      cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+      await aplicarFoto(cv.toDataURL("image/jpeg", 0.8));
+      notificar("Foto capturada e hash gerado.");
+    };
+
+    const pegarGPS = () => {
+      setText("gpsTexto", "GPS: buscando...");
+      if (!navigator.geolocation) return setText("gpsTexto", "GPS indisponível.");
+      navigator.geolocation.getCurrentPosition(
+        p => { st.gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy) }; setText("gpsTexto", `GPS: ${st.gps.lat.toFixed(6)}, ${st.gps.lon.toFixed(6)} (±${st.gps.acc}m)`); setText("hudStatusGps", `GPS: ${st.gps.lat.toFixed(3)}, ${st.gps.lon.toFixed(3)}`); salvarRascunho(); },
+        e => setText("gpsTexto", "GPS erro: " + e.message),
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    };
+
+    const pegarClima = async () => {
+      const m = st.selMun;
+      setText("climaTexto", `Clima: buscando ${m.n}...`);
+      try {
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${m.lat}&longitude=${m.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m`);
+        const j = await r.json(), cur = j.current || {};
+        st.clima = cur.temperature_2m; st.umidade = cur.relative_humidity_2m; st.chuva = cur.precipitation || 0; st.vento = cur.wind_speed_10m || 0;
+        setText("climaTexto", `${m.n}: ${st.clima}°C • Umid ${st.umidade}% • Chuva ${st.chuva}mm • Vento ${st.vento}km/h`);
+      } catch (e) { setText("climaTexto", "Falha ao consultar clima."); }
+    };
+
+    const gerarBoletim = async () => {
+      const codigo = `BRP-${codData()}-${String(st.sessao.length + 1).padStart(3, "0")}`;
+      const b = { codigo, data: agora(), mun: st.selMun.n, bairro: qs("bairro")?.value || "", rua: qs("rua")?.value || "", ref: qs("ref")?.value || "", obs: qs("obs")?.value || "", riscos: [...st.riscos], tipos: [...st.tiposSel], hash: st.hashFoto, nomeAss: st.nomeAss, dataHoraAss: st.dataHoraAss };
+      b.texto = `BOLETIM ${b.codigo} | ${b.data}\nMunicípio: ${b.mun} (${st.selMun.baciaId} • ${st.selMun.ip})\nLocal: ${b.bairro} - ${b.rua} (${b.ref})\nRiscos: ${b.riscos.map(n => ROT_RISCO[n]).join(", ") || "Sem risco"}\nOcorrências: ${b.tipos.join(", ") || "Nenhuma"}\nObs: ${b.obs || "Nenhuma"}\n${b.hash || "Hash pendente"}\nAssinatura: ${b.nomeAss || "Pendente"}`;
+      st.sessao.push(b);
+      try { localStorage.setItem(K.sessao, JSON.stringify(st.sessao)); } catch (e) {}
+      const arr = carregarLista(); arr.unshift(b);
+      try { localStorage.setItem(K.lista, JSON.stringify(arr.slice(0, 20))); } catch (e) {}
+      if (qs("relatorio")) qs("relatorio").value = b.texto;
+      setText("tipoDocAtivo", b.codigo);
+      renderSessao(); renderLista();
+      notificar(`${codigo} gerado e salvo.`);
+    };
+
+    const assinar = async () => {
+      const nome = (qs("nomeAss")?.value || "").trim();
+      if (!nome) return notificar("Informe o nome do responsável.");
+      st.nomeAss = nome; st.cpfAss = (qs("cpfAss")?.value || "").trim(); st.matAss = (qs("matAss")?.value || "").trim(); st.dataHoraAss = agora();
+      st.hashAss = await sha256Txt(`${nome}|${st.dataHoraAss}`);
+      setText("statusAss", `Assinado por ${nome} (${st.dataHoraAss})`);
+      salvarRascunho();
+    };
+
+    const carregarRascunho = () => {
+      let cor = "#00F2FE";
+      try { const c = localStorage.getItem(K.cor); if (c) cor = c; } catch (e) {}
+      setStyle("scanLine", { background: `linear-gradient(90deg,transparent,${cor} 50%,transparent)` });
+      montarHUD(cor);
+      try {
+        const d = JSON.parse(localStorage.getItem(K.rascunho) || "null"); if (!d) return;
+        if (d.mun) { st.selMun = MUNICIPIOS_92.find(x => x.n === d.mun) || MUNICIPIOS_92[0]; if (qs("selMun")) qs("selMun").value = st.selMun.n; }
+        ["bairro", "rua", "ref", "obs"].forEach(id => { if (d[id] && qs(id)) qs(id).value = d[id]; });
+        if (d.foto) { st.foto = d.foto; const p = qs("fotoPreview"); if (p) { p.src = d.foto; p.style.display = "block"; } }
+        if (d.hash) { st.hashFoto = d.hash; setText("hashFoto", d.hash); }
+        st.riscos = Array.isArray(d.riscos) ? d.riscos : []; syncRisco();
+        st.tiposSel = Array.isArray(d.tiposSel) ? d.tiposSel : []; montarTipos();
+        st.nomeAss = d.nomeAss || ""; st.dataHoraAss = d.dataHoraAss || "";
+        if (st.nomeAss) setText("statusAss", `Assinado por ${st.nomeAss} (${st.dataHoraAss})`);
+      } catch (e) {}
+      try { const s = JSON.parse(localStorage.getItem(K.sessao) || "[]"); if (Array.isArray(s)) st.sessao = s; } catch (e) {}
+    };
+
+    montarSelects(); montarTipos(); carregarRascunho(); syncRisco(); renderSessao(); renderLista();
+
+    const on = (id, fn) => { const e = qs(id); if (e) e.onclick = fn; };
+    on("btnGPS", pegarGPS); on("btnClima", pegarClima); on("btnLigarCam", ligarCamera); on("btnDesligarCam", desligarCamera);
+    on("btnCapturar", capturarFoto); on("btnAssinar", assinar); on("btnGerarBoletim", gerarBoletim);
+    on("btnCopiar", () => { const t = qs("relatorio")?.value || ""; if (t && navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); notificar("Relatório copiado."); });
+    const up = qs("uploadFoto"); if (up) up.onchange = () => { const f = up.files && up.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => aplicarFoto(String(r.result || "")); r.readAsDataURL(f); };
+    const co = qs("corScanner"); if (co) co.oninput = () => { try { localStorage.setItem(K.cor, co.value); } catch (e) {} montarHUD(co.value); setStyle("scanLine", { background: `linear-gradient(90deg,transparent,${co.value} 50%,transparent)` }); };
+    Array.from(root.querySelectorAll(".chip.risco-comunitario")).forEach((b, i) => { b.onclick = () => { st.riscos = i === 0 ? [] : st.riscos.includes(i) ? st.riscos.filter(x => x !== i) : [...st.riscos, i]; syncRisco(); salvarRascunho(); }; });
+    ["bairro", "rua", "ref", "obs"].forEach(id => { const e = qs(id); if (e) e.oninput = agendarSalvar; });
+
+    return () => { desmontado = true; clearTimeout(rascunhoTimer); clearTimeout(toastTimer); desligarCamera(); };
+  }, [municipioSel]);
+
+  return h("div", { ref: containerRef, id: "vistoriaRoot", className: "w-full max-w-5xl mx-auto" },
+    h("div", { className: "topo" },
+      h("div", null, h("h2", null, "CIDADÃO SENSOR — VISTORIA E OCORRÊNCIAS PARTICIPATIVAS"), h("small", null, `${NOME_SISTEMA_COMPLETO} • 92 Municípios RJ • SHA-256`)),
+      h("div", { className: "hud-bar", style: { margin: 0 } },
+        h("span", { className: "hud-pill" }, "92 MUN. RJ"),
+        h("span", { id: "hudStatusGps", className: "hud-pill" }, "GPS: PENDENTE"),
+        h("span", { id: "badgeSessao", className: "hud-pill" }, "0 boletim(ns) na sessão")
+      )
+    ),
+    h("div", { className: "card" },
+      h("h3", null, "1. Território, Frente e Clima"),
+      h("div", { className: "grid2" },
+        h("div", null, h("label", { htmlFor: "selMun" }, "Município (RJ)"), h("select", { id: "selMun" })),
+        h("div", null, h("label", { htmlFor: "selFrente" }, "Frente / Coletivo"), h("select", { id: "selFrente" })),
+        h("div", null, h("label", { htmlFor: "bairro" }, "Bairro / Comunidade"), h("input", { id: "bairro", placeholder: "Ex.: Rocha Sobrinho / Sebinho" })),
+        h("div", null, h("label", { htmlFor: "rua" }, "Rua / Logradouro"), h("input", { id: "rua", placeholder: "Ex.: Rua Amazonas" })),
+        h("div", null, h("label", { htmlFor: "ref" }, "Referência"), h("input", { id: "ref" })),
+        h("div", null, h("label", { htmlFor: "obs" }, "Observações"), h("input", { id: "obs" }))
+      ),
+      h("div", { className: "linha-acoes" },
+        h("button", { type: "button", id: "btnGPS", className: "btn btn-cyan" }, "Capturar GPS"),
+        h("button", { type: "button", id: "btnClima", className: "btn btn-green" }, "Pegar clima agora")
+      ),
+      h("div", { id: "gpsTexto", style: { fontSize: 11, color: "#cbd5e1", marginTop: 8 } }, "GPS: aguardando."),
+      h("div", { id: "climaTexto", style: { fontSize: 11, color: "#cbd5e1", marginTop: 4 } }, "Clima: aguardando.")
+    ),
+    h("div", { className: "card" },
+      h("h3", null, "2. Câmera e Scanner HUD"),
+      h("div", { className: "grid2", style: { marginBottom: 8 } },
+        h("div", null, h("label", { htmlFor: "corScanner" }, "Cor do HUD"), h("input", { id: "corScanner", type: "color", defaultValue: "#00F2FE", style: { height: 38, padding: 3 } }))
+      ),
+      h("div", { className: "cam-box" },
+        h("video", { id: "video", playsInline: true, autoPlay: true, muted: true }),
+        h("img", { id: "fotoPreview", className: "foto-prev", alt: "Prévia" }),
+        h("div", { id: "scanLine", className: "scan-line" }),
+        h("div", { id: "hud", className: "hud-cam" })
+      ),
+      h("div", { className: "linha-acoes" },
+        h("button", { type: "button", id: "btnLigarCam", className: "btn btn-cyan" }, "Ligar câmera"),
+        h("button", { type: "button", id: "btnCapturar", className: "btn btn-green" }, "Capturar foto"),
+        h("button", { type: "button", id: "btnDesligarCam", className: "btn btn-ghost" }, "Desligar"),
+        h("label", { htmlFor: "uploadFoto", className: "btn btn-amber", style: { margin: 0 } }, "Enviar foto"),
+        h("input", { id: "uploadFoto", type: "file", accept: "image/*", style: { display: "none" } })
+      ),
+      h("div", { id: "statusCam", style: { fontSize: 11, color: "#94a3b8", marginTop: 6 } }, "Aguardando câmera"),
+      h("div", { id: "hashFoto", className: "hash-txt" }, "Hash SHA-256: pendente")
+    ),
+    h("div", { className: "card" },
+      h("h3", null, "3. Classificação (R1–R4) e Ocorrências"),
+      h("div", { className: "chips" },
+        h("button", { type: "button", className: "chip risco-comunitario" }, "Sem risco"),
+        h("button", { type: "button", className: "chip risco-comunitario" }, "R1"),
+        h("button", { type: "button", className: "chip risco-comunitario" }, "R2"),
+        h("button", { type: "button", className: "chip risco-comunitario" }, "R3"),
+        h("button", { type: "button", className: "chip risco-comunitario" }, "R4")
+      ),
+      h("div", { id: "riscosTexto", style: { fontSize: 11, color: "#67e8f9", marginTop: 8 } }),
+      h("div", { id: "tiposBox" }),
+      h("div", { id: "tiposTexto", style: { fontSize: 11, color: "#cbd5e1", marginTop: 6 } })
+    ),
+    h("div", { className: "card" },
+      h("h3", null, "4. Assinatura e Boletins"),
+      h("div", { className: "grid2" },
+        h("div", null, h("label", { htmlFor: "nomeAss" }, "Responsável"), h("input", { id: "nomeAss" })),
+        h("div", null, h("label", { htmlFor: "cpfAss" }, "Documento"), h("input", { id: "cpfAss" })),
+        h("div", null, h("label", { htmlFor: "matAss" }, "Matrícula"), h("input", { id: "matAss" }))
+      ),
+      h("div", { className: "linha-acoes" },
+        h("button", { type: "button", id: "btnAssinar", className: "btn btn-cyan" }, "Assinar"),
+        h("button", { type: "button", id: "btnGerarBoletim", className: "btn btn-green" }, "+ Gerar Boletim")
+      ),
+      h("div", { id: "statusAss", style: { fontSize: 11, color: "#cbd5e1", marginTop: 8 } }, "Assinatura pendente."),
+      h("div", { id: "boxSessao", style: { marginTop: 8 } }),
+      h("div", { style: { display: "flex", justifyContent: "space-between", marginTop: 10, marginBottom: 4 } }, h("span", { id: "tipoDocAtivo", style: { fontSize: 11, color: "#00ff9d", fontWeight: 800 } }, "Nenhum documento"), h("button", { type: "button", id: "btnCopiar", className: "btn btn-ghost btn-small" }, "Copiar")),
+      h("textarea", { id: "relatorio", className: "rel-area" })
+    ),
+    h("div", { className: "card" },
+      h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 } }, h("h3", { style: { margin: 0 } }, "5. Histórico Local"), h("span", { id: "contVistorias", className: "hud-pill" }, "0 registros")),
+      h("div", { id: "listaVistorias" })
+    ),
+    h("div", { id: "toastAviso", className: "toast" })
+  );
+}
+
+function RadarMeteorologicoModule({ municipioSel, onSelecionarMunicipio, perfilVozId, vozAtiva = true }) {
+  const [dados, setDados] = useState({});
+  const [status, setStatus] = useState('Conectando Open-Meteo...');
+  const [cidadeSel1, setCidadeSel1] = useState((municipioSel && municipioSel.n) || 'Mesquita');
+  const [cidadeSel2, setCidadeSel2] = useState('Nova Iguaçu');
+  const [modoVisualizacao, setModoVisualizacao] = useState('radar');
+  const [iframeKey, setIframeKey] = useState(0);
+  const chartTempRef = useRef(null), chartRainRef = useRef(null);
+
+  useEffect(() => { if (municipioSel && municipioSel.n) setCidadeSel1(municipioSel.n); }, [municipioSel]);
+  const corPorChuva = (p) => p >= 70 ? '#7C4DFF' : p >= 40 ? '#FF0055' : p >= 20 ? '#FFB703' : '#00FF9D';
+  const textoPorChuva = (p) => p >= 70 ? 'Muito forte' : p >= 40 ? 'Forte' : p >= 20 ? 'Moderada' : 'Fraca / Estável';
+
+  const desenharGraficoCanvas = (canvasRef, valores, cores, sufixo) => {
+    const cv = canvasRef.current; if (!cv) return;
+    const ctx = cv.getContext('2d'), W = cv.width = 340, H = cv.height = 140;
+    ctx.clearRect(0, 0, W, H);
+    const max = Math.max(...valores, 1), step = W / valores.length, horaAtual = new Date().getHours();
+    valores.forEach((v, i) => {
+      const hBar = (v / max) * (H - 35), x = i * step + 4;
+      const grad = ctx.createLinearGradient(0, H - hBar, 0, H);
+      grad.addColorStop(0, cores[0]); grad.addColorStop(1, cores[1]);
+      ctx.fillStyle = grad; ctx.fillRect(x, H - hBar - 20, step - 6, hBar);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(v + sufixo, x + (step / 2), H - hBar - 23);
+      ctx.fillStyle = '#00F2FE'; ctx.font = '600 8px monospace';
+      ctx.fillText(`${String((horaAtual + i) % 24).padStart(2, '0')}h`, x + (step / 2), H - 6);
+    });
+  };
+
+  useEffect(() => {
+    let ativo = true;
+    async function carregar() {
+      try {
+        const lats = MUNICIPIOS_92.map(c => c.lat).join(','), lons = MUNICIPIOS_92.map(c => c.lon).join(',');
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m&timezone=America%2FSao_Paulo&forecast_days=1`);
+        const j = await r.json(), arr = Array.isArray(j) ? j : [j], mapa = {}, hora = new Date().getHours();
+        arr.forEach((item, i) => {
+          const c = MUNICIPIOS_92[i]; if (!c || !item || !item.current) return;
+          mapa[c.n] = { temp: item.current.temperature_2m, umi: item.current.relative_humidity_2m, vento: item.current.wind_speed_10m, chuva: (item.hourly && item.hourly.precipitation_probability && item.hourly.precipitation_probability[hora]) || 0, hourly: item.hourly };
+        });
+        if (!ativo) return;
+        setDados(mapa); setStatus('Open-Meteo conectado · 92 municípios · Dados reais');
+      } catch (e) { if (ativo) setStatus('Sem conexão · Tentando de novo'); }
+    }
+    carregar();
+    const t = setInterval(carregar, 600000);
+    return () => { ativo = false; clearInterval(t); };
+  }, []);
+
+  useEffect(() => {
+    const hData = dados[cidadeSel1] && dados[cidadeSel1].hourly;
+    if (!hData) return;
+    const hNow = new Date().getHours(), temps = [], chuvas = [];
+    for (let i = 0; i < 12; i++) {
+      const idx = (hNow + i) % 24;
+      temps.push(Math.round((hData.temperature_2m && hData.temperature_2m[idx]) || 25));
+      chuvas.push((hData.precipitation_probability && hData.precipitation_probability[idx]) || 0);
+    }
+    setTimeout(() => {
+      desenharGraficoCanvas(chartTempRef, temps, ['#ff5252', '#ffca28'], '°C');
+      desenharGraficoCanvas(chartRainRef, chuvas, ['#7c4dff', '#29b6f6'], '%');
+    }, 80);
+  }, [cidadeSel1, dados, modoVisualizacao]);
+
+  const posRadar = (c) => ({ x: 7 + ((c.lon + 44.75) / 3.75) * 86, y: 7 + ((-20.9 - c.lat) / 2.35) * 86 });
+  const falar = (cNome) => { if (!vozAtiva) return; const d = dados[cNome]; if (d) falarImitada(`Em ${cNome}, ${d.temp} graus, chuva ${d.chuva} por cento, vento ${d.vento} km/h.`, perfilVozId || 'sarah'); };
+  const selecionarAlvo1 = (nomeCidade) => {
+    setCidadeSel1(nomeCidade);
+    const munObj = MUNICIPIOS_92.find(m => m.n === nomeCidade);
+    if (munObj && typeof onSelecionarMunicipio === "function") onSelecionarMunicipio(munObj);
+    falar(nomeCidade);
+  };
+  const d1 = dados[cidadeSel1], d2 = dados[cidadeSel2];
+
+  return h("div", { className: "space-y-4 w-full max-w-5xl mx-auto font-mono" },
+    h("div", { className: "rounded-[22px] border border-cyan-400/40 bg-[#02122A] p-4 space-y-3" },
+      h("div", { className: "flex justify-between items-start gap-2" },
+        h("h3", { className: "text-[15px] leading-tight font-black text-cyan-300 uppercase tracking-widest text-center flex-1" }, "Radar Meteorológico & Previsão Horária"),
+        h("span", { className: "text-[9px] text-emerald-400 font-bold shrink-0 pt-1" }, "GOES-19 • FLUXO ATIVO")
+      ),
+      h("p", { className: "text-[11px] text-slate-300 text-center" }, status),
+      h("div", { className: "grid grid-cols-2 gap-2" },
+        h("button", { type: "button", onClick: () => setModoVisualizacao('radar'), className: `cyber-button text-[10px] ${modoVisualizacao === 'radar' ? '!bg-cyan-400 !text-black' : ''}` }, "RADAR TÁTICO"),
+        h("button", { type: "button", onClick: () => setModoVisualizacao('satelite'), className: `cyber-button text-[10px] ${modoVisualizacao === 'satelite' ? '!bg-cyan-400 !text-black' : ''}` }, "SATÉLITE GOES-19 (HD)")
+      ),
+      h("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/40 p-3 rounded-xl border border-cyan-400/30" },
+        h("div", null, h("label", { className: "text-[8px] text-cyan-300 font-bold uppercase block" }, "Alvo Principal (1):"),
+          h("select", { value: cidadeSel1, onChange: e => selecionarAlvo1(e.target.value), className: "w-full bg-[#030712] text-white border border-cyan-400/40 rounded-xl p-2 text-xs font-bold" }, MUNICIPIOS_92.map((m, idx) => h("option", { key: idx, value: m.n }, m.n)))
+        ),
+        h("div", null, h("label", { className: "text-[8px] text-cyan-300 font-bold uppercase block" }, "Alvo Secundário (2):"),
+          h("select", { value: cidadeSel2, onChange: e => { setCidadeSel2(e.target.value); falar(e.target.value); }, className: "w-full bg-[#030712] text-white border border-cyan-400/40 rounded-xl p-2 text-xs font-bold" }, MUNICIPIOS_92.map((m, idx) => h("option", { key: idx, value: m.n }, m.n)))
+        )
+      ),
+      modoVisualizacao === 'radar' && h("div", { className: "relative w-full aspect-square rounded-full border-[3px] border-cyan-400/70 overflow-hidden mx-auto max-w-[380px]", style: { background: "radial-gradient(circle at 50% 50%, #0A2A4A 0%, #041830 55%, #020A1A 100%)" } },
+        h("div", { className: "absolute inset-0 pointer-events-none animate-radar-sweep", style: { background: "conic-gradient(from 0deg, rgba(0,255,255,0.45) 0deg, transparent 90deg)" } }),
+        PONTOS_BACIAS_RADAR.map(b => {
+          const p = posRadar(b);
+          return h("div", { key: b.rh, className: "absolute text-center cursor-pointer z-[6]", style: { left: p.x + "%", top: p.y + "%", transform: "translate(-50%,-50%)" }, onClick: () => selecionarAlvo1('Mesquita') },
+            h("div", { className: "mx-auto w-[12px] h-[12px] rotate-45 border-2 border-white rounded-[2px]", style: { background: '#00FF9D' } }),
+            h("span", { className: "text-[7px] px-1 rounded font-black", style: { background: "#00E676", color: "#02240F" } }, b.rh)
+          );
+        }),
+        MUNICIPIOS_92.map(c => {
+          const p = posRadar(c), d = dados[c.n], cor = d ? corPorChuva(d.chuva) : '#94A3B8', is1 = c.n === cidadeSel1, is2 = c.n === cidadeSel2;
+          return h("div", { key: c.n, onClick: () => selecionarAlvo1(c.n), className: "absolute text-center cursor-pointer z-[5]", style: { left: p.x + "%", top: p.y + "%", transform: "translate(-50%,-50%)" } },
+            h("div", { className: "mx-auto rounded-full border-2 border-white", style: { width: is1 || is2 ? 14 : 8, height: is1 || is2 ? 14 : 8, background: is1 ? "#00FF9D" : is2 ? "#00F2FE" : cor } }),
+            h("span", { className: "text-[7px] px-1 rounded whitespace-nowrap inline-block", style: { background: is1 || is2 ? "#002b18" : "rgba(0,0,0,.85)", color: is1 || is2 ? "#00FF9D" : "#fff" } }, c.n)
+          );
+        })
+      ),
+      modoVisualizacao === 'satelite' && h("div", { className: "relative w-full aspect-video rounded-2xl overflow-hidden border border-cyan-400/50 bg-black" },
+        h("iframe", { key: iframeKey, src: "https://www.star.nesdis.noaa.gov/GOES/fulldisk_band.php?sat=G19&band=GEOCOLOR&length=12&dim=1", title: "Satélite GOES-19 HD", className: "w-full h-full border-none", loading: "lazy" }),
+        h("button", { type: "button", onClick: () => setIframeKey(k => k + 1), className: "cyber-button text-[8px] py-1 px-2.5 absolute bottom-2 right-2" }, "AUTO-RESET")
+      ),
+      h("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3 pt-2" },
+        h("div", { className: "bg-black/80 p-3 rounded-xl border border-cyan-400/30" }, h("span", { className: "text-[9px] font-black text-cyan-300 block" }, `EVOLUÇÃO TÉRMICA (12H • ${cidadeSel1})`), h("canvas", { ref: chartTempRef, className: "w-full h-[140px] bg-[#030712] rounded-lg" })),
+        h("div", { className: "bg-black/80 p-3 rounded-xl border border-cyan-400/30" }, h("span", { className: "text-[9px] font-black text-cyan-300 block" }, "PROBABILIDADE DE PRECIPITAÇÃO (%)"), h("canvas", { ref: chartRainRef, className: "w-full h-[140px] bg-[#030712] rounded-lg" }))
+      ),
+      h("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]" },
+        h("div", { className: "bg-black/60 border border-emerald-400/40 rounded-xl p-2.5" }, h("b", { className: "text-emerald-400 block text-[10px]" }, `ALVO (1): ${cidadeSel1}`), h("span", { className: "text-white" }, d1 ? `${d1.temp}°C · Chuva ${d1.chuva}% (${textoPorChuva(d1.chuva)}) · Vento ${d1.vento} km/h` : 'Carregando...')),
+        h("div", { className: "bg-black/60 border border-cyan-400/40 rounded-xl p-2.5" }, h("b", { className: "text-cyan-300 block text-[10px]" }, `ALVO (2): ${cidadeSel2}`), h("span", { className: "text-white" }, d2 ? `${d2.temp}°C · Chuva ${d2.chuva}% (${textoPorChuva(d2.chuva)}) · Vento ${d2.vento} km/h` : 'Carregando...'))
+      )
+    )
+  );
+}
+
+function EstacaoGADEModule({ showToast, userName }) {
+  const [rotas, setRotas] = useState([]);
+  const [sosNome, setSosNome] = useState(userName || '');
+  const [statusSOS, setStatusSOS] = useState('');
+  useEffect(() => { try { const r = JSON.parse(window.safeStorage.get('rotasFugaReais', '[]')); setRotas(Array.isArray(r) ? r : []); } catch (e) {} }, []);
+  const sos = (tipo) => {
+    const msg = `[SOS - ${tipo}] ${NOME_SISTEMA_COMPLETO} • Nome: ${sosNome || 'Morador(a)'} • Mesquita RJ`;
+    if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+    setStatusSOS('Mensagem copiada para área de transferência.');
+    if (showToast) showToast('SOS copiado.');
+  };
+  return h("div", { className: "cyber-card space-y-4 font-mono max-w-4xl mx-auto w-full" },
+    h("h2", { className: "font-display text-sm font-black text-cyberCyan uppercase" }, "ESTAÇÃO DE SOBREVIVÊNCIA • GADE"),
+    h("div", { className: "bg-void/90 border border-rose-500/50 rounded-xl p-3 space-y-2" },
+      h("input", { value: sosNome, onChange: e => setSosNome(e.target.value), placeholder: "Seu nome", className: "w-full bg-deepSpace border border-cyberCyan/30 rounded-lg p-2 text-xs text-white" }),
+      h("div", { className: "grid grid-cols-2 gap-2" },
+        h("button", { type: "button", onClick: () => sos('PRECISO DE AJUDA'), className: "cyber-button-danger text-[10px]" }, "PRECISO DE AJUDA"),
+        h("button", { type: "button", onClick: () => sos('ESTOU BEM'), className: "cyber-button text-[10px]" }, "ESTOU BEM")
+      ),
+      statusSOS && h("div", { className: "text-[11px] text-emerald-400" }, statusSOS)
+    ),
+    h("div", { className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-3 space-y-2" },
+      h("div", { className: "text-xs font-black text-cyberCyan" }, `ROTAS DE FUGA ATIVAS (${rotas.length})`),
+      rotas.length ? rotas.map((r, i) => h("div", { key: i, className: "p-2 rounded bg-deepSpace text-xs" }, h("b", null, r.nome), " - ", r.endereco)) : h("div", { className: "text-xs text-slate-400" }, "Nenhuma rota cadastrada.")
+    )
+  );
+}
+
+function AdminVaultModule({ showToast, onClose, perfilVozId, setPerfilVozId }) {
+  const [rotas, setRotas] = useState(() => { try { return JSON.parse(window.safeStorage.get('rotasFugaReais', '[]')); } catch (e) { return []; } });
+  const [nome, setNome] = useState(''), [end, setEnd] = useState('');
+  const salvar = () => {
+    if (!nome.trim() || !end.trim()) return showToast('Informe nome e endereço.');
+    const next = [...rotas, { nome: nome.trim(), endereco: end.trim(), tipo: 'Ponto de Encontro' }];
+    setRotas(next); window.safeStorage.set('rotasFugaReais', JSON.stringify(next));
+    setNome(''); setEnd(''); showToast('Rota salva.');
+  };
+  return h("div", { className: "cyber-card space-y-4 font-mono max-w-4xl mx-auto w-full" },
+    h("div", { className: "flex justify-between items-center border-b border-cyberCyan/30 pb-2" },
+      h("h2", { className: "font-display text-sm font-black text-cyberCyan" }, "ÁREA RESTRITA • ADMIN VAULT"),
+      h("button", { type: "button", onClick: onClose, className: "cyber-button-danger text-[10px] py-1 px-3 !min-h-[34px]" }, "FECHAR")
+    ),
+    h("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-2" },
+      PERFIS_VOZ_OFICIAIS.map(p => h("button", { key: p.id, type: "button", onClick: () => { setPerfilVozId(p.id); falarImitada(p.saudacao, p.id); }, className: `raru-store-btn ${perfilVozId === p.id ? 'ativo' : ''}` }, p.nome))
+    ),
+    h("div", { className: "space-y-2 bg-void/90 p-3 rounded-xl border border-cyberCyan/30" },
+      h("input", { value: nome, onChange: e => setNome(e.target.value), placeholder: "Nome do ponto seguro", className: "w-full bg-deepSpace border border-cyberCyan/30 rounded-lg p-2 text-xs text-white" }),
+      h("input", { value: end, onChange: e => setEnd(e.target.value), placeholder: "Endereço", className: "w-full bg-deepSpace border border-cyberCyan/30 rounded-lg p-2 text-xs text-white" }),
+      h("button", { type: "button", onClick: salvar, className: "cyber-button-solid text-[10px] w-full" }, "SALVAR ROTA DE FUGA")
+    )
+  );
+}
+
+function App() {
+  const [abaAtual, setAbaAtual] = useState('dashboard');
+  const [municipioSel, setMunicipioSel] = useState(MUNICIPIOS_92[0]);
+  const [userName, setUserName] = useState(() => window.safeStorage.get('raru_user_name', '') || '');
+  const [perfilVozId, setPerfilVozId] = useState(() => window.safeStorage.get('raru_perfil_voz', 'sarah') || 'sarah');
+  const [vozAtiva, setVozAtiva] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
+  const [modalPinOpen, setModalPinOpen] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [sarahOpen, setSarahOpen] = useState(false);
+  const [sarahInput, setSarahInput] = useState('');
+  const [sarahMsgs, setSarahMsgs] = useState([{ autor: 'bot', texto: `Núcleo ${DNA_NUCLEO_NOME} pronto em Mesquita - RJ.` }]);
+  const [chameleonNight, setChameleonNight] = useState(false);
+  const [hudExpanded, setHudExpanded] = useState(false);
+
+  const showToast = (m) => { setToastMsg(String(m || '')); setTimeout(() => setToastMsg(''), 3000); };
+
+  useEffect(() => { raruSpeakingListener = setIsSpeaking; sincronizarTelemetria92RJ(); return () => { raruSpeakingListener = null; }; }, []);
+  useEffect(() => { document.body.classList.toggle('chameleon-night', chameleonNight); }, [chameleonNight]);
+
+  const confirmarPin = (e) => {
+    if (e) e.preventDefault();
+    if (pinInput.trim() === '303500') { setModalPinOpen(false); setPinInput(''); setAbaAtual('admin'); showToast('Acesso liberado.'); }
+    else showToast('PIN inválido.');
+  };
+
+  const enviarSarah = async (e) => {
+    if (e) e.preventDefault();
+    const t = sarahInput.trim(); if (!t) return;
+    setSarahInput('');
+    const next = [...sarahMsgs, { autor: 'usr', texto: t }];
+    setSarahMsgs(next);
+    const resp = await chamarSarah(next.map(m => ({ role: m.autor === 'usr' ? 'user' : 'assistant', content: m.texto })), municipioSel.n, 'Rocha Sobrinho', abaAtual, userName);
+    setSarahMsgs([...next, { autor: 'bot', texto: resp }]);
+    if (vozAtiva) falarImitada(resp, perfilVozId);
+  };
+
+  return h(RaruErrorBoundary, null,
+    h("div", { className: "seu-container-raru space-y-3" },
+      h("header", { className: "cyber-card !mb-2 flex flex-wrap items-center justify-between gap-2" },
+        h("div", { className: "flex items-center gap-2.5" },
+          h(EscudoRaruSVG, { size: 28 }),
+          h("div", null,
+            h("div", { className: "font-display text-sm sm:text-base font-black text-cyberCyan" }, NOME_SISTEMA_COMPLETO),
+            h("div", { className: "text-[10px] font-mono text-slate-400" }, `${SUBTITULO_OFICIAL_RARU} • ${municipioSel.n} (${municipioSel.ip})`)
+          )
+        ),
+        h("div", { className: "flex items-center gap-1.5 flex-wrap" },
+          h("button", { type: "button", onClick: () => setVozAtiva(v => !v), className: `raru-store-btn ${vozAtiva ? 'ativo' : ''}` }, vozAtiva ? 'VOZ ON' : 'VOZ OFF'),
+          h("button", { type: "button", onClick: () => setChameleonNight(c => !c), className: "raru-store-btn" }, h(IconChameleon, { size: 12 }), h("span", null, "CAMALEÃO")),
+          h("button", { type: "button", onClick: () => setHudExpanded(x => !x), className: "raru-store-btn" }, h(IconExpand, { size: 12 }), h("span", null, hudExpanded ? 'NORMAL' : 'EXPANDIR'))
+        )
+      ),
+      h("div", { className: "cyber-card !py-2 !px-3 !mb-2 text-[11px] font-mono text-cyberGreen" },
+        h(FaixaMarqueeConstante, { texto: `${NOME_SISTEMA_COMPLETO} • ${COMPLEMENTO_OFICIAL_RARU} • 92 MUNICÍPIOS RJ • RADAR & GOES-19 ATIVOS` })
+      ),
+      h("div", { className: `mx-auto w-full ${hudExpanded ? 'max-w-none' : 'max-w-6xl'}` },
+        abaAtual === 'dashboard' && h("div", { className: "cyber-card space-y-3 font-mono" },
+          h("div", { className: "flex flex-wrap items-center justify-between gap-2" },
+            h("div", null, h("div", { className: "text-xs font-black text-cyberCyan" }, "PAINEL OPERACIONAL • 92 MUNICÍPIOS RJ"), h("div", { className: "text-[11px] text-slate-300" }, `Município ativo: ${municipioSel.n} • Bacia: ${municipioSel.baciaId} • IP: ${municipioSel.ip}`)),
+            h("select", { value: municipioSel.n, onChange: e => setMunicipioSel(MUNICIPIOS_92.find(m => m.n === e.target.value) || MUNICIPIOS_92[0]), className: "bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white" }, MUNICIPIOS_92.map((m, i) => h("option", { key: i, value: m.n }, m.n)))
+          ),
+          h("div", { className: "flex items-center gap-2" },
+            h("input", { value: userName, onChange: e => { setUserName(e.target.value); window.safeStorage.set('raru_user_name', e.target.value); }, placeholder: "Seu nome para a Sarah", className: "flex-1 bg-void border border-cyberCyan/30 rounded-xl px-3 py-2 text-xs text-white" }),
+            h("button", { type: "button", onClick: () => setAbaAtual('vistoria'), className: "cyber-button-solid text-[10px]" }, "IR PARA VISTORIA")
+          )
+        ),
+        abaAtual === 'radar' && h(RadarMeteorologicoModule, { municipioSel, onSelecionarMunicipio: setMunicipioSel, perfilVozId, vozAtiva }),
+        abaAtual === 'vistoria' && h(VistoriaModulo, { municipioSel, onSelecionarMunicipio: setMunicipioSel, showToast }),
+        abaAtual === 'estacao' && h(EstacaoGADEModule, { showToast, userName }),
+        abaAtual === 'alquino' && h("div", { className: "cyber-card font-mono text-xs text-slate-200 space-y-2" }, h("div", { className: "text-cyberCyan font-black" }, "REDE ALQUINO • TELEMETRIA"), h("div", null, `Nó ${municipioSel.n} • IP ${municipioSel.ip} • Bacia ${municipioSel.baciaId}`)),
+        abaAtual === 'balanca' && h("div", { className: "cyber-card font-mono text-xs text-slate-200 space-y-2" }, h("div", { className: "text-cyberGreen font-black" }, "BALANÇA & ESG • CIDADÃO SENSOR"), h("div", null, "Registro participativo de reciclagem e preservação de drenagem.")),
+        abaAtual === 'videos' && h("div", { className: "cyber-card font-mono text-xs text-slate-200 space-y-2" }, h("div", { className: "text-cyberCyan font-black" }, "CENTRAL DE VÍDEO PÚBLICO"), h("div", null, "Gerencie publicações na Área Restrita.")),
+        abaAtual === 'admin' && h(AdminVaultModule, { showToast, onClose: () => setAbaAtual('dashboard'), perfilVozId, setPerfilVozId })
+      ),
+      h("nav", { className: "fixed bottom-0 left-0 right-0 z-40 bg-void/95 border-t border-cyberCyan/35 px-2 py-1.5 flex items-center justify-around gap-1 overflow-x-auto" },
+        [
+          ['dashboard', 'Painel', IconDashboard],
+          ['radar', 'Radar', IconRadar],
+          ['vistoria', 'Vistoria', IconVistoria],
+          ['estacao', 'Estação', IconEstacao],
+          ['alquino', 'Alquino', IconAlquino],
+          ['balanca', 'Balança', IconBalanca],
+          ['videos', 'Vídeos', IconVideos],
+          ['admin', 'Admin', IconAdmin]
+        ].map(([id, lbl, IcComp]) => h("button", {
+          key: id, type: "button",
+          onClick: () => { if (id === 'admin') setModalPinOpen(true); else setAbaAtual(id); },
+          className: `raru-store-btn !py-1.5 !px-2.5 !text-[9px] ${abaAtual === id ? 'ativo' : ''}`
+        }, h(IcComp, { size: 12 }), h("span", null, lbl)))
+      ),
+      h(SarahFabButton, { openSarahChat: () => setSarahOpen(true), isSpeaking }),
+      sarahOpen && h("div", { className: "fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-3" },
+        h("div", { className: "cyber-card w-full max-w-lg !mb-0 space-y-3 font-mono" },
+          h("div", { className: "flex justify-between items-center border-b border-cyberCyan/30 pb-2" },
+            h("span", { className: "text-xs font-black text-cyberCyan" }, `CHAT • ${DNA_NUCLEO_NOME}`),
+            h("button", { type: "button", onClick: () => setSarahOpen(false), className: "cyber-button-danger !min-h-[32px] !py-1 !px-3 text-[10px]" }, "FECHAR")
+          ),
+          h("div", { className: "max-h-60 overflow-y-auto space-y-2" }, sarahMsgs.map((m, i) => h("div", { key: i, className: `p-2 rounded-xl text-xs ${m.autor === 'usr' ? 'bg-cyberCyan/20 text-white ml-6' : 'bg-void text-slate-200 mr-6'}` }, m.texto))),
+          h("form", { onSubmit: enviarSarah, className: "flex gap-2" },
+            h("input", { value: sarahInput, onChange: e => setSarahInput(e.target.value), placeholder: "Pergunte à Sarah...", className: "flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white" }),
+            h("button", { type: "submit", className: "cyber-button-solid !min-h-[38px] !py-1.5 !px-4 text-[10px]" }, "ENVIAR")
+          )
+        )
+      ),
+      modalPinOpen && h("div", { className: "fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" },
+        h("form", { onSubmit: confirmarPin, className: "cyber-card w-full max-w-xs !mb-0 space-y-3 font-mono text-center" },
+          h("div", { className: "text-xs font-black text-cyberCyan" }, "PIN ÁREA RESTRITA"),
+          h("input", { type: "password", value: pinInput, onChange: e => setPinInput(e.target.value), placeholder: "Digite o PIN", className: "w-full bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-center text-xs text-white" }),
+          h("div", { className: "flex gap-2" },
+            h("button", { type: "button", onClick: () => { setModalPinOpen(false); setPinInput(''); }, className: "cyber-button-danger flex-1 !min-h-[38px] text-[10px]" }, "CANCELAR"),
+            h("button", { type: "submit", className: "cyber-button-solid flex-1 !min-h-[38px] text-[10px]" }, "ENTRAR")
+          )
+        )
+      ),
+      toastMsg && h("div", { className: "fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-deepSpace border border-cyberGreen text-cyberGreen px-4 py-2 rounded-full text-xs font-mono font-bold" }, toastMsg)
+    )
+  );
+}
+
+window.addEventListener("DOMContentLoaded", function() {
+  const boot = document.getElementById("raruBootLoader");
+  if (boot) boot.style.display = "none";
+  const rootEl = document.getElementById("root");
+  if (rootEl && typeof ReactDOM !== "undefined") {
+    ReactDOM.createRoot(rootEl).render(h(App));
+  }
+});
+</script>
+</body>
+</html>
