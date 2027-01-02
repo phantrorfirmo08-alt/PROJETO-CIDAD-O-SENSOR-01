@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>RARU NEXUS V11.2 PLUS • AETHER-92 • Rede Automatizada de Resiliência Urbana</title>
+<meta name="theme-color" content="#030712">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+if (typeof tailwind !== 'undefined') {
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          display: ['Orbitron', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        colors: {
+          void: "#030712",
+          deepSpace: "#041125",
+          commandPanel: "#0A1B38",
+          cyberCyan: "#00F2FE",
+          cyberBlue: "#38BDF8",
+          cyberGreen: "#00FF9D",
+          cyberAmber: "#FFB703",
+          cyberRose: "#FF0055",
+        }
+      }
+    }
+  };
+}
+</script>
+<script>
+function base64ParaFile(dataUrl, nomeArquivo = "evidencia_carimbada.jpg") {
+  try {
+    const partes = String(dataUrl || "").split(",");
+    if (partes.length < 2) return null;
+    const mimeMatch = partes[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    const binStr = atob(partes[1]);
+    const len = binStr.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+    return new File([bytes], nomeArquivo, { type: mime });
+  } catch (e) {
+    return null;
+  }
+}
+
+function escaparPdfTexto(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function quebrarLinhasPdf(texto, maxChars = 84) {
+  const linhasSaida = [];
+  String(texto || "").split("\n").forEach((linhaBruta) => {
+    const palavras = linhaBruta.split(/\s+/).filter(Boolean);
+    if (palavras.length === 0) {
+      linhasSaida.push("");
+      return;
+    }
+    let atual = palavras[0];
+    for (let i = 1; i < palavras.length; i++) {
+      if ((atual + " " + palavras[i]).length <= maxChars) {
+        atual += " " + palavras[i];
+      } else {
+        linhasSaida.push(atual);
+        atual = palavras[i];
+      }
+    }
+    linhasSaida.push(atual);
+  });
+  return linhasSaida;
+}
+
+function extrairDimensoesJpeg(imgBytes) {
+  try {
+    let i = 2;
+    while (i + 9 < imgBytes.length) {
+      if (imgBytes[i] === 0xFF) {
+        const marker = imgBytes[i + 1];
+        if (marker === 0xC0 || marker === 0xC1 || marker === 0xC2 || marker === 0xC3) {
+          const altura = (imgBytes[i + 5] << 8) + imgBytes[i + 6];
+          const largura = (imgBytes[i + 7] << 8) + imgBytes[i + 8];
+          if (largura > 0 && altura > 0) return { largura, altura };
+        }
+        const segLen = (imgBytes[i + 2] << 8) + imgBytes[i + 3];
+        if (segLen < 2) break;
+        i += 2 + segLen;
+      } else {
+        i += 1;
+      }
+    }
+  } catch (e) {}
+  return { largura: 1280, altura: 720 };
+}
+
+function gerarBlobPdfComFotoERelatorio(textoRelatorio, fotoDataUrl, tituloDoc = "BOLETIM RARU NEXUS") {
+  const linhas = quebrarLinhasPdf(`${tituloDoc}\n\n${textoRelatorio}`, 84).slice(0, 16);
+  const ops = ["BT", "/F1 10.5 Tf", "40 752 Td", "14 TL"];
+  linhas.forEach((ln, idx) => {
+    if (idx === 0) ops.push(`(${escaparPdfTexto(ln)}) Tj`);
+    else ops.push(`T* (${escaparPdfTexto(ln)}) Tj`);
+  });
+  ops.push("ET");
+
+  const temFoto = typeof fotoDataUrl === "string" && fotoDataUrl.startsWith("data:image/jpeg;base64,");
+  let imgObjPart = "";
+  let xObjHeader = "";
+
+  if (temFoto) {
+    try {
+      const base64Limpo = fotoDataUrl.split(",")[1];
+      const bin = atob(base64Limpo);
+      const len = bin.length;
+      const imgBytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) imgBytes[i] = bin.charCodeAt(i);
+
+      const dims = extrairDimensoesJpeg(imgBytes);
+      const maxImgW = 532;
+      const maxImgH = 380;
+      const proporcao = Math.min(maxImgW / dims.largura, maxImgH / dims.altura);
+      const drawW = Math.max(360, Math.round(dims.largura * proporcao));
+      const drawH = Math.max(220, Math.round(dims.altura * proporcao));
+      const posX = Math.round((612 - drawW) / 2);
+      const posY = 65;
+
+      let binarioRaw = "";
+      for (let i = 0; i < imgBytes.length; i += 8192) {
+        binarioRaw += String.fromCharCode.apply(null, imgBytes.subarray(i, i + 8192));
+      }
+
+      xObjHeader = "/XObject << /Im1 5 0 R >>";
+      ops.push(`q ${drawW} 0 0 ${drawH} ${posX} ${posY} cm /Im1 Do Q`);
+      imgObjPart = `5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${dims.largura} /Height ${dims.altura} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n${binarioRaw}\nendstream\nendobj\n`;
+    } catch (e) {}
+  }
+
+  const streamTexto = ops.join("\n");
+  const objs = [];
+  objs.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objs.push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  objs.push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> ${xObjHeader} >> /Contents 6 0 R >>\nendobj\n`);
+  objs.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+  if (imgObjPart) objs.push(imgObjPart);
+  objs.push(`6 0 obj\n<< /Length ${streamTexto.length} >>\nstream\n${streamTexto}\nendstream\nendobj\n`);
+
+  let pdfStr = "%PDF-1.4\n";
+  const offsets = [0];
+  objs.forEach((o) => {
+    offsets.push(pdfStr.length);
+    pdfStr += o;
+  });
+  const xrefPos = pdfStr.length;
+  pdfStr += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) {
+    pdfStr += String(offsets[i] || 0).padStart(10, "0") + " 00000 n \n";
+  }
+  pdfStr += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const outBytes = new Uint8Array(pdfStr.length);
+  for (let i = 0; i < pdfStr.length; i++) outBytes[i] = pdfStr.charCodeAt(i) & 0xff;
+  return new Blob([outBytes], { type: "application/pdf" });
+}
+
+function escaparCsvCampo(valor) {
+  const txt = String(valor == null ? "" : valor).replace(/"/g, '""');
+  return `"${txt}"`;
+}
+
+function normalizarSlugArquivo(texto) {
+  return String(texto || "rj")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "") || "rj";
+}
+
+const MATERIAIS_CANONICOS_BALANCA = [
+  "PET / Plástico",
+  "Alumínio / Latinhas",
+  "Papelão / Secos",
+  "Resíduo de Calha"
+];
+
+function ordenarMateriaisCanonicos(entries = []) {
+  return [...entries].sort(([matA], [matB]) => {
+    const idxA = MATERIAIS_CANONICOS_BALANCA.indexOf(matA);
+    const idxB = MATERIAIS_CANONICOS_BALANCA.indexOf(matB);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return matA.localeCompare(matB, "pt-BR");
+  });
+}
+
+function exportarBalancaCsvPorEscopo(registros = [], { escopo = "municipio", municipioSel, ibgeMap = {} }) {
+  const apenasAtivo = escopo === "municipio";
+  const listaFiltrada = apenasAtivo
+    ? (registros || []).filter((r) => r.municipio === municipioSel.n)
+    : (registros || []);
+
+  const totalPesoNum = listaFiltrada.reduce((acc, r) => acc + (Number(r.pesoKg) || 0), 0);
+  const totalKg = totalPesoNum.toFixed(2);
+
+  const escopoRotulo = apenasAtivo ? `MUNICIPIO_${municipioSel.n}` : "TODOS_92_MUNICIPIOS";
+  const cabecalho = ["ID", "Municipio", "IBGE", "Material", "Peso_Kg", "Hora", "Escopo"]
+    .map(escaparCsvCampo)
+    .join(";");
+
+  const linhas = listaFiltrada.map((r) => {
+    const ibgeReg = ibgeMap[r.municipio] || (r.municipio === municipioSel.n ? municipioSel.ibge : "3300000");
+    return [r.id, r.municipio, ibgeReg, r.material, r.pesoKg, r.hora, escopoRotulo]
+      .map(escaparCsvCampo)
+      .join(";");
+  });
+
+  const linhasSubtotal = [];
+  const linhasTotalMaterial = [];
+
+  if (!apenasAtivo) {
+    const agregados = new Map();
+    const totalPorMaterial = new Map();
+
+    listaFiltrada.forEach((r) => {
+      const nomeMun = r.municipio || "Nao informado";
+      const nomeMat = r.material || "Outros";
+      const pesoNum = Number(r.pesoKg) || 0;
+
+      const atual = agregados.get(nomeMun) || {
+        municipio: nomeMun,
+        ibge: ibgeMap[nomeMun] || (nomeMun === municipioSel.n ? municipioSel.ibge : "3300000"),
+        qtd: 0,
+        peso: 0,
+        porMaterial: new Map()
+      };
+      atual.qtd += 1;
+      atual.peso += pesoNum;
+
+      const matAtual = atual.porMaterial.get(nomeMat) || { qtd: 0, peso: 0 };
+      matAtual.qtd += 1;
+      matAtual.peso += pesoNum;
+      atual.porMaterial.set(nomeMat, matAtual);
+      agregados.set(nomeMun, atual);
+
+      const geralMat = totalPorMaterial.get(nomeMat) || { qtd: 0, peso: 0 };
+      geralMat.qtd += 1;
+      geralMat.peso += pesoNum;
+      totalPorMaterial.set(nomeMat, geralMat);
+    });
+
+    const subtotaisOrdenados = Array.from(agregados.values()).sort(
+      (a, b) => b.peso - a.peso || a.municipio.localeCompare(b.municipio, "pt-BR")
+    );
+
+    if (subtotaisOrdenados.length > 0) {
+      linhasSubtotal.push("");
+      linhasSubtotal.push(
+        [
+          "SUBTOTAL_MUNICIPIO",
+          "Municipio",
+          "IBGE",
+          "Material_Detalhe",
+          "Subtotal_Kg",
+          "Registros",
+          "Percentual_Municipio",
+          "Escopo"
+        ]
+          .map(escaparCsvCampo)
+          .join(";")
+      );
+
+      subtotaisOrdenados.forEach((sub) => {
+        const pctSub = sub.peso > 0 ? "100.00%" : "0.00%";
+        linhasSubtotal.push(
+          [
+            "SUBTOTAL",
+            sub.municipio,
+            sub.ibge,
+            `Subtotal ${sub.municipio}`,
+            sub.peso.toFixed(2),
+            `${sub.qtd} reg.`,
+            pctSub,
+            escopoRotulo
+          ]
+            .map(escaparCsvCampo)
+            .join(";")
+        );
+
+        ordenarMateriaisCanonicos(Array.from(sub.porMaterial.entries())).forEach(([mat, info]) => {
+          const pctMat = sub.peso > 0 ? ((info.peso / sub.peso) * 100).toFixed(2) : "0.00";
+          linhasSubtotal.push(
+            [
+              "SUBTOTAL_MATERIAL",
+              sub.municipio,
+              sub.ibge,
+              mat,
+              info.peso.toFixed(2),
+              `${info.qtd} reg.`,
+              `${pctMat}%`,
+              escopoRotulo
+            ]
+              .map(escaparCsvCampo)
+              .join(";")
+          );
+        });
+      });
+
+      linhasTotalMaterial.push("");
+      linhasTotalMaterial.push(
+        [
+          "TOTAL_MATERIAL_CAB",
+          "Estado",
+          "IBGE",
+          "Material_Consolidado",
+          "Total_Kg",
+          "Registros",
+          "Percentual_Total",
+          "Escopo"
+        ]
+          .map(escaparCsvCampo)
+          .join(";")
+      );
+
+      ordenarMateriaisCanonicos(Array.from(totalPorMaterial.entries())).forEach(([mat, info]) => {
+        const pct = totalPesoNum > 0 ? ((info.peso / totalPesoNum) * 100).toFixed(2) : "0.00";
+        linhasTotalMaterial.push(
+          [
+            "TOTAL_MATERIAL",
+            "92-RJ",
+            "33-ESTADO",
+            mat,
+            info.peso.toFixed(2),
+            `${info.qtd} reg.`,
+            `${pct}%`,
+            escopoRotulo
+          ]
+            .map(escaparCsvCampo)
+            .join(";")
+        );
+      });
+    }
+  }
+
+  const pctFinal = totalPesoNum > 0 ? "100.00%" : "0.00%";
+  const rodape = apenasAtivo
+    ? [
+        "TOTAL",
+        municipioSel.n,
+        municipioSel.ibge,
+        `ACUMULADO (${listaFiltrada.length} reg.)`,
+        totalKg,
+        new Date().toLocaleTimeString("pt-BR"),
+        escopoRotulo
+      ]
+        .map(escaparCsvCampo)
+        .join(";")
+    : [
+        "TOTAL",
+        "92-RJ",
+        "33-ESTADO",
+        `ACUMULADO (${listaFiltrada.length} reg.)`,
+        totalKg,
+        new Date().toLocaleTimeString("pt-BR"),
+        pctFinal,
+        escopoRotulo
+      ]
+        .map(escaparCsvCampo)
+        .join(";");
+
+  const csvConteudo = "\uFEFF" + [cabecalho, ...linhas, ...linhasSubtotal, ...linhasTotalMaterial, rodape].join("\n");
+  const blob = new Blob([csvConteudo], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const dataIso = new Date().toISOString().slice(0, 10);
+  const sufixo = apenasAtivo
+    ? `${municipioSel.ibge}_${normalizarSlugArquivo(municipioSel.n)}`
+    : "todos_92_municipios_rj";
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `balanca_cidadao_sensor_${sufixo}_${dataIso}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+  return { quantidade: listaFiltrada.length, totalKg };
+}
+
+function construirSubtotaisBalancaResumo(registros = [], { maxMunicipios = 4, maxMateriaisPorMun = 3 } = {}) {
+  const lista = Array.isArray(registros) ? registros : [];
+  if (lista.length === 0) {
+    return {
+      linhasMunicipio: ["Balanca: sem registros"],
+      linhasConsolidado: ["Consolidado material: 0.00 kg"],
+      totalKg: "0.00"
+    };
+  }
+
+  const totalGeralNum = lista.reduce((acc, r) => acc + (Number(r.pesoKg) || 0), 0);
+  const agregados = new Map();
+  const totalPorMaterial = new Map();
+
+  lista.forEach((r) => {
+    const mun = r.municipio || "Nao informado";
+    const mat = r.material || "Outros";
+    const peso = Number(r.pesoKg) || 0;
+
+    const sub = agregados.get(mun) || { municipio: mun, qtd: 0, peso: 0, porMaterial: new Map() };
+    sub.qtd += 1;
+    sub.peso += peso;
+
+    const mSub = sub.porMaterial.get(mat) || { qtd: 0, peso: 0 };
+    mSub.qtd += 1;
+    mSub.peso += peso;
+    sub.porMaterial.set(mat, mSub);
+    agregados.set(mun, sub);
+
+    const mTot = totalPorMaterial.get(mat) || { qtd: 0, peso: 0 };
+    mTot.qtd += 1;
+    mTot.peso += peso;
+    totalPorMaterial.set(mat, mTot);
+  });
+
+  const subsOrdenados = Array.from(agregados.values()).sort(
+    (a, b) => b.peso - a.peso || a.municipio.localeCompare(b.municipio, "pt-BR")
+  );
+
+  const linhasMunicipio = [];
+  subsOrdenados.slice(0, maxMunicipios).forEach((sub) => {
+    const pctSub = sub.peso > 0 ? "100.00%" : "0.00%";
+    const mats = ordenarMateriaisCanonicos(Array.from(sub.porMaterial.entries()))
+      .slice(0, maxMateriaisPorMun)
+      .map(([mat, info]) => {
+        const pctMun = sub.peso > 0 ? ((info.peso / sub.peso) * 100).toFixed(2) : "0.00";
+        return `${mat}: ${info.peso.toFixed(2)}kg (${pctMun}%)`;
+      });
+    linhasMunicipio.push(
+      `- ${sub.municipio}: ${sub.peso.toFixed(2)}kg (${sub.qtd} reg., ${pctSub}) [${mats.join(" | ")}]`
+    );
+  });
+  if (subsOrdenados.length > maxMunicipios) {
+    linhasMunicipio.push(`- +${subsOrdenados.length - maxMunicipios} municipio(s) no CSV`);
+  }
+
+  const linhasConsolidado = ordenarMateriaisCanonicos(Array.from(totalPorMaterial.entries())).map(
+    ([mat, info]) => {
+      const pctTot = totalGeralNum > 0 ? ((info.peso / totalGeralNum) * 100).toFixed(2) : "0.00";
+      return `${mat} ${info.peso.toFixed(2)}kg (${pctTot}%)`;
+    }
+  );
+
+  return {
+    linhasMunicipio,
+    linhasConsolidado,
+    totalKg: totalGeralNum.toFixed(2)
+  };
+}
+
+function montarResumoLaudoPdf({
+  municipioSel,
+  atual,
+  localVistoria,
+  observacaoVistoria,
+  registrosBalanca = [],
+  sireneAtiva
+}) {
+  const resumoBal = construirSubtotaisBalancaResumo(registrosBalanca, {
+    maxMunicipios: 3,
+    maxMateriaisPorMun: 3
+  });
+
+  return [
+    `LAUDO RARU NEXUS - ${municipioSel.n} (${municipioSel.indice92}) | IBGE ${municipioSel.ibge} | ${municipioSel.baciaId}`,
+    `Clima: ${atual ? `${atual.temp} | Chuva ${atual.chuva} (${atual.probChuva}) | Vento ${atual.vento} | ${atual.risco}` : "Sincronizando"}`,
+    `Local: ${localVistoria} | Obs: ${observacaoVistoria}`,
+    `Sirenes: ${sireneAtiva || "STANDBY"} | Balanca Total: ${resumoBal.totalKg} kg (${registrosBalanca.length} reg.)`,
+    `Subtotais por municipio: ${resumoBal.linhasMunicipio.join(" ; ")}`,
+    `Consolidado material: ${resumoBal.linhasConsolidado.join(" | ")}`,
+    `Atualizado: ${new Date().toLocaleString("pt-BR")}`
+  ].join("\n");
+}
+
+function montarLaudoCompletoSemLimite({
+  municipioSel,
+  atual,
+  localVistoria,
+  observacaoVistoria,
+  registrosBalanca = [],
+  sireneAtiva
+}) {
+  const resumoBal = construirSubtotaisBalancaResumo(registrosBalanca, {
+    maxMunicipios: Infinity,
+    maxMateriaisPorMun: Infinity
+  });
+
+  return [
+    `LAUDO COMPLETO RARU NEXUS - ${municipioSel.n} (${municipioSel.indice92})`,
+    `IBGE: ${municipioSel.ibge} | Bacia: ${municipioSel.baciaId}`,
+    `Clima: ${atual ? `${atual.temp} | Chuva ${atual.chuva} (${atual.probChuva}) | Vento ${atual.vento} | ${atual.risco}` : "Sincronizando"}`,
+    `Local: ${localVistoria}`,
+    `Obs: ${observacaoVistoria}`,
+    `Sirenes: ${sireneAtiva || "STANDBY"}`,
+    `Balanca Total: ${resumoBal.totalKg} kg (${registrosBalanca.length} reg.)`,
+    "",
+    "SUBTOTAIS POR MUNICIPIO E MATERIAL:",
+    ...resumoBal.linhasMunicipio,
+    "",
+    "CONSOLIDADO MATERIAL (92-RJ):",
+    ...resumoBal.linhasConsolidado.map((ln) => `- ${ln}`),
+    "",
+    `Atualizado: ${new Date().toLocaleString("pt-BR")}`
+  ].join("\n");
+}
+</script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js'"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js'"></script>
+<style>
+:root {
+  --primary: #00F2FE;
+  --secondary: #38BDF8;
+  --glow: rgba(0, 242, 254, 0.4);
+  --glow-cyan: rgba(0, 242, 254, 0.35);
+}
+body.chameleon-night {
+  --primary: #4ADE80;
+  --secondary: #A3E635;
+  background-color: #050D0A !important;
+  color: #DCFCE7 !important;
+}
+body.chameleon-night .cyber-card {
+  background: linear-gradient(135deg, rgba(10, 26, 20, 0.95) 0%, rgba(5, 13, 10, 0.98) 100%) !important;
+  border-color: rgba(74, 222, 128, 0.38) !important;
+}
+@keyframes avatarIdle {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(0,242,254,0.4)); }
+  50% { transform: scale(1.02); filter: drop-shadow(0 0 25px rgba(0,255,157,0.55)); }
+}
+@keyframes avatarSpeaking {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 30px rgba(0,242,254,0.75)); }
+  50% { transform: scale(1.06) rotate(2deg); filter: drop-shadow(0 0 45px rgba(0,255,157,0.85)); }
+}
+@keyframes moleculePulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 12px #00F2FE); }
+}
+@keyframes cyberGridMove { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }
+@keyframes holographicPulse {
+  0% { box-shadow: 0 0 12px rgba(0,242,254,0.18), inset 0 0 10px rgba(0,242,254,0.05); border-color: rgba(0,242,254,0.35); }
+  50% { box-shadow: 0 0 24px rgba(0,242,254,0.35), inset 0 0 18px rgba(0,242,254,0.15); border-color: rgba(0,242,254,0.7); }
+  100% { box-shadow: 0 0 12px rgba(0,242,254,0.18), inset 0 0 10px rgba(0,242,254,0.05); border-color: rgba(0,242,254,0.35); }
+}
+@keyframes raruMarqueeRoll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(calc(-1 * var(--marquee-distancia, 100%)), 0, 0); }
+}
+.raru-marquee-viewport { position: relative; width: 100%; overflow: hidden; white-space: nowrap; }
+.raru-marquee-track {
+  display: inline-flex; align-items: center; gap: 36px; will-change: transform;
+  animation: raruMarqueeRoll var(--marquee-duracao, 20s) linear infinite;
+}
+.raru-marquee-item { display: inline-block; flex-shrink: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body, html, * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, .permitir-selecao { -webkit-user-select: text; user-select: text; }
+html, body { width: 100%; min-height: 100vh; overflow-x: hidden; background-color: #030712; color: #E2E8F0; }
+#root { width: 100%; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+.seu-container-raru {
+  width: 100%; max-width: 100%; margin: 0 auto; min-height: 100vh;
+  padding: clamp(10px, 1.5vw, 28px) clamp(12px, 2vw, 36px) 112px clamp(12px, 2vw, 36px);
+  display: flex; flex-direction: column;
+}
+body.hud-grid {
+  background-image: linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px; animation: cyberGridMove 30s linear infinite;
+}
+.cyber-card {
+  background: linear-gradient(135deg, rgba(10, 27, 56, 0.94) 0%, rgba(4, 17, 37, 0.97) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.35); border-radius: 20px;
+  padding: clamp(14px, 1.6vw, 24px); margin-bottom: 12px;
+  animation: holographicPulse 5s ease-in-out infinite;
+}
+.raru-store-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(0, 242, 254, 0.48);
+  background: linear-gradient(135deg, rgba(10, 27, 56, 0.95), rgba(2, 132, 199, 0.26));
+  color: #E0F2FE; font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 800; cursor: pointer;
+}
+.raru-store-btn.ativo {
+  background: linear-gradient(135deg, #00F2FE 0%, #00FF9D 100%); color: #030712; border-color: #FFFFFF;
+}
+.cyber-button-solid {
+  background: linear-gradient(135deg, #00F2FE 0%, #38BDF8 100%); border: 1px solid #FFFFFF;
+  color: #030712 !important; font-family: 'Orbitron', sans-serif; font-weight: 900;
+  border-radius: 12px; padding: 10px 14px; min-height: 44px; font-size: 11px; cursor: pointer;
+}
+.cyber-button-danger {
+  background: linear-gradient(135deg, rgba(255, 0, 85, 0.25) 0%, rgba(255, 0, 85, 0.45) 100%);
+  border: 1px solid #FF0055; color: #FF0055 !important; font-family: 'Orbitron', sans-serif;
+  font-weight: 800; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-size: 11px; cursor: pointer;
+}
+.sarah-avatar-stage { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; animation: avatarIdle 5s ease-in-out infinite; }
+.sarah-avatar-stage.speaking { animation: avatarSpeaking 1.5s ease-in-out infinite alternate; }
+.avatar-core-wrapper { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.molecule-node-pulse { animation: moleculePulse 3s ease-in-out infinite alternate; }
+@keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(0,242,254,0.3); border-radius: 9999px; }
+</style>
+</head>
+<body class="selection:bg-cyberCyan selection:text-void hud-grid">
+<div id="root">
+  <div id="raruBootLoader" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center;font-family:monospace;color:#00F2FE;">
+    <div style="width:42px;height:42px;border:3px solid rgba(0,242,254,0.25);border-top-color:#00F2FE;border-radius:50%;animation:spinSlow 1s linear infinite;margin-bottom:14px;"></div>
+    <div style="font-weight:800;font-size:13px;letter-spacing:1.5px;">RARU NEXUS V11.2 PLUS • AETHER-92</div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:6px;">Carregando 92 municípios + Balança + Vistoria PDF + Sirenes...</div>
+  </div>
+</div>
+
+<script>
+window.RARU_MEM_CACHE = window.RARU_MEM_CACHE || {};
+window.safeStorage = {
+  get: function(key, fallback) {
+    try {
+      var val = window.localStorage.getItem(key);
+      if (val !== null) return val;
+      return Object.prototype.hasOwnProperty.call(window.RARU_MEM_CACHE, key) ? window.RARU_MEM_CACHE[key] : fallback;
+    } catch (e) {
+      return Object.prototype.hasOwnProperty.call(window.RARU_MEM_CACHE, key) ? window.RARU_MEM_CACHE[key] : fallback;
+    }
+  },
+  set: function(key, val) {
+    var strVal = String(val);
+    window.RARU_MEM_CACHE[key] = strVal;
+    try { window.localStorage.setItem(key, strVal); return true; } catch (e) { return false; }
+  }
+};
+</script>
+
+<script>
+const h = React.createElement;
+const { useState, useRef, useEffect } = React;
+
+class RaruErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { hasError: false, errorMsg: "" }; }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMsg: String((error && error.message) || "Erro interno na interface.") };
+  }
+  render() {
+    if (this.state.hasError) {
+      return h("div", { style: { padding: 24, maxWidth: 480, margin: "40px auto", background: "#041125", border: "1px solid #FF0055", borderRadius: 16, color: "#fff", fontFamily: "monospace", textAlign: "center" } },
+        h("div", { style: { color: "#FF0055", fontWeight: "bold", marginBottom: 8 } }, "RECUPERAÇÃO • RARU NEXUS"),
+        h("div", { style: { fontSize: 12, color: "#cbd5e1", marginBottom: 14 } }, this.state.errorMsg),
+        h("button", { type: "button", onClick: () => this.setState({ hasError: false, errorMsg: "" }), style: { background: "#00F2FE", color: "#030712", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: "bold", cursor: "pointer" } }, "RECARREGAR")
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const DNA_NUCLEO_NOME = "AETHER-92 AI";
+const TITULO_OFICIAL_RARU = "RARU NEXUS V11.2 PLUS";
+const NOME_SISTEMA_COMPLETO = `${TITULO_OFICIAL_RARU} • ${DNA_NUCLEO_NOME}`;
+const SARAH_PROXY_URL = "https://sarah-envelope.phantrorfirmo08.workers.dev";
+const APP_SHARE_URL = "https://phantrorfirmo08-alt.github.io/PROJETO-CIDAD-O-SENSOR-01/";
+
+const IBGE_RJ_92 = {
+  "Angra dos Reis": "3300100", "Aperibé": "3300159", "Araruama": "3300209", "Areal": "3300225", "Armação dos Búzios": "3300233",
+  "Arraial do Cabo": "3300258", "Barra do Piraí": "3300308", "Barra Mansa": "3300407", "Belford Roxo": "3300456", "Bom Jardim": "3300506",
+  "Bom Jesus do Itabapoana": "3300605", "Cabo Frio": "3300704", "Cachoeiras de Macacu": "3300803", "Cambuci": "3300902", "Campos dos Goytacazes": "3301009",
+  "Cantagalo": "3301108", "Carapebus": "3300936", "Cardoso Moreira": "3301157", "Carmo": "3301207", "Casimiro de Abreu": "3301306",
+  "Comendador Levy Gasparian": "3300951", "Conceição de Macabu": "3301405", "Cordeiro": "3301504", "Duas Barras": "3301603", "Duque de Caxias": "3301702",
+  "Engenheiro Paulo de Frontin": "3301801", "Guapimirim": "3301850", "Iguaba Grande": "3301876", "Itaboraí": "3301900", "Itaguaí": "3302007",
+  "Italva": "3302056", "Itaocara": "3302106", "Itaperuna": "3302205", "Itatiaia": "3302254", "Japeri": "3302270",
+  "Laje do Muriaé": "3302304", "Macaé": "3302403", "Macuco": "3302452", "Magé": "3302502", "Mangaratiba": "3302601",
+  "Maricá": "3302700", "Mendes": "3302809", "Mesquita": "3302858", "Miguel Pereira": "3302908", "Miracema": "3303005",
+  "Natividade": "3303104", "Nilópolis": "3303203", "Niterói": "3303302", "Nova Friburgo": "3303401", "Nova Iguaçu": "3303500",
+  "Paracambi": "3303609", "Paraíba do Sul": "3303708", "Paraty": "3303807", "Paty do Alferes": "3303856", "Petrópolis": "3303906",
+  "Pinheiral": "3303955", "Piraí": "3304003", "Porciúncula": "3304102", "Porto Real": "3304110", "Quatis": "3304128",
+  "Queimados": "3304144", "Quissamã": "3304151", "Resende": "3304201", "Rio Bonito": "3304300", "Rio Claro": "3304409",
+  "Rio das Flores": "3304508", "Rio das Ostras": "3304524", "Rio de Janeiro": "3304557", "Santa Maria Madalena": "3304607", "Santo Antônio de Pádua": "3304706",
+  "São Fidélis": "3304805", "São Francisco de Itabapoana": "3304755", "São Gonçalo": "3304904", "São João da Barra": "3305000", "São João de Meriti": "3305109",
+  "São José de Ubá": "3305133", "São José do Vale do Rio Preto": "3305158", "São Pedro da Aldeia": "3305208", "São Sebastião do Alto": "3305307", "Sapucaia": "3305406",
+  "Saquarema": "3305505", "Seropédica": "3305554", "Silva Jardim": "3305604", "Sumidouro": "3305703", "Tanguá": "3305752",
+  "Teresópolis": "3305802", "Trajano de Moraes": "3305901", "Três Rios": "3306008", "Valença": "3306107", "Varre-Sai": "3306156",
+  "Vassouras": "3306206", "Volta Redonda": "3306305"
+};
+
+const MUNICIPIOS_92_BASE = [
+  {n:"Angra dos Reis",lat:-23.0067,lon:-44.3181,ip:"10.10.60.01",baciaId:"RH-I"},
+  {n:"Aperibé",lat:-21.6231,lon:-42.1031,ip:"10.10.60.02",baciaId:"RH-V"},
+  {n:"Araruama",lat:-22.8728,lon:-42.3428,ip:"10.10.60.03",baciaId:"RH-IX"},
+  {n:"Areal",lat:-22.2306,lon:-43.1061,ip:"10.10.60.04",baciaId:"RH-III"},
+  {n:"Armação dos Búzios",lat:-22.7469,lon:-41.8819,ip:"10.10.60.05",baciaId:"RH-IX"},
+  {n:"Arraial do Cabo",lat:-22.9661,lon:-42.0278,ip:"10.10.60.06",baciaId:"RH-IX"},
+  {n:"Barra do Piraí",lat:-22.4703,lon:-43.8258,ip:"10.10.60.07",baciaId:"RH-III"},
+  {n:"Barra Mansa",lat:-22.5442,lon:-44.1714,ip:"10.10.60.08",baciaId:"RH-III"},
+  {n:"Belford Roxo",lat:-22.7642,lon:-43.3997,ip:"10.10.60.09",baciaId:"RH-II"},
+  {n:"Bom Jardim",lat:-22.1539,lon:-42.4189,ip:"10.10.60.10",baciaId:"RH-VII"},
+  {n:"Bom Jesus do Itabapoana",lat:-21.1353,lon:-41.6797,ip:"10.10.60.11",baciaId:"RH-V"},
+  {n:"Cabo Frio",lat:-22.8783,lon:-42.0189,ip:"10.10.41.20",baciaId:"RH-IX"},
+  {n:"Cachoeiras de Macacu",lat:-22.4628,lon:-42.6531,ip:"10.10.60.12",baciaId:"RH-II"},
+  {n:"Cambuci",lat:-21.5733,lon:-41.9089,ip:"10.10.60.13",baciaId:"RH-V"},
+  {n:"Campos dos Goytacazes",lat:-21.7545,lon:-41.3244,ip:"10.10.51.92",baciaId:"RH-V"},
+  {n:"Cantagalo",lat:-21.9806,lon:-42.3672,ip:"10.10.60.14",baciaId:"RH-VII"},
+  {n:"Carapebus",lat:-22.2011,lon:-41.6567,ip:"10.10.60.15",baciaId:"RH-VIII"},
+  {n:"Cardoso Moreira",lat:-21.5117,lon:-41.6178,ip:"10.10.60.80",baciaId:"RH-V"},
+  {n:"Carmo",lat:-21.9333,lon:-42.6083,ip:"10.10.60.17",baciaId:"RH-III"},
+  {n:"Casimiro de Abreu",lat:-22.4814,lon:-42.2047,ip:"10.10.60.18",baciaId:"RH-VIII"},
+  {n:"Comendador Levy Gasparian",lat:-22.0256,lon:-43.2039,ip:"10.10.60.16",baciaId:"RH-III"},
+  {n:"Conceição de Macabu",lat:-22.0819,lon:-41.8694,ip:"10.10.60.81",baciaId:"RH-VIII"},
+  {n:"Cordeiro",lat:-22.0286,lon:-42.3611,ip:"10.10.60.82",baciaId:"RH-VII"},
+  {n:"Duas Barras",lat:-22.0511,lon:-42.5219,ip:"10.10.60.83",baciaId:"RH-VII"},
+  {n:"Duque de Caxias",lat:-22.7856,lon:-43.3117,ip:"10.10.23.14",baciaId:"RH-II"},
+  {n:"Engenheiro Paulo de Frontin",lat:-22.5469,lon:-43.6819,ip:"10.10.60.19",baciaId:"RH-VI"},
+  {n:"Guapimirim",lat:-22.5369,lon:-42.9819,ip:"10.10.60.20",baciaId:"RH-II"},
+  {n:"Iguaba Grande",lat:-22.8406,lon:-42.2281,ip:"10.10.60.21",baciaId:"RH-IX"},
+  {n:"Itaboraí",lat:-22.7406,lon:-42.8597,ip:"10.10.60.22",baciaId:"RH-II"},
+  {n:"Itaguaí",lat:-22.8522,lon:-43.7756,ip:"10.10.60.23",baciaId:"RH-VI"},
+  {n:"Italva",lat:-21.4189,lon:-41.7519,ip:"10.10.60.24",baciaId:"RH-V"},
+  {n:"Itaocara",lat:-21.6694,lon:-42.0789,ip:"10.10.60.25",baciaId:"RH-V"},
+  {n:"Itaperuna",lat:-21.2047,lon:-41.8889,ip:"10.10.60.26",baciaId:"RH-V"},
+  {n:"Itatiaia",lat:-22.4956,lon:-44.5625,ip:"10.10.60.27",baciaId:"RH-III"},
+  {n:"Japeri",lat:-22.6419,lon:-43.6539,ip:"10.10.60.28",baciaId:"RH-VI"},
+  {n:"Laje do Muriaé",lat:-21.2089,lon:-42.1269,ip:"10.10.60.29",baciaId:"RH-V"},
+  {n:"Macaé",lat:-22.3708,lon:-41.7869,ip:"10.10.60.30",baciaId:"RH-VIII"},
+  {n:"Macuco",lat:-21.9939,lon:-42.4631,ip:"10.10.60.31",baciaId:"RH-VII"},
+  {n:"Magé",lat:-22.6556,lon:-43.0389,ip:"10.10.60.32",baciaId:"RH-II"},
+  {n:"Mangaratiba",lat:-22.9597,lon:-44.0406,ip:"10.10.60.33",baciaId:"RH-I"},
+  {n:"Maricá",lat:-22.9194,lon:-42.8186,ip:"10.10.60.34",baciaId:"RH-IX"},
+  {n:"Mendes",lat:-22.5269,lon:-43.7331,ip:"10.10.60.35",baciaId:"RH-III"},
+  {n:"Mesquita",lat:-22.7822,lon:-43.4314,ip:"10.10.21.15",baciaId:"RH-II"},
+  {n:"Miguel Pereira",lat:-22.4539,lon:-43.4694,ip:"10.10.60.36",baciaId:"RH-III"},
+  {n:"Miracema",lat:-21.4119,lon:-42.1981,ip:"10.10.60.37",baciaId:"RH-V"},
+  {n:"Natividade",lat:-21.0439,lon:-41.9739,ip:"10.10.60.38",baciaId:"RH-V"},
+  {n:"Nilópolis",lat:-22.8083,lon:-43.4147,ip:"10.10.60.39",baciaId:"RH-II"},
+  {n:"Niterói",lat:-22.8833,lon:-43.1036,ip:"10.10.12.08",baciaId:"RH-II"},
+  {n:"Nova Friburgo",lat:-22.2819,lon:-42.5311,ip:"10.10.60.40",baciaId:"RH-VII"},
+  {n:"Nova Iguaçu",lat:-22.7592,lon:-43.4511,ip:"10.10.22.12",baciaId:"RH-II"},
+  {n:"Paracambi",lat:-22.6097,lon:-43.7086,ip:"10.10.60.41",baciaId:"RH-VI"},
+  {n:"Paraíba do Sul",lat:-22.1636,lon:-43.2956,ip:"10.10.60.42",baciaId:"RH-III"},
+  {n:"Paraty",lat:-23.2178,lon:-44.7131,ip:"10.10.60.43",baciaId:"RH-I"},
+  {n:"Paty do Alferes",lat:-22.4297,lon:-43.4239,ip:"10.10.60.44",baciaId:"RH-III"},
+  {n:"Petrópolis",lat:-22.5050,lon:-43.1789,ip:"10.10.31.05",baciaId:"RH-IV"},
+  {n:"Pinheiral",lat:-22.5131,lon:-44.0006,ip:"10.10.60.45",baciaId:"RH-III"},
+  {n:"Piraí",lat:-22.6289,lon:-43.8981,ip:"10.10.60.46",baciaId:"RH-III"},
+  {n:"Porciúncula",lat:-20.9619,lon:-42.0419,ip:"10.10.60.47",baciaId:"RH-V"},
+  {n:"Porto Real",lat:-22.4194,lon:-44.2911,ip:"10.10.60.48",baciaId:"RH-III"},
+  {n:"Quatis",lat:-22.4081,lon:-44.2581,ip:"10.10.60.49",baciaId:"RH-III"},
+  {n:"Queimados",lat:-22.7161,lon:-43.5553,ip:"10.10.60.50",baciaId:"RH-VI"},
+  {n:"Quissamã",lat:-22.1083,lon:-41.4719,ip:"10.10.60.51",baciaId:"RH-VIII"},
+  {n:"Resende",lat:-22.4689,lon:-44.4467,ip:"10.10.60.52",baciaId:"RH-III"},
+  {n:"Rio Bonito",lat:-22.7031,lon:-42.6258,ip:"10.10.60.53",baciaId:"RH-IX"},
+  {n:"Rio Claro",lat:-22.7244,lon:-44.1369,ip:"10.10.60.54",baciaId:"RH-I"},
+  {n:"Rio das Flores",lat:-22.1747,lon:-43.5831,ip:"10.10.60.55",baciaId:"RH-III"},
+  {n:"Rio das Ostras",lat:-22.5264,lon:-41.9450,ip:"10.10.60.56",baciaId:"RH-VIII"},
+  {n:"Rio de Janeiro",lat:-22.9068,lon:-43.1729,ip:"10.10.11.10",baciaId:"RH-II"},
+  {n:"Santa Maria Madalena",lat:-21.9569,lon:-42.0081,ip:"10.10.60.57",baciaId:"RH-VII"},
+  {n:"Santo Antônio de Pádua",lat:-21.5397,lon:-42.1811,ip:"10.10.60.58",baciaId:"RH-V"},
+  {n:"São Fidélis",lat:-21.6461,lon:-41.7469,ip:"10.10.60.59",baciaId:"RH-V"},
+  {n:"São Francisco de Itabapoana",lat:-21.4703,lon:-41.1061,ip:"10.10.60.60",baciaId:"RH-V"},
+  {n:"São Gonçalo",lat:-22.8269,lon:-43.0539,ip:"10.10.60.61",baciaId:"RH-II"},
+  {n:"São João da Barra",lat:-21.6403,lon:-41.0511,ip:"10.10.60.62",baciaId:"RH-V"},
+  {n:"São João de Meriti",lat:-22.8019,lon:-43.3722,ip:"10.10.60.63",baciaId:"RH-II"},
+  {n:"São José de Ubá",lat:-21.3611,lon:-41.9389,ip:"10.10.60.64",baciaId:"RH-V"},
+  {n:"São José do Vale do Rio Preto",lat:-22.1531,lon:-43.1931,ip:"10.10.60.65",baciaId:"RH-IV"},
+  {n:"São Pedro da Aldeia",lat:-22.8389,lon:-42.1011,ip:"10.10.60.66",baciaId:"RH-IX"},
+  {n:"São Sebastião do Alto",lat:-21.9589,lon:-42.1339,ip:"10.10.60.67",baciaId:"RH-VII"},
+  {n:"Sapucaia",lat:-21.9953,lon:-42.9131,ip:"10.10.60.68",baciaId:"RH-III"},
+  {n:"Saquarema",lat:-22.9200,lon:-42.5103,ip:"10.10.60.69",baciaId:"RH-IX"},
+  {n:"Seropédica",lat:-22.7464,lon:-43.7061,ip:"10.10.60.70",baciaId:"RH-VI"},
+  {n:"Silva Jardim",lat:-22.6525,lon:-42.3842,ip:"10.10.60.71",baciaId:"RH-VIII"},
+  {n:"Sumidouro",lat:-22.0472,lon:-42.6753,ip:"10.10.60.72",baciaId:"RH-VII"},
+  {n:"Tanguá",lat:-22.7311,lon:-42.7119,ip:"10.10.60.73",baciaId:"RH-II"},
+  {n:"Teresópolis",lat:-22.4122,lon:-42.9664,ip:"10.10.60.74",baciaId:"RH-IV"},
+  {n:"Trajano de Moraes",lat:-22.0631,lon:-42.0681,ip:"10.10.60.75",baciaId:"RH-VII"},
+  {n:"Três Rios",lat:-22.1167,lon:-43.2092,ip:"10.10.60.76",baciaId:"RH-III"},
+  {n:"Valença",lat:-22.2447,lon:-43.7008,ip:"10.10.60.77",baciaId:"RH-III"},
+  {n:"Varre-Sai",lat:-20.9319,lon:-41.8689,ip:"10.10.60.78",baciaId:"RH-V"},
+  {n:"Vassouras",lat:-22.4036,lon:-43.6628,ip:"10.10.60.79",baciaId:"RH-III"},
+  {n:"Volta Redonda",lat:-22.5231,lon:-44.1042,ip:"10.10.60.84",baciaId:"RH-III"}
+];
+
+const MUNICIPIOS_92 = MUNICIPIOS_92_BASE.map((m, i) => {
+  const seq = i + 1;
+  const ibge = IBGE_RJ_92[m.n] || "3300000";
+  return { ...m, seq, indice92: `${String(seq).padStart(2, "0")}/92`, ibge };
+});
+
+function resolverMunicipioInicial() {
+  try {
+    const salvo = window.safeStorage.get("raru_municipio_ativo", "");
+    if (salvo) {
+      const achado = MUNICIPIOS_92.find(m => m.n === salvo);
+      if (achado) return achado;
+    }
+  } catch (e) {}
+  return MUNICIPIOS_92.find(m => m.n === "Mesquita") || MUNICIPIOS_92.find(m => m.n === "Rio de Janeiro") || MUNICIPIOS_92[0];
+}
+
+const ESTADO_CLIMA_AUTOMATICO_92 = {
+  atualizadoEm: null,
+  statusRede: "Aguardando ciclo 92/92...",
+  rainviewerFrames: [],
+  goesIrFramesCount: 0,
+  municipios: {},
+  resumoCriticoRJ: []
+};
+
+function avaliarRisco(chuvaMm = 0, prob = 0, vento = 0, rajada = 0) {
+  const ch = Number(chuvaMm) || 0;
+  const pr = Number(prob) || 0;
+  const vn = Math.max(Number(vento) || 0, Number(rajada) || 0);
+  if (ch >= 15 || vn >= 65) return { nivel: "R4 - SEVERO", severidade: "CRÍTICO" };
+  if (ch >= 5 || pr >= 75 || vn >= 45) return { nivel: "R3 - ALTO", severidade: "ALTO" };
+  if (ch >= 1 || pr >= 45 || vn >= 30) return { nivel: "R2 - MODERADO", severidade: "MODERADO" };
+  return { nivel: "R1 - PREVENTIVO", severidade: "ESTÁVEL" };
+}
+
+function construirJanela3Horas(hourly) {
+  if (!hourly || !Array.isArray(hourly.time)) return [];
+  const agora = new Date().getHours();
+  return [0, 1, 2].map(i => {
+    const idx = Math.min(hourly.time.length - 1, agora + i);
+    return {
+      hora: hourly.time[idx] ? String(hourly.time[idx]).slice(11, 16) : `+${i + 1}h`,
+      temp: hourly.temperature_2m && hourly.temperature_2m[idx] != null ? `${hourly.temperature_2m[idx]}°C` : "--",
+      prob: hourly.precipitation_probability && hourly.precipitation_probability[idx] != null ? `${hourly.precipitation_probability[idx]}%` : "0%",
+      vento: hourly.wind_speed_10m && hourly.wind_speed_10m[idx] != null ? `${hourly.wind_speed_10m[idx]} km/h` : "--"
+    };
+  });
+}
+
+async function sincronizarTelemetria92RJ(onComplete = null) {
+  try {
+    const lats = MUNICIPIOS_92.map(c => c.lat).join(",");
+    const lons = MUNICIPIOS_92.map(c => c.lon).join(",");
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max&timezone=America%2FSao_Paulo&forecast_days=7`;
+    const [resClima, resRadar] = await Promise.allSettled([
+      fetch(url).then(r => r.json()),
+      fetch("https://api.rainviewer.com/public/weather-maps.json").then(r => r.json())
+    ]);
+    if (resRadar.status === "fulfilled" && resRadar.value) {
+      const rv = resRadar.value;
+      ESTADO_CLIMA_AUTOMATICO_92.rainviewerFrames = [...((rv.radar && rv.radar.past) || []), ...((rv.radar && rv.radar.nowcast) || [])];
+      ESTADO_CLIMA_AUTOMATICO_92.goesIrFramesCount = ((rv.satellite && rv.satellite.infrared) || []).length;
+    }
+    if (resClima.status === "fulfilled" && resClima.value) {
+      const arr = Array.isArray(resClima.value) ? resClima.value : [resClima.value];
+      const hora = new Date().getHours();
+      const mapa = {};
+      const lista = [];
+      arr.forEach((item, i) => {
+        const c = MUNICIPIOS_92[i];
+        if (!c || !item || !item.current) return;
+        const chuvaNum = item.current.precipitation ?? 0;
+        const probNum = (item.hourly && item.hourly.precipitation_probability && item.hourly.precipitation_probability[hora]) || 0;
+        const ventoNum = item.current.wind_speed_10m ?? 0;
+        const rajadaNum = item.current.wind_gusts_10m ?? ventoNum;
+        const risco = avaliarRisco(chuvaNum, probNum, ventoNum, rajadaNum);
+        const dDaily = item.daily || {};
+        const forecast7d = (dDaily.time || []).slice(0, 7).map((dataDia, idxDia) => ({
+          data: dataDia,
+          tMin: dDaily.temperature_2m_min && dDaily.temperature_2m_min[idxDia] != null ? dDaily.temperature_2m_min[idxDia] : "--",
+          tMax: dDaily.temperature_2m_max && dDaily.temperature_2m_max[idxDia] != null ? dDaily.temperature_2m_max[idxDia] : "--",
+          chuvaTotalMm: dDaily.precipitation_sum && dDaily.precipitation_sum[idxDia] != null ? dDaily.precipitation_sum[idxDia] : 0,
+          probMaxPct: dDaily.precipitation_probability_max && dDaily.precipitation_probability_max[idxDia] != null ? dDaily.precipitation_probability_max[idxDia] : 0
+        }));
+        const reg = {
+          nome: c.n, indice92: c.indice92, baciaId: c.baciaId, ibge: c.ibge,
+          temp: `${item.current.temperature_2m}°C`, umi: `${item.current.relative_humidity_2m ?? "--"}%`,
+          chuva: `${chuvaNum} mm`, chuvaNum, probChuva: `${probNum}%`, probNum,
+          vento: `${ventoNum} km/h`, rajada: `${rajadaNum} km/h`,
+          risco: risco.nivel, severidade: risco.severidade,
+          prox3h: construirJanela3Horas(item.hourly), forecast7d
+        };
+        mapa[c.n] = reg;
+        lista.push(reg);
+      });
+      lista.sort((a, b) => (b.chuvaNum * 10 + b.probNum) - (a.chuvaNum * 10 + a.probNum));
+      ESTADO_CLIMA_AUTOMATICO_92.municipios = mapa;
+      ESTADO_CLIMA_AUTOMATICO_92.resumoCriticoRJ = lista;
+      ESTADO_CLIMA_AUTOMATICO_92.atualizadoEm = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      ESTADO_CLIMA_AUTOMATICO_92.statusRede = "92/92 RJ • 3H + 7D + RADAR/GOES-19";
+    }
+  } catch (e) {
+    ESTADO_CLIMA_AUTOMATICO_92.statusRede = "MODO RESILIÊNCIA 92 RJ";
+  }
+  if (onComplete) onComplete(ESTADO_CLIMA_AUTOMATICO_92);
+}
+
+let audioCtxSirene = null;
+let timerSirene = null;
+function pararSireneAudio() {
+  if (timerSirene) { clearInterval(timerSirene); timerSirene = null; }
+  if (audioCtxSirene) { try { audioCtxSirene.close(); } catch (e) {} audioCtxSirene = null; }
+}
+function tocarSireneAudio(canal = "SIRENE RARU 01") {
+  pararSireneAudio();
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtxSirene = new Ctx();
+    const baseFreq = canal.includes("02") ? 740 : 580;
+    let passo = 0;
+    const emitir = () => {
+      if (!audioCtxSirene) return;
+      const osc = audioCtxSirene.createOscillator();
+      const gain = audioCtxSirene.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(passo % 2 === 0 ? baseFreq : baseFreq * 1.25, audioCtxSirene.currentTime);
+      gain.gain.setValueAtTime(0.06, audioCtxSirene.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtxSirene.destination);
+      osc.start();
+      osc.stop(audioCtxSirene.currentTime + 0.35);
+      passo += 1;
+    };
+    emitir();
+    timerSirene = setInterval(emitir, 420);
+    setTimeout(() => pararSireneAudio(), 6500);
+  } catch (e) {}
+}
+
+function cancelarFilaVoz() {
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+}
+function falarImitada(texto) {
+  if (!("speechSynthesis" in window)) return;
+  const limpo = String(texto || "").replace(/[*#_`]/g, "").trim();
+  if (!limpo) return;
+  cancelarFilaVoz();
+  const u = new SpeechSynthesisUtterance(limpo.slice(0, 400));
+  u.lang = "pt-BR";
+  try { window.speechSynthesis.speak(u); } catch (e) {}
+}
+
+function SarahVectorAvatar() {
+  return h("svg", { viewBox: "0 0 100 100", className: "w-full h-full", fill: "none" },
+    h("circle", { cx: "50", cy: "50", r: "46", fill: "#040D1A", stroke: "#00F2FE", strokeWidth: "1.5" }),
+    h("circle", { cx: "50", cy: "50", r: "11", fill: "#00F2FE", className: "molecule-node-pulse" }),
+    h("circle", { cx: "50", cy: "24", r: "5", fill: "#00FF9D" }),
+    h("circle", { cx: "74", cy: "62", r: "5", fill: "#38BDF8" }),
+    h("circle", { cx: "26", cy: "62", r: "5", fill: "#FFB703" })
+  );
+}
+
+function DashboardApp() {
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [municipioSel, setMunicipioSel] = useState(resolverMunicipioInicial);
+  const [mapa92, setMapa92] = useState({});
+  const [syncInfo, setSyncInfo] = useState({ atualizadoEm: "--:--", statusRede: "Sincronizando 92/92...", radarFrames: 0, irFrames: 0 });
+  const [filtro92, setFiltro92] = useState("");
+  const [camaleaoAtivo, setCamaleaoAtivo] = useState(false);
+  const [toastMsg, setToastMsg] = useState("");
+
+  // Módulo 1: Balança Cidadão Sensor
+  const [materialPesagem, setMaterialPesagem] = useState("PET / Plástico");
+  const [pesoKg, setPesoKg] = useState("4.80");
+  const [escopoCsvBalanca, setEscopoCsvBalanca] = useState("municipio");
+  const [registrosBalanca, setRegistrosBalanca] = useState([
+    { id: "BL-01", municipio: "Mesquita", material: "Alumínio / Latinhas", pesoKg: "2.35", hora: "09:15" }
+  ]);
+
+  // Módulo 2: Vistoria com PDF
+  const [localVistoria, setLocalVistoria] = useState("Calha / Encosta Comunitária");
+  const [observacaoVistoria, setObservacaoVistoria] = useState("Inspeção preventiva de drenagem e infiltração.");
+  const [fotoDataUrl, setFotoDataUrl] = useState("");
+  const fileInputRef = useRef(null);
+
+  // Módulo 3: Sirenes
+  const [sireneAtiva, setSireneAtiva] = useState(null);
+  const [logSirenes, setLogSirenes] = useState([]);
+
+  // Sarah AI Nexus
+  const [isSarahOpen, setIsSarahOpen] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState([
+    { role: "assistant", content: `${NOME_SISTEMA_COMPLETO} pronto. Balança Cidadão Sensor, Vistoria com PDF e Sirenes integrados aos 92 municípios do RJ.` }
+  ]);
+
+  const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(""), 3000); };
+
+  const rodarCiclo92 = async (falar = false) => {
+    await sincronizarTelemetria92RJ((estado) => {
+      setMapa92({ ...estado.municipios });
+      setSyncInfo({
+        atualizadoEm: estado.atualizadoEm || "--:--",
+        statusRede: estado.statusRede,
+        radarFrames: estado.rainviewerFrames.length,
+        irFrames: estado.goesIrFramesCount || 0
+      });
+      if (falar) {
+        const atual = estado.municipios[municipioSel.n];
+        falarImitada(`Rede 92 municípios sincronizada. ${municipioSel.n}: ${atual ? atual.temp : "--"}, chuva ${atual ? atual.chuva : "--"}.`);
+      }
+    });
+  };
+
+  useEffect(() => { window.safeStorage.set("raru_municipio_ativo", municipioSel.n); }, [municipioSel]);
+  useEffect(() => {
+    rodarCiclo92(false);
+    const id = setInterval(() => rodarCiclo92(false), 600000);
+    return () => { clearInterval(id); pararSireneAudio(); };
+  }, []);
+  useEffect(() => {
+    if (camaleaoAtivo) document.body.classList.add("chameleon-night");
+    else document.body.classList.remove("chameleon-night");
+  }, [camaleaoAtivo]);
+
+  const atual = mapa92[municipioSel.n] || null;
+  const prox3h = (atual && atual.prox3h) || [];
+  const forecast7d = (atual && atual.forecast7d) || [];
+  const carregadosCount = Object.keys(mapa92).length;
+  const lista92Filtrada = MUNICIPIOS_92.filter(m => {
+    const q = filtro92.trim().toLowerCase();
+    if (!q) return true;
+    return m.n.toLowerCase().includes(q) || m.ibge.includes(q) || m.baciaId.toLowerCase().includes(q);
+  });
+
+  const registrarPesagem = () => {
+    const val = Number(pesoKg);
+    if (!Number.isFinite(val) || val <= 0) { showToast("Informe um peso válido em kg."); return; }
+    const novo = {
+      id: `BL-${String(registrosBalanca.length + 1).padStart(2, "0")}`,
+      municipio: municipioSel.n,
+      material: materialPesagem,
+      pesoKg: val.toFixed(2),
+      hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    };
+    setRegistrosBalanca([novo, ...registrosBalanca]);
+    showToast(`Pesagem ${novo.pesoKg} kg registrada em ${municipioSel.n}.`);
+  };
+
+  const registrosEscopoAtivo = escopoCsvBalanca === "municipio"
+    ? registrosBalanca.filter((r) => r.municipio === municipioSel.n)
+    : registrosBalanca;
+
+  const totalEscopoCsvKg = registrosEscopoAtivo
+    .reduce((acc, r) => acc + (Number(r.pesoKg) || 0), 0)
+    .toFixed(2);
+
+  const municipiosComPesagemCount = new Set(registrosBalanca.map((r) => r.municipio)).size;
+
+  const acionarExportacaoCsv = () => {
+    if (registrosEscopoAtivo.length === 0) {
+      showToast(
+        escopoCsvBalanca === "municipio"
+          ? `Sem pesagens em ${municipioSel.n} para exportar.`
+          : "Sem pesagens registradas nos 92 municípios."
+      );
+      return;
+    }
+    const res = exportarBalancaCsvPorEscopo(registrosBalanca, {
+      escopo: escopoCsvBalanca,
+      municipioSel,
+      ibgeMap: IBGE_RJ_92
+    });
+    const alvo = escopoCsvBalanca === "municipio" ? municipioSel.n : "92 municípios";
+    showToast(`CSV exportado (${alvo}): ${res.totalKg} kg.`);
+  };
+
+  const aoSelecionarFoto = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 1024;
+        const escala = Math.min(1, maxW / (img.width || maxW));
+        canvas.width = Math.max(320, Math.round((img.width || maxW) * escala));
+        canvas.height = Math.max(240, Math.round((img.height || 576) * escala));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "rgba(3,7,18,0.72)";
+        ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
+        ctx.fillStyle = "#00F2FE";
+        ctx.font = "bold 14px monospace";
+        ctx.fillText(`RARU NEXUS • ${municipioSel.n} (${municipioSel.ibge}) • ${new Date().toLocaleString("pt-BR")}`, 14, canvas.height - 16);
+        setFotoDataUrl(canvas.toDataURL("image/jpeg", 0.82));
+        showToast("Evidência fotográfica carimbada.");
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const resumoLaudo = montarResumoLaudoPdf({
+    municipioSel,
+    atual,
+    localVistoria,
+    observacaoVistoria,
+    registrosBalanca,
+    sireneAtiva
+  });
+
+  const laudoCompletoTexto = montarLaudoCompletoSemLimite({
+    municipioSel,
+    atual,
+    localVistoria,
+    observacaoVistoria,
+    registrosBalanca,
+    sireneAtiva
+  });
+
+  const copiarTextoBoletim = async (texto, msgSucesso) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      showToast(msgSucesso);
+    } catch (e) {
+      showToast("Não foi possível copiar automaticamente.");
+    }
+  };
+
+  const exportarVistoriaPdf = () => {
+    const blob = gerarBlobPdfComFotoERelatorio(resumoLaudo, fotoDataUrl, "LAUDO DE VISTORIA • RARU NEXUS");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `vistoria_${municipioSel.ibge}_${Date.now()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("PDF de vistoria gerado.");
+  };
+
+  const compartilharLaudoPdf = async () => {
+    const blob = gerarBlobPdfComFotoERelatorio(resumoLaudo, fotoDataUrl, "LAUDO DE VISTORIA • RARU NEXUS");
+    const nomeArquivo = `vistoria_${municipioSel.ibge}_${Date.now()}.pdf`;
+    const arquivoPdf = new File([blob], nomeArquivo, { type: "application/pdf" });
+
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [arquivoPdf] })) {
+        await navigator.share({
+          title: `Laudo RARU NEXUS - ${municipioSel.n}`,
+          text: resumoLaudo,
+          files: [arquivoPdf]
+        });
+        showToast("PDF e resumo compartilhados.");
+        return;
+      }
+    } catch (e) {}
+
+    try { await navigator.clipboard?.writeText(resumoLaudo); } catch (e) {}
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("Resumo copiado e PDF baixado.");
+  };
+
+  const acionarSirene = (canal) => {
+    setSireneAtiva(canal);
+    tocarSireneAudio(canal);
+    const item = { id: Date.now(), canal, municipio: municipioSel.n, hora: new Date().toLocaleTimeString("pt-BR") };
+    setLogSirenes(prev => [item, ...prev].slice(0, 8));
+    showToast(`${canal} acionada em ${municipioSel.n}.`);
+  };
+
+  const pararSirene = () => {
+    pararSireneAudio();
+    setSireneAtiva(null);
+    showToast("Sirenes interrompidas.");
+  };
+
+  const enviarChat = async (textoDireto = null) => {
+    const pergunta = (textoDireto != null ? textoDireto : chatInput).trim();
+    if (!pergunta) return;
+    if (textoDireto == null) setChatInput("");
+    const hist = [...chatMessages, { role: "user", content: pergunta }];
+    setChatMessages(hist);
+    const totalKg = registrosBalanca.reduce((acc, r) => acc + (Number(r.pesoKg) || 0), 0).toFixed(2);
+    const resumoLocal = `${municipioSel.n} (${municipioSel.indice92} • IBGE ${municipioSel.ibge}): ${atual ? `${atual.temp}, chuva ${atual.chuva}, ${atual.risco}` : "sync"}. Balança: ${totalKg} kg. Sirene ativa: ${sireneAtiva || "nenhuma"}. Rede: ${carregadosCount}/92.`;
+    let resposta = resumoLocal;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      const r = await fetch(SARAH_PROXY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          model: "openai/gpt-oss-120b",
+          messages: [
+            { role: "system", content: `Você é Sarah AI Nexus (${NOME_SISTEMA_COMPLETO}). Responda em PT-BR com base neste contexto: ${resumoLocal}` },
+            ...hist.slice(-6)
+          ]
+        })
+      });
+      clearTimeout(t);
+      const j = await r.json();
+      const txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (txt && txt.trim()) resposta = txt.trim();
+    } catch (e) {}
+    setChatMessages([...hist, { role: "assistant", content: resposta }]);
+    setIsSpeaking(true);
+    falarImitada(resposta);
+    setTimeout(() => setIsSpeaking(false), 2400);
+  };
+
+  const totalBalancaKg = registrosBalanca.reduce((acc, r) => acc + (Number(r.pesoKg) || 0), 0).toFixed(2);
+
+  return h("div", { className: "seu-container-raru space-y-3" },
+    h("div", { className: "cyber-card space-y-2.5" },
+      h("div", { className: "flex flex-wrap items-center justify-between gap-2" },
+        h("div", null,
+          h("h1", { className: "font-display text-sm sm:text-lg font-black text-cyberCyan uppercase" }, TITULO_OFICIAL_RARU),
+          h("p", { className: "text-[10px] font-mono text-cyberGreen font-bold" }, `${syncInfo.statusRede} • ${carregadosCount}/92 • ${syncInfo.atualizadoEm}`)
+        ),
+        h("div", { className: "flex gap-1.5 flex-wrap" },
+          h("button", { type: "button", onClick: () => rodarCiclo92(true), className: "raru-store-btn ativo" }, "SYNC 92 RJ"),
+          h("button", { type: "button", onClick: () => setCamaleaoAtivo(v => !v), className: `raru-store-btn ${camaleaoAtivo ? "ativo" : ""}` }, camaleaoAtivo ? "CAMALEÃO: ON" : "CAMALEÃO"),
+          h("button", { type: "button", onClick: () => { navigator.clipboard?.writeText(APP_SHARE_URL).catch(() => {}); showToast("Link PWA copiado."); }, className: "raru-store-btn" }, "LINK PWA")
+        )
+      ),
+      h("div", { className: "rounded-xl bg-void/80 border border-cyberCyan/25 px-3 py-1.5 text-[10px] font-mono text-cyan-300" },
+        h("div", { className: "raru-marquee-viewport" },
+          h("div", { className: "raru-marquee-track", style: { "--marquee-distancia": "620px", "--marquee-duracao": "18s" } },
+            h("span", { className: "raru-marquee-item" }, `${NOME_SISTEMA_COMPLETO} • Balança: ${totalBalancaKg} kg • Sirene: ${sireneAtiva || "STANDBY"} • Foco: ${municipioSel.indice92} ${municipioSel.n} (IBGE ${municipioSel.ibge})`)
+          )
+        )
+      ),
+      h("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono" },
+        h("select", {
+          value: municipioSel.n,
+          onChange: (e) => setMunicipioSel(MUNICIPIOS_92.find(m => m.n === e.target.value) || MUNICIPIOS_92[0]),
+          className: "w-full bg-void text-white border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs font-bold"
+        }, MUNICIPIOS_92.map(m => h("option", { key: m.ibge, value: m.n }, `${m.indice92} — ${m.n} (IBGE ${m.ibge})`))),
+        h("input", {
+          type: "text", value: filtro92, onChange: (e) => setFiltro92(e.target.value),
+          placeholder: "Filtrar 92 municípios (nome, IBGE, RH-I..IX)...",
+          className: "w-full bg-void text-white border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs"
+        })
+      )
+    ),
+
+    activeTab === "dashboard" && h("div", { className: "space-y-3 font-mono" },
+      h("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2" },
+        h("div", { className: "cyber-card !mb-0" }, h("div", { className: "text-[9px] text-slate-400" }, "TEMP / NÓ"), h("div", { className: "text-base font-black text-cyberCyan" }, atual ? `${atual.temp} • ${municipioSel.n}` : "SYNC...")),
+        h("div", { className: "cyber-card !mb-0" }, h("div", { className: "text-[9px] text-slate-400" }, "CHUVA / CHANCE"), h("div", { className: "text-base font-black text-cyberBlue" }, atual ? `${atual.chuva} (${atual.probChuva})` : "--")),
+        h("div", { className: "cyber-card !mb-0" }, h("div", { className: "text-[9px] text-slate-400" }, "BALANÇA 92"), h("div", { className: "text-base font-black text-cyberGreen" }, `${totalBalancaKg} kg`)),
+        h("div", { className: "cyber-card !mb-0" }, h("div", { className: "text-[9px] text-slate-400" }, "SIRENES"), h("div", { className: "text-base font-black text-cyberAmber" }, sireneAtiva || "STANDBY"))
+      ),
+      h("div", { className: "cyber-card space-y-2" },
+        h("div", { className: "text-[11px] font-black text-cyberCyan uppercase" }, `PRÓXIMAS 3 HORAS & 7 DIAS • ${municipioSel.n}`),
+        h("div", { className: "grid grid-cols-3 gap-2" },
+          (prox3h.length ? prox3h : [{ hora: "+1h", temp: "--", prob: "--", vento: "--" }, { hora: "+2h", temp: "--", prob: "--", vento: "--" }, { hora: "+3h", temp: "--", prob: "--", vento: "--" }]).map((p, idx) =>
+            h("div", { key: idx, className: "bg-void/90 border border-cyberCyan/30 rounded-xl p-2 text-xs" },
+              h("div", { className: "font-black text-cyberGreen" }, p.hora),
+              h("div", { className: "text-white" }, `${p.temp} • ${p.prob}`),
+              h("div", { className: "text-[10px] text-slate-400" }, p.vento)
+            )
+          )
+        ),
+        h("div", { className: "grid grid-cols-2 sm:grid-cols-7 gap-1.5 pt-1" },
+          forecast7d.map((d, i) => h("div", { key: i, className: "bg-void/80 border border-cyberCyan/20 rounded-xl p-2 text-[10px]" },
+            h("div", { className: "font-black text-cyberCyan" }, d.data.slice(5)),
+            h("div", { className: "text-white" }, `${d.tMin}°/${d.tMax}°`),
+            h("div", { className: "text-cyberGreen" }, `${d.chuvaTotalMm}mm`)
+          ))
+        )
+      ),
+      h("div", { className: "grid grid-cols-1 lg:grid-cols-3 gap-3" },
+        h("div", { className: "cyber-card !mb-0 space-y-2" },
+          h("div", { className: "text-xs font-black text-cyberGreen uppercase" }, "BALANÇA CIDADÃO SENSOR"),
+          h("select", { value: materialPesagem, onChange: (e) => setMaterialPesagem(e.target.value), className: "w-full bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white" },
+            MATERIAIS_CANONICOS_BALANCA.map(op => h("option", { key: op, value: op }, op))
+          ),
+          h("div", { className: "flex gap-2" },
+            h("input", { type: "number", step: "0.05", value: pesoKg, onChange: (e) => setPesoKg(e.target.value), className: "flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white" }),
+            h("button", { type: "button", onClick: registrarPesagem, className: "cyber-button-solid text-[10px]" }, "PESAR")
+          ),
+          h("div", { className: "flex gap-2 items-center" },
+            h("select", {
+              value: escopoCsvBalanca,
+              onChange: (e) => setEscopoCsvBalanca(e.target.value),
+              "aria-label": "Escopo de exportação CSV da balança",
+              className: "flex-1 bg-void border border-cyberCyan/40 rounded-xl px-2.5 py-2 text-[11px] text-white"
+            },
+              h("option", { value: "municipio" }, `Município ativo (${municipioSel.n})`),
+              h("option", { value: "todos_92" }, "Todos os 92 municípios (RJ)")
+            ),
+            h("button", { type: "button", onClick: acionarExportacaoCsv, className: "raru-store-btn ativo" }, `CSV (${registrosEscopoAtivo.length})`)
+          ),
+          h("div", { className: "text-[10px] text-slate-400" },
+            escopoCsvBalanca === "municipio"
+              ? `Escopo CSV: ${municipioSel.n} • ${totalEscopoCsvKg} kg`
+              : `Escopo CSV: 92 municípios (${municipiosComPesagemCount} com subtotais) • ${totalEscopoCsvKg} kg`
+          ),
+          h("div", { className: "max-h-32 overflow-y-auto space-y-1 text-[10px]" },
+            registrosBalanca.map(r => h("div", { key: r.id, className: "flex justify-between bg-void/70 px-2.5 py-1.5 rounded-lg border border-slate-700" },
+              h("span", null, `${r.municipio} • ${r.material}`),
+              h("span", { className: "text-cyberGreen font-bold" }, `${r.pesoKg} kg`)
+            ))
+          )
+        ),
+        h("div", { className: "cyber-card !mb-0 space-y-2" },
+          h("div", { className: "text-xs font-black text-cyberCyan uppercase" }, "VISTORIA COM PDF"),
+          h("input", { type: "text", value: localVistoria, onChange: (e) => setLocalVistoria(e.target.value), placeholder: "Local da vistoria", className: "w-full bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white" }),
+          h("textarea", { rows: 2, value: observacaoVistoria, onChange: (e) => setObservacaoVistoria(e.target.value), className: "w-full bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white permitir-selecao" }),
+          h("input", { ref: fileInputRef, type: "file", accept: "image/*", capture: "environment", onChange: aoSelecionarFoto, className: "hidden" }),
+          h("div", { className: "flex gap-2" },
+            h("button", { type: "button", onClick: () => fileInputRef.current && fileInputRef.current.click(), className: "raru-store-btn flex-1" }, fotoDataUrl ? "TROCAR FOTO" : "CARIMBAR FOTO"),
+            h("button", { type: "button", onClick: exportarVistoriaPdf, className: "cyber-button-solid text-[10px] flex-1" }, "GERAR PDF")
+          ),
+          h("div", { className: "grid grid-cols-2 gap-2" },
+            h("button", { type: "button", onClick: () => copiarTextoBoletim(resumoLaudo, "Resumo compacto do PDF copiado."), className: "raru-store-btn" }, "COPIAR RESUMO PDF"),
+            h("button", { type: "button", onClick: () => copiarTextoBoletim(laudoCompletoTexto, "Laudo completo copiado (sem limite)."), className: "raru-store-btn ativo" }, "COPIAR COMPLETO")
+          ),
+          h("button", { type: "button", onClick: compartilharLaudoPdf, className: "raru-store-btn w-full" }, "ENVIAR / COMPARTILHAR PDF")
+        ),
+        h("div", { className: "cyber-card !mb-0 space-y-2" },
+          h("div", { className: "text-xs font-black text-cyberAmber uppercase" }, "SIRENES RARU 01 / 02"),
+          h("div", { className: "grid grid-cols-2 gap-2" },
+            h("button", { type: "button", onClick: () => acionarSirene("SIRENE RARU 01"), className: "cyber-button-solid text-[10px]" }, "SIRENE 01"),
+            h("button", { type: "button", onClick: () => acionarSirene("SIRENE RARU 02"), className: "cyber-button-solid text-[10px]" }, "SIRENE 02")
+          ),
+          h("button", { type: "button", onClick: pararSirene, className: "cyber-button-danger w-full text-[10px]" }, "PARAR SIRENES"),
+          h("div", { className: "max-h-24 overflow-y-auto space-y-1 text-[10px]" },
+            logSirenes.map(l => h("div", { key: l.id, className: "bg-void/70 px-2.5 py-1 rounded-lg border border-cyberAmber/30 flex justify-between" },
+              h("span", null, `${l.canal} • ${l.municipio}`),
+              h("span", { className: "text-cyberAmber" }, l.hora)
+            ))
+          )
+        )
+      )
+    ),
+
+    activeTab === "92nos" && h("div", { className: "cyber-card space-y-2 font-mono" },
+      h("div", { className: "text-xs font-black text-cyberCyan uppercase" }, `ÍNDICE 92 MUNICÍPIOS RJ (${lista92Filtrada.length} EXIBIDOS)`),
+      h("div", { className: "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2" },
+        lista92Filtrada.map(m => {
+          const d = mapa92[m.n];
+          return h("div", { key: m.ibge, onClick: () => { setMunicipioSel(m); setActiveTab("dashboard"); }, className: "p-2.5 rounded-xl bg-void border border-cyberCyan/25 cursor-pointer text-[11px]" },
+            h("div", { className: "font-black text-cyberCyan" }, `${m.indice92} — ${m.n}`),
+            h("div", { className: "text-slate-300" }, d ? `${d.temp} • Chuva ${d.chuva} • ${d.risco}` : `IBGE ${m.ibge} • ${m.baciaId}`)
+          );
+        })
+      )
+    ),
+
+    h("button", {
+      type: "button", onClick: () => setIsSarahOpen(true),
+      className: "fixed bottom-20 right-4 z-50 w-12 h-12 rounded-full border-2 border-cyberCyan bg-deepSpace shadow-lg flex items-center justify-center cursor-pointer"
+    }, h("div", { className: `sarah-avatar-stage ${isSpeaking ? "speaking" : ""}` }, h("div", { className: "avatar-core-wrapper" }, h(SarahVectorAvatar)))),
+
+    isSarahOpen && h("div", { className: "fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-3" },
+      h("div", { className: "cyber-card max-w-lg w-full max-h-[82vh] flex flex-col gap-2.5 font-mono" },
+        h("div", { className: "flex justify-between items-center border-b border-cyberCyan/30 pb-2" },
+          h("span", { className: "text-xs font-black text-cyberCyan" }, `SARAH AI NEXUS • ${carregadosCount}/92 RJ`),
+          h("button", { type: "button", onClick: () => setIsSarahOpen(false), className: "raru-store-btn" }, "FECHAR")
+        ),
+        h("div", { className: "flex-1 overflow-y-auto space-y-2" },
+          chatMessages.map((m, i) => h("div", { key: i, className: `p-2.5 rounded-xl text-xs permitir-selecao ${m.role === "user" ? "bg-cyberGreen/15 border border-cyberGreen/40 ml-6" : "bg-void border border-cyberCyan/30 mr-6"}` }, m.content))
+        ),
+        h("div", { className: "flex gap-2" },
+          h("input", {
+            type: "text", value: chatInput, onChange: (e) => setChatInput(e.target.value),
+            onKeyDown: (e) => { if (e.key === "Enter") enviarChat(); },
+            placeholder: "Pergunte sobre 92 RJ, balança, PDF ou sirenes...",
+            className: "flex-1 bg-void border border-cyberCyan/40 rounded-xl px-3 py-2 text-xs text-white"
+          }),
+          h("button", { type: "button", onClick: () => enviarChat(), className: "cyber-button-solid text-[10px]" }, "ENVIAR")
+        )
+      )
+    ),
+
+    toastMsg && h("div", { className: "fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-commandPanel border border-cyberCyan text-white px-4 py-2 rounded-full text-xs font-mono font-bold" }, toastMsg),
+
+    h("nav", { className: "fixed bottom-0 left-0 right-0 z-40 bg-deepSpace/95 border-t border-cyberCyan/35 px-2 py-1.5" },
+      h("div", { className: "max-w-2xl mx-auto grid grid-cols-2 gap-2" },
+        [
+          { id: "dashboard", label: "Painel + Módulos" },
+          { id: "92nos", label: "Lista 92 Nós" }
+        ].map(t => h("button", {
+          key: t.id, type: "button", onClick: () => setActiveTab(t.id),
+          className: `py-2 rounded-xl font-mono text-[10px] font-black uppercase ${activeTab === t.id ? "bg-cyberCyan/20 text-cyberCyan border border-cyberCyan/50" : "text-slate-400"}`
+        }, t.label))
+      )
+    )
+  );
+}
+
+function montarAplicacaoRaru() {
+  const rootEl = document.getElementById("root");
+  if (!rootEl || typeof React === "undefined" || typeof ReactDOM === "undefined") return;
+  const boot = document.getElementById("raruBootLoader");
+  if (boot) boot.remove();
+  const tree = h(RaruErrorBoundary, null, h(DashboardApp));
+  if (ReactDOM.createRoot) ReactDOM.createRoot(rootEl).render(tree);
+  else ReactDOM.render(tree, rootEl);
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", montarAplicacaoRaru);
+else montarAplicacaoRaru();
+</script>
+</body>
+</html>
